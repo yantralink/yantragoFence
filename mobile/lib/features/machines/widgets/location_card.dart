@@ -2,24 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:yantrago/core/theme/app_semantic_colors.dart';
+import 'package:yantrago/core/theme/machine_detail_theme.dart';
 import 'package:yantrago/core/utils/date_utils.dart';
 import 'package:yantrago/core/widgets/app_surface_card.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
+import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine_location.dart';
 
-/// Location card — shows the machine's current GPS location with a location
-/// icon and a reverse-geocoded address. Tapping the card opens an in-app
-/// map showing the machine's location.
+/// Coordinates older than this render with the amber stale tone.
 ///
-/// Displays:
-/// - Location icon (left)
-/// - Multi-line detailed address (reverse geocoded from lat/lon)
-/// - Tap to open in-app map
+/// The backend has no GPS-freshness contract — fixes arrive with device
+/// packets at device-configured intervals — so this is a display-only
+/// heuristic, not device behavior. The exact age text always renders
+/// alongside, so no information is hidden; the tone is a coarse hint.
+/// 24h matches the farmer mental model of "today's position" vs an old
+/// one for machines that are stationary by nature.
+const Duration kGpsStaleAfter = Duration(hours: 24);
+
+/// Location card — shows the machine's current GPS location with a BOLD
+/// map-pin icon and a reverse-geocoded address. Tapping the card opens
+/// the in-app map showing the machine's location.
 ///
-/// If no location data is available, shows "No location data" with a
-/// disabled icon. If reverse geocoding fails, shows the raw coordinates.
+/// Three freshness presentations:
+/// - live: blue pin on soft blue surface — fix younger than
+///   [kGpsStaleAfter];
+/// - stale: amber pin and amber age line — older fix, exact age shown;
+/// - unavailable: neutral grey pin presentation when the machine
+///   has never reported coordinates.
+///
+/// If reverse geocoding fails or consent is missing, the raw coordinates
+/// are shown — never a fabricated address.
 class LocationCard extends ConsumerWidget {
   final String machineId;
 
@@ -41,7 +56,7 @@ class LocationCard extends ConsumerWidget {
             loading: () => _LocationContent(
               location: loc,
               addressLines: <String>[
-                '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}'
+                '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}',
               ],
               machineId: machineId,
               isGeocoding: true,
@@ -49,7 +64,7 @@ class LocationCard extends ConsumerWidget {
             error: (_, __) => _LocationContent(
               location: loc,
               addressLines: <String>[
-                '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}'
+                '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}',
               ],
               machineId: machineId,
             ),
@@ -57,7 +72,7 @@ class LocationCard extends ConsumerWidget {
               final lines = addr != null
                   ? addr.toDetailLines()
                   : <String>[
-                      '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}'
+                      '${loc.latitude.toStringAsFixed(6)}, ${loc.longitude.toStringAsFixed(6)}',
                     ];
               return _LocationContent(
                 location: loc,
@@ -90,25 +105,51 @@ class _LocationContent extends StatelessWidget {
     context.push('/app/machines/$machineId/location');
   }
 
+  bool get _isStale {
+    final recordedAt = location.recordedAt;
+    // Unknown age can never be confirmed live — the backend stores
+    // recorded_at non-null, so a missing timestamp means malformed or
+    // legacy data and must not wear the confident live presentation.
+    if (recordedAt == null) return true;
+    return DateTime.now().difference(recordedAt) > kGpsStaleAfter;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final detail = MachineDetailTheme.of(context);
     final l10n = context.l10n;
+    final stale = _isStale;
+    final warningText =
+        Theme.of(context).extension<AppSemanticColors>()?.warning ??
+        detail.amberAccent;
 
     return InkWell(
       onTap: () => _openInAppMap(context),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            // Location icon
-            Icon(
-              Icons.location_on,
-              color: colors.primary,
-              size: 24,
+            // BOLD map-pin on a soft surface — blue when live, amber when
+            // stale so the farmer sees the difference at a glance.
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: stale
+                    ? detail.amberAccent.withValues(alpha: 0.14)
+                    : detail.blueSoft,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: MachineDetailIcon(
+                MachineDetailAssets.mapPin,
+                size: 24,
+                color: stale ? detail.amberAccent : detail.blueAction,
+              ),
             ),
             const SizedBox(width: 12),
             // Address text
@@ -123,21 +164,28 @@ class _LocationContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  ...addressLines.map((line) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 1),
-                        child: Text(
-                          line, // always-en: coordinates
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
+                  ...addressLines.map(
+                    (line) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 1),
+                      child: Text(
+                        line, // always-en: coordinates
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
                         ),
-                      )),
+                      ),
+                    ),
+                  ),
                   if (location.recordedAt != null) ...<Widget>[
                     const SizedBox(height: 2),
                     Text(
-                      l10n.updatedAt(relativeTime(l10n, location.recordedAt)),
+                      stale
+                          ? '${l10n.metricStaleReading} · '
+                                '${l10n.updatedAt(relativeTime(l10n, location.recordedAt))}'
+                          : l10n.updatedAt(
+                              relativeTime(l10n, location.recordedAt),
+                            ),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                        color: stale ? warningText : colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -172,7 +220,11 @@ class _LoadingLocation extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Row(
         children: <Widget>[
-          Icon(Icons.location_on, color: colors.onSurfaceVariant),
+          MachineDetailIcon(
+            MachineDetailAssets.mapPin,
+            size: 24,
+            color: colors.onSurfaceVariant,
+          ),
           const SizedBox(width: 12),
           const SizedBox(
             width: 24,
@@ -189,19 +241,23 @@ class _LoadingLocation extends StatelessWidget {
 class _NoLocation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
+    final detail = MachineDetailTheme.of(context);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: <Widget>[
-          Icon(Icons.location_off, color: colors.onSurfaceVariant),
+          MachineDetailIcon(
+            MachineDetailAssets.mapPin,
+            size: 24,
+            color: detail.statusNeutral,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               context.l10n.noLocationData,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: detail.textSecondary),
             ),
           ),
         ],

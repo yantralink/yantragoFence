@@ -4,6 +4,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_semantic_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/machine_detail_theme.dart';
 import '../theme/machine_list_theme.dart';
 
 /// App theme — colors, typography, and component styles for YantraGO.
@@ -81,8 +82,14 @@ class AppTheme {
       extensions: <ThemeExtension<dynamic>>[
         semantic,
         isLight ? MachineListTheme.light : MachineListTheme.dark,
+        isLight ? MachineDetailTheme.light : MachineDetailTheme.dark,
       ],
-      textTheme: _buildTextTheme(colorScheme, textPrimary, textBody, textSecondary),
+      textTheme: _buildTextTheme(
+        colorScheme,
+        textPrimary,
+        textBody,
+        textSecondary,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: canvas,
         surfaceTintColor: Colors.transparent,
@@ -113,7 +120,9 @@ class AppTheme {
           foregroundColor: semantic.onActionBlue,
           minimumSize: const Size.fromHeight(AppSpacing.buttonMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonRadius,
+          ),
           elevation: 0,
         ),
       ),
@@ -121,7 +130,9 @@ class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSpacing.buttonMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonRadius,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -129,14 +140,18 @@ class AppTheme {
           foregroundColor: semantic.primary,
           minimumSize: const Size.fromHeight(AppSpacing.buttonMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonRadius,
+          ),
           side: BorderSide(color: border),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: semantic.primary,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonRadius,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -172,9 +187,15 @@ class AppTheme {
         height: 72,
         indicatorColor: semantic.primarySoft,
         labelTextStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary),
+          TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: textPrimary,
+          ),
         ),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((Set<WidgetState> states) {
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((
+          Set<WidgetState> states,
+        ) {
           final bool selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? semantic.primary : textSecondary,
@@ -188,27 +209,36 @@ class AppTheme {
           vertical: AppSpacing.xs,
         ),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardRadius),
-        titleTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textPrimary),
+        titleTextStyle: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+        ),
         subtitleTextStyle: TextStyle(fontSize: 14, color: textSecondary),
       ),
-      dividerTheme: DividerThemeData(
-        color: divider,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: divider, thickness: 1, space: 1),
       chipTheme: ChipThemeData(
         backgroundColor: semantic.neutralSoft,
         selectedColor: semantic.primarySoft,
-        labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary),
+        labelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+        ),
         side: BorderSide.none,
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.chipRadius),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: textPrimary,
         contentTextStyle: TextStyle(color: canvas, fontSize: 14),
         behavior: SnackBarBehavior.floating,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonRadius),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.buttonRadius,
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
@@ -230,7 +260,9 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.card),
+          ),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -247,17 +279,61 @@ class AppTheme {
     Color textSecondary,
   ) {
     return TextTheme(
-      displayLarge: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: textPrimary),
-      displayMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: textPrimary),
-      headlineSmall: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: textPrimary),
-      titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: textPrimary),
-      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textPrimary),
-      titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary),
-      bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: textBody),
-      bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: textBody),
-      bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: textSecondary),
-      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary),
-      labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary),
+      displayLarge: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      displayMedium: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        color: textBody,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        color: textBody,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: textSecondary,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: textSecondary,
+      ),
       labelSmall: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,

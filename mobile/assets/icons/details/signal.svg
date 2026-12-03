@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24">
+  <title>signal bold</title>
+  <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 20h2"/><path d="M7 16h2v4H7z"/><path d="M12 11h2v9h-2z"/><path d="M17 6h2v14h-2z"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24">
+  <title>cable bold</title>
+  <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 2v4"/><path d="M16 2v4"/><path d="M6 6h12v4a6 6 0 0 1-12 0V6Z"/><path d="M12 16v2a4 4 0 0 0 4 4h2"/><path d="M18 20h3v3h-3z"/>
+  </g>
+</svg>

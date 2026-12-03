@@ -14,10 +14,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yantrago/core/config/theme.dart';
-import 'package:yantrago/core/widgets/app_status_badge.dart';
 import 'package:yantrago/features/commands/providers/command_provider.dart';
 import 'package:yantrago/features/commands/providers/command_socket_provider.dart';
 import 'package:yantrago/features/machines/pages/machine_detail_page.dart';
+import 'package:yantrago/features/machines/widgets/details/detail_status_hero.dart';
+import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
@@ -64,10 +65,10 @@ Machine _machine({
 }
 
 MachineLocation _location() => const MachineLocation(
-      machineId: 'm1',
-      latitude: 18.520430,
-      longitude: 73.856740,
-    );
+  machineId: 'm1',
+  latitude: 18.520430,
+  longitude: 73.856740,
+);
 
 GoRouter _router({required Widget child}) {
   return GoRouter(
@@ -83,9 +84,8 @@ GoRouter _router({required Widget child}) {
           ),
           GoRoute(
             path: '/app/machines/:id/location',
-            builder: (context, state) => const Scaffold(
-              body: Center(child: Text('MAP PAGE')),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('MAP PAGE'))),
           ),
         ],
       ),
@@ -101,10 +101,14 @@ Widget _wrapped(
   Size surface = const Size(390, 1200),
 }) {
   return MaterialApp.router(
-    theme: brightness == Brightness.light ? AppTheme.lightTheme : AppTheme.darkTheme,
+    theme: brightness == Brightness.light
+        ? AppTheme.lightTheme
+        : AppTheme.darkTheme,
     routerConfig: _router(child: child),
     builder: (context, widget) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
       child: widget!,
     ),
   );
@@ -141,6 +145,7 @@ List<Override> _overrides({
   bool pending = false,
   Telemetry restTelemetry = Telemetry.empty,
   Telemetry? liveTelemetry,
+  CommandNotifier? commandNotifier,
 }) {
   return <Override>[
     machineDetailProvider('m1').overrideWith((ref) async => machine),
@@ -148,17 +153,23 @@ List<Override> _overrides({
     machineTelemetryProvider('m1').overrideWith((ref) async => restTelemetry),
     // Stub the telemetry socket so tests never open a real WebSocket.
     telemetrySocketProvider('m1').overrideWith(
-        (ref) => _StubTelemetrySocketController(ref, 'm1', liveTelemetry)),
+      (ref) => _StubTelemetrySocketController(ref, 'm1', liveTelemetry),
+    ),
     if (addressError != null)
-      machineAddressProvider('m1').overrideWith((ref) async => throw addressError)
+      machineAddressProvider(
+        'm1',
+      ).overrideWith((ref) async => throw addressError)
     else
       machineAddressProvider('m1').overrideWith((ref) async => null),
-    commandProvider.overrideWith((ref) => _FakeCommandNotifier(pending)),
+    commandProvider.overrideWith(
+      (ref) => commandNotifier ?? _FakeCommandNotifier(pending),
+    ),
     // Stub the schedule card so it never hits the network.
     machineScheduleProvider('m1').overrideWith((ref) async => null),
     // Stub the command socket so it never opens a real WebSocket in tests.
-    commandSocketProvider('m1')
-        .overrideWith((ref) => _StubCommandSocketController(ref, 'm1')),
+    commandSocketProvider(
+      'm1',
+    ).overrideWith((ref) => _StubCommandSocketController(ref, 'm1')),
   ];
 }
 
@@ -178,7 +189,7 @@ class _FakeCommandNotifier extends CommandNotifier {
 /// open a real WebSocket.
 class _StubCommandSocketController extends CommandSocketController {
   _StubCommandSocketController(super.ref, super.machineId)
-      : super(autoConnect: false);
+    : super(autoConnect: false);
   @override
   Future<void> connect() async {}
 }
@@ -187,11 +198,39 @@ class _StubCommandSocketController extends CommandSocketController {
 /// tests can exercise the grid's live-vs-REST merge without a WebSocket.
 class _StubTelemetrySocketController extends TelemetrySocketController {
   _StubTelemetrySocketController(super.ref, super.machineId, Telemetry? initial)
-      : super(autoConnect: false) {
+    : super(autoConnect: false) {
     state = initial;
   }
   @override
   Future<void> connect() async {}
+}
+
+/// Recording command notifier — captures every sendCommand payload and can
+/// hold the send in-flight (to test repeated-tap lockout) or fail it.
+class _RecordingCommandNotifier extends CommandNotifier {
+  _RecordingCommandNotifier({this.fail = false, this.hangInFlight = false})
+    : super(Dio());
+  final bool fail;
+  final bool hangInFlight;
+  final List<String> sent = <String>[];
+  final List<Completer<void>> completers = <Completer<void>>[];
+
+  @override
+  Future<void> sendCommand({
+    required String machineId,
+    required String imei,
+    required String commandType,
+  }) async {
+    sent.add('$commandType|$machineId|$imei');
+    if (hangInFlight) {
+      final completer = Completer<void>();
+      completers.add(completer);
+      await completer.future;
+    }
+    if (fail) {
+      throw DioException(requestOptions: RequestOptions());
+    }
+  }
 }
 
 void main() {
@@ -208,59 +247,236 @@ void main() {
     expect(find.text('Machine Running'), findsOneWidget);
   });
 
-  testWidgets('shows stopped chip from confirmed relay OFF even offline', (tester) async {
+  testWidgets('shows stopped chip from confirmed relay OFF even offline', (
+    tester,
+  ) async {
     await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
     expect(find.text('Machine Stopped'), findsOneWidget);
   });
 
-  testWidgets('hides running chip without confirmed relay even with ACC on', (tester) async {
-    await _pump(tester, _overrides(
-      machine: _machine(),
-      liveTelemetry: Telemetry(ignitionOn: true, receivedAt: DateTime.now()),
-    ));
-    expect(find.descendant(
-      of: find.byType(AppStatusBadge),
-      matching: find.text('Machine Running'),
-    ), findsNothing);
-    expect(find.descendant(
-      of: find.byType(AppStatusBadge),
-      matching: find.text('Machine Stopped'),
-    ), findsNothing);
+  testWidgets('unknown relay state shows neutral hero, never ON or OFF', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        liveTelemetry: Telemetry(ignitionOn: true, receivedAt: DateTime.now()),
+      ),
+    );
+    expect(find.text('Status unavailable'), findsOneWidget);
+    // The hero must never claim ON/OFF — the ignition tile in the legacy
+    // grid legitimately reports ACC state and is redesigned in Phase 4.
+    final hero = find.byType(MachineStatusHero);
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Running')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Stopped')),
+      findsNothing,
+    );
   });
 
-  testWidgets('telemetry grid shows unavailable state, not fabricated values',
-      (tester) async {
+  testWidgets('hero shows the actual last connected time', (tester) async {
+    final seen = DateTime.now().subtract(const Duration(hours: 3));
+    await _pump(
+      tester,
+      _overrides(
+        machine: Machine(
+          id: 'm1',
+          machineId: 'YG-001',
+          name: 'North Field Fence',
+          status: 'ACTIVE',
+          isOnline: true,
+          fencingState: 'ON',
+          createdAt: DateTime(2026, 1, 1),
+          lastSeenAt: seen,
+        ),
+      ),
+    );
+    expect(find.textContaining('Last connected'), findsWidgets);
+    expect(find.textContaining('3 h ago'), findsOneWidget);
+  });
+
+  testWidgets('hero never fabricates an update time when none exists', (
+    tester,
+  ) async {
+    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    expect(find.textContaining('Not available'), findsWidgets);
+  });
+
+  testWidgets('header chip shows ON for a confirmed-on machine', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
+    );
+    expect(find.text('ON'), findsWidgets);
+  });
+
+  testWidgets('header chip shows OFF for a confirmed-off machine', (
+    tester,
+  ) async {
+    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    expect(find.text('OFF'), findsWidgets);
+  });
+
+  testWidgets('hero surface is green for ON and red for OFF', (tester) async {
+    await _pump(
+      tester,
+      _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
+    );
+    Container heroBox(String text) {
+      final el =
+          find
+                  .ancestor(
+                    of: find.text(text),
+                    matching: find.byType(Container),
+                  )
+                  .evaluate()
+                  .first
+                  .widget
+              as Container;
+      return el;
+    }
+
+    final onBox = heroBox('Machine Running');
+    expect(
+      (onBox.decoration as BoxDecoration).color,
+      const Color(0xFFE8F6EC),
+      reason: 'ON hero must use the soft green surface',
+    );
+  });
+
+  testWidgets('hero surface is red for OFF with deep-red headline', (
+    tester,
+  ) async {
+    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    final el =
+        find
+                .ancestor(
+                  of: find.text('Machine Stopped'),
+                  matching: find.byType(Container),
+                )
+                .evaluate()
+                .first
+                .widget
+            as Container;
+    expect(
+      (el.decoration as BoxDecoration).color,
+      const Color(0xFFFDE9E8),
+      reason: 'OFF hero must use the soft red surface',
+    );
+    final headline = tester.widget<Text>(find.text('Machine Stopped'));
+    expect(headline.style?.color, const Color(0xFFB91C1C));
+  });
+
+  testWidgets('unknown hero uses neither the ON nor the OFF surface', (
+    tester,
+  ) async {
     await _pump(tester, _overrides(machine: _machine()));
-    // Ignition, Ext. Battery, Battery, GSM, Voltage show unavailable;
-    // FaultsWidget (Fence Fault icon) also shows unavailable when battery
-    // is null.
-    expect(find.text('Unavailable'), findsNWidgets(6));
+    final el =
+        find
+                .ancestor(
+                  of: find.text('Status unavailable'),
+                  matching: find.byType(Container),
+                )
+                .evaluate()
+                .first
+                .widget
+            as Container;
+    final color = (el.decoration as BoxDecoration).color;
+    expect(color, isNot(const Color(0xFFE8F6EC)));
+    expect(color, isNot(const Color(0xFFFDE9E8)));
+  });
+
+  testWidgets('tapping back pops to the machine list route', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/app/machines/m1',
+      routes: [
+        ShellRoute(
+          builder: (context, state, c) => c,
+          routes: [
+            GoRoute(
+              path: '/app/machines',
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('LIST PAGE'))),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      MachineDetailPage(machineId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    await tester.binding.setSurfaceSize(const Size(390, 1200));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(machine: _machine(fencingState: 'ON')),
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('LIST PAGE'), findsNothing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('LIST PAGE'), findsOneWidget);
+  });
+
+  testWidgets('back navigation control is present', (tester) async {
+    await _pump(tester, _overrides(machine: _machine()));
+    expect(find.byTooltip('Back'), findsOneWidget);
+  });
+
+  testWidgets('info grid shows unavailable state, not fabricated values', (
+    tester,
+  ) async {
+    await _pump(tester, _overrides(machine: _machine()));
+    // Battery, charging, fence fault, signal and voltage all honestly
+    // unavailable; machine status reads unknown rather than guessing.
+    expect(find.text('Not available'), findsNWidgets(5));
+    expect(find.text('State unknown'), findsWidgets);
     expect(find.text('No report received'), findsNWidgets(4));
-    // Ignition unavailable uses its own status text.
-    expect(find.text('No ACC report'), findsOneWidget);
-    // Ext. Battery unavailable uses its own status text (voltage-specific).
+    // The battery card derives from voltage, so its empty state is the
+    // voltage-specific report message.
     expect(find.text('No voltage report'), findsOneWidget);
-    // No battery percentage or charging status text is shown (bulb widgets).
-    expect(find.text('Charging'), findsNothing);
-    expect(find.text('On battery'), findsNothing);
-    expect(find.text('No active faults'), findsNothing);
+    // No fabricated percentages, voltages or signal levels.
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('0.00 V'), findsNothing);
+    expect(find.text('0/4'), findsNothing);
     expect(find.text('24.2'), findsNothing);
     expect(find.text('88'), findsNothing);
   });
 
-  testWidgets('telemetry grid shows voltage from machine fallback', (tester) async {
+  testWidgets('telemetry grid shows voltage from machine fallback', (
+    tester,
+  ) async {
     // Use a Completer that never completes so the telemetry provider stays loading,
     // forcing the grid to fall back to the machine's voltage field.
     final completer = Completer<Telemetry>();
     await _pump(tester, [
-      machineDetailProvider('m1').overrideWith((ref) async => _machine(voltage: 12.22)),
+      machineDetailProvider(
+        'm1',
+      ).overrideWith((ref) async => _machine(voltage: 12.22)),
       machineLocationProvider('m1').overrideWith((ref) async => null),
       machineTelemetryProvider('m1').overrideWith((ref) => completer.future),
       machineAddressProvider('m1').overrideWith((ref) async => null),
       commandProvider.overrideWith((ref) => _FakeCommandNotifier(false)),
     ]);
     // Voltage should show the machine's voltage value while telemetry is loading.
-    expect(find.text('12.22'), findsOneWidget);
+    expect(find.text('12.22 V'), findsOneWidget);
   });
 
   testWidgets('long machine name and IMEI do not overflow', (tester) async {
@@ -276,7 +492,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('missing optional fields are not shown as blank rows', (tester) async {
+  testWidgets('missing optional fields are not shown as blank rows', (
+    tester,
+  ) async {
     await _pump(
       tester,
       _overrides(
@@ -293,9 +511,121 @@ void main() {
     expect(find.textContaining('18.520430'), findsOneWidget);
   });
 
-  testWidgets('location card shows no-location state when missing', (tester) async {
+  testWidgets('location card shows no-location state when missing', (
+    tester,
+  ) async {
     await _pump(tester, _overrides(machine: _machine(), location: null));
     expect(find.text('No location data available'), findsOneWidget);
+  });
+
+  testWidgets('fence fault shows red even while the machine is ON', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(fencingState: 'ON', isOnline: true),
+        restTelemetry: Telemetry(battery: 20, timestamp: DateTime.now()),
+      ),
+    );
+    // Machine power and fence fault are independent: the hero is green
+    // while the fault card is red.
+    expect(find.text('Machine Running'), findsOneWidget);
+    expect(find.text('Fault present'), findsOneWidget);
+    expect(find.text('No fault'), findsNothing);
+  });
+
+  testWidgets('healthy fence shows green independent of power OFF', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(fencingState: 'OFF'),
+        restTelemetry: Telemetry(battery: 100, timestamp: DateTime.now()),
+      ),
+    );
+    expect(find.text('Machine Stopped'), findsOneWidget);
+    expect(find.text('No fault'), findsOneWidget);
+    expect(find.text('Fault present'), findsNothing);
+  });
+
+  testWidgets('signal card uses the existing 0-4 thresholds', (tester) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(gsmSignal: 4, timestamp: DateTime.now()),
+      ),
+    );
+    expect(find.text('4/4'), findsOneWidget);
+    expect(find.text('Strong signal'), findsOneWidget);
+  });
+
+  testWidgets('charging boolean wins over the battery encoding', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: false,
+          battery: 80,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    // The real device boolean (false) outranks the encoded level (80).
+    expect(find.text('Not charging'), findsOneWidget);
+    expect(find.text('Charging'), findsNothing);
+  });
+
+  testWidgets('battery card derives percentage from the voltage window', (
+    tester,
+  ) async {
+    // 12.0 V in the 10.5–13.5 lead-acid window is exactly 50%.
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(voltage: 12.0, timestamp: DateTime.now()),
+      ),
+    );
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('2.5 V'), findsNothing);
+  });
+
+  testWidgets('battery card is unavailable at zero voltage, never 0%', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(voltage: 0, timestamp: DateTime.now()),
+      ),
+    );
+    final batteryLabel = find.text('Battery');
+    expect(batteryLabel, findsOneWidget);
+    // Zero voltage means no report — never a fabricated 0%.
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('No voltage report'), findsOneWidget);
+  });
+
+  testWidgets('battery zone labels follow the documented thresholds', (
+    tester,
+  ) async {
+    // 10.8 V → 10% boundary zone, below critical threshold area.
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(voltage: 13.5, timestamp: DateTime.now()),
+      ),
+    );
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('Battery Full'), findsOneWidget);
   });
 
   testWidgets('ON/OFF buttons are present and tappable', (tester) async {
@@ -315,34 +645,31 @@ void main() {
   testWidgets('loading state shows loading panel, not blank', (tester) async {
     // Use a Completer that never completes so the provider stays loading.
     final completer = Completer<Machine>();
-    await _pump(
-      tester,
-      <Override>[
-        machineDetailProvider('m1').overrideWith((ref) => completer.future),
-        machineLocationProvider('m1').overrideWith((ref) async => null),
-        machineAddressProvider('m1').overrideWith((ref) async => null),
-        commandProvider.overrideWith((ref) => _FakeCommandNotifier(false)),
-      ],
-    );
+    await _pump(tester, <Override>[
+      machineDetailProvider('m1').overrideWith((ref) => completer.future),
+      machineLocationProvider('m1').overrideWith((ref) async => null),
+      machineAddressProvider('m1').overrideWith((ref) async => null),
+      commandProvider.overrideWith((ref) => _FakeCommandNotifier(false)),
+    ]);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Loading machine…'), findsOneWidget);
   });
 
-  testWidgets('error state shows friendly message, not raw exception',
-      (tester) async {
-    await _pump(
-      tester,
-      <Override>[
-        machineDetailProvider('m1').overrideWith(
-          (ref) async => throw Exception('SocketException: Failed host lookup'),
-        ),
-        machineLocationProvider('m1').overrideWith((ref) async => null),
-        machineAddressProvider('m1').overrideWith((ref) async => null),
-        commandProvider.overrideWith((ref) => _FakeCommandNotifier(false)),
-      ],
+  testWidgets('error state shows friendly message, not raw exception', (
+    tester,
+  ) async {
+    await _pump(tester, <Override>[
+      machineDetailProvider('m1').overrideWith(
+        (ref) async => throw Exception('SocketException: Failed host lookup'),
+      ),
+      machineLocationProvider('m1').overrideWith((ref) async => null),
+      machineAddressProvider('m1').overrideWith((ref) async => null),
+      commandProvider.overrideWith((ref) => _FakeCommandNotifier(false)),
+    ]);
+    expect(
+      find.text('Unable to load this machine. Please try again.'),
+      findsOneWidget,
     );
-    expect(find.text('Unable to load this machine. Please try again.'),
-        findsOneWidget);
     expect(find.textContaining('SocketException'), findsNothing);
   });
 
@@ -376,34 +703,32 @@ void main() {
 
   // Live-vs-REST merge: a stale socket frame must never outrank a newer
   // REST snapshot, and a genuinely newer live frame must override it.
-  // Metric assertions use the 48px body icon rendered by AppMetricCard —
-  // a lit bulb (Icons.lightbulb) in the state color.
+  // Assertions read the fence-fault and charging card values, which the
+  // merged battery level drives through the documented level encoding.
 
-  bool isMetricIcon(Widget w, Color color) =>
-      w is Icon &&
-      w.icon == Icons.lightbulb &&
-      w.size == 48 &&
-      w.color == color;
-
-  testWidgets('stale live frame (older timestamp) is rejected in favor of REST',
-      (tester) async {
-    final now = DateTime.now();
-    await _pump(
-      tester,
-      _overrides(
-        machine: _machine(),
-        restTelemetry: Telemetry(battery: 40, timestamp: now),
-        liveTelemetry: Telemetry(
-          battery: 80,
-          timestamp: now.subtract(const Duration(minutes: 3)),
-          receivedAt: now,
+  testWidgets(
+    'stale live frame (older timestamp) is rejected in favor of REST',
+    (tester) async {
+      final now = DateTime.now();
+      await _pump(
+        tester,
+        _overrides(
+          machine: _machine(),
+          restTelemetry: Telemetry(battery: 40, timestamp: now),
+          liveTelemetry: Telemetry(
+            battery: 80,
+            timestamp: now.subtract(const Duration(minutes: 3)),
+            receivedAt: now,
+          ),
         ),
-      ),
-    );
-    // REST battery=40 wins → Fence Fault icon red, Charging icon off.
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.red)), findsWidgets);
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.green)), findsNothing);
-  });
+      );
+      // REST battery=40 wins: 40 is a fault level, not a charging level.
+      expect(find.text('Fault present'), findsOneWidget);
+      expect(find.text('Not charging'), findsOneWidget);
+      expect(find.text('No fault'), findsNothing);
+      expect(find.text('Charging'), findsNothing);
+    },
+  );
 
   testWidgets('newer live frame overrides REST snapshot', (tester) async {
     final now = DateTime.now();
@@ -411,25 +736,31 @@ void main() {
       tester,
       _overrides(
         machine: _machine(),
-        restTelemetry:
-            Telemetry(battery: 40, timestamp: now.subtract(const Duration(minutes: 10))),
+        restTelemetry: Telemetry(
+          battery: 40,
+          timestamp: now.subtract(const Duration(minutes: 10)),
+        ),
         liveTelemetry: Telemetry(battery: 80, timestamp: now, receivedAt: now),
       ),
     );
-    // Live battery=80 wins → Charging icon green, Fence Fault grey.
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.green)), findsWidgets);
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.red)), findsNothing);
+    // Live battery=80 wins: 80 is a charging level, not a fault level.
+    expect(find.text('Charging'), findsOneWidget);
+    expect(find.text('No fault'), findsOneWidget);
+    expect(find.text('Fault present'), findsNothing);
   });
 
-  testWidgets('live frame older than 5 min by receivedAt falls back to REST',
-      (tester) async {
+  testWidgets('live frame older than 5 min by receivedAt falls back to REST', (
+    tester,
+  ) async {
     final now = DateTime.now();
     await _pump(
       tester,
       _overrides(
         machine: _machine(),
-        restTelemetry:
-            Telemetry(battery: 40, timestamp: now.subtract(const Duration(minutes: 10))),
+        restTelemetry: Telemetry(
+          battery: 40,
+          timestamp: now.subtract(const Duration(minutes: 10)),
+        ),
         liveTelemetry: Telemetry(
           battery: 80,
           timestamp: now,
@@ -437,8 +768,230 @@ void main() {
         ),
       ),
     );
-    // Socket frame is stale → REST battery=40 wins → red fault icon.
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.red)), findsWidgets);
-    expect(find.byWidgetPredicate((w) => isMetricIcon(w, Colors.green)), findsNothing);
+    // Socket frame is stale, so REST battery=40 wins: fault level.
+    expect(find.text('Fault present'), findsOneWidget);
+    expect(find.text('No fault'), findsNothing);
+  });
+
+  testWidgets('Turn ON sends FENCING_ON with machine id and imei', (
+    tester,
+  ) async {
+    final notifier = _RecordingCommandNotifier();
+    await _pump(
+      tester,
+      _overrides(machine: _machine(), commandNotifier: notifier),
+    );
+    await tester.ensureVisible(find.text('Turn ON'));
+    await tester.pump();
+    await tester.tap(find.text('Turn ON'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(notifier.sent, <String>['FENCING_ON|m1|000000000000001']);
+  });
+
+  testWidgets('Turn OFF sends FENCING_OFF', (tester) async {
+    final notifier = _RecordingCommandNotifier();
+    await _pump(
+      tester,
+      _overrides(machine: _machine(), commandNotifier: notifier),
+    );
+    await tester.ensureVisible(find.text('Turn OFF'));
+    await tester.pump();
+    await tester.tap(find.text('Turn OFF'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(notifier.sent, <String>['FENCING_OFF|m1|000000000000001']);
+  });
+
+  testWidgets('in-flight command disables both controls — no repeated taps', (
+    tester,
+  ) async {
+    final notifier = _RecordingCommandNotifier(hangInFlight: true);
+    await _pump(
+      tester,
+      _overrides(machine: _machine(), commandNotifier: notifier),
+    );
+    await tester.ensureVisible(find.text('Turn ON'));
+    await tester.pump();
+    await tester.tap(find.text('Turn ON'));
+    await tester.pump();
+    // While the send is in flight, tapping OFF must not send anything.
+    await tester.tap(find.text('Turn OFF'), warnIfMissed: false);
+    await tester.pump();
+    await tester.tap(find.text('Turn ON'), warnIfMissed: false);
+    await tester.pump();
+    expect(notifier.sent, hasLength(1));
+    // The pending spinner replaces the tapped control's power icon.
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+    // Complete the send so the test can finish cleanly.
+    notifier.completers.single.complete();
+    await tester.pump();
+  });
+
+  testWidgets(
+    'after sending, snackbar awaits acknowledgement and never claims success',
+    (tester) async {
+      final notifier = _RecordingCommandNotifier();
+      await _pump(
+        tester,
+        _overrides(machine: _machine(), commandNotifier: notifier),
+      );
+      await tester.ensureVisible(find.text('Turn ON'));
+      await tester.pump();
+      await tester.tap(find.text('Turn ON'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('Command sent. Waiting for device acknowledgement...'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('failed send shows the failure snackbar', (tester) async {
+    final notifier = _RecordingCommandNotifier(fail: true);
+    await _pump(
+      tester,
+      _overrides(machine: _machine(), commandNotifier: notifier),
+    );
+    await tester.ensureVisible(find.text('Turn ON'));
+    await tester.pump();
+    await tester.tap(find.text('Turn ON'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text('Failed to send command. Please try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ON and OFF controls are equal width', (tester) async {
+    await _pump(tester, _overrides(machine: _machine()));
+    await tester.ensureVisible(find.text('Turn ON'));
+    await tester.pump();
+    final onSize = tester.getSize(
+      find.ancestor(
+        of: find.text('Turn ON'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    final offSize = tester.getSize(
+      find.ancestor(
+        of: find.text('Turn OFF'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(onSize.width, closeTo(offSize.width, 0.5));
+  });
+
+  testWidgets('fresh GPS fix shows no stale warning', (tester) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        location: MachineLocation(
+          machineId: 'm1',
+          latitude: 18.520430,
+          longitude: 73.856740,
+          recordedAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      ),
+    );
+    expect(find.textContaining('Stale reading'), findsNothing);
+    expect(find.textContaining('Updated'), findsOneWidget);
+  });
+
+  testWidgets('GPS fix older than 24h is marked stale with its exact age', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        location: MachineLocation(
+          machineId: 'm1',
+          latitude: 18.520430,
+          longitude: 73.856740,
+          recordedAt: DateTime.now().subtract(const Duration(days: 8)),
+        ),
+      ),
+    );
+    expect(find.textContaining('Stale reading'), findsOneWidget);
+    // The exact age still renders — the tone never replaces information.
+    expect(find.textContaining('8 d ago'), findsOneWidget);
+  });
+
+  testWidgets('tapping the location card opens the in-app map', (tester) async {
+    await _pump(tester, _overrides(machine: _machine(), location: _location()));
+    await tester.ensureVisible(find.textContaining('18.520430'));
+    await tester.pump();
+    await tester.tap(find.textContaining('18.520430'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('MAP PAGE'), findsOneWidget);
+  });
+
+  testWidgets('location pin is blue for a fresh fix', (tester) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        location: MachineLocation(
+          machineId: 'm1',
+          latitude: 18.520430,
+          longitude: 73.856740,
+          recordedAt: DateTime.now().subtract(const Duration(hours: 2)),
+        ),
+      ),
+    );
+    final pin = tester
+        .widgetList<MachineDetailIcon>(find.byType(MachineDetailIcon))
+        .firstWhere((i) => i.asset == MachineDetailAssets.mapPin);
+    expect(pin.color, const Color(0xFF2563EB));
+  });
+
+  testWidgets('location pin is amber for a stale fix, text uses legible '
+      'deep warning amber', (tester) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        location: MachineLocation(
+          machineId: 'm1',
+          latitude: 18.520430,
+          longitude: 73.856740,
+          recordedAt: DateTime.now().subtract(const Duration(days: 8)),
+        ),
+      ),
+    );
+    final pin = tester
+        .widgetList<MachineDetailIcon>(find.byType(MachineDetailIcon))
+        .firstWhere((i) => i.asset == MachineDetailAssets.mapPin);
+    expect(pin.color, const Color(0xFFF59E0B));
+    final staleText = tester.widget<Text>(find.textContaining('Stale reading'));
+    // Deep amber #B45309 — the app's established warning tone, legible
+    // at small sizes where the spec accent #F59E0B would not be.
+    expect(staleText.style?.color, const Color(0xFFB45309));
+  });
+
+  testWidgets('unknown-age fix is never presented as confirmed live', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        // No recordedAt — malformed or legacy data.
+        location: const MachineLocation(
+          machineId: 'm1',
+          latitude: 18.520430,
+          longitude: 73.856740,
+        ),
+      ),
+    );
+    final pin = tester
+        .widgetList<MachineDetailIcon>(find.byType(MachineDetailIcon))
+        .firstWhere((i) => i.asset == MachineDetailAssets.mapPin);
+    expect(pin.color, isNot(const Color(0xFF2563EB)));
   });
 }

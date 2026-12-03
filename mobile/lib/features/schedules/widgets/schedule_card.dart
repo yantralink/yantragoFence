@@ -4,11 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:yantrago/core/theme/machine_detail_theme.dart';
 import 'package:yantrago/core/widgets/app_surface_card.dart';
+import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
 import 'package:yantrago/features/schedules/models/machine_schedule.dart';
 import 'package:yantrago/features/schedules/providers/schedule_provider.dart';
 import 'package:yantrago/l10n/generated/app_localizations.dart';
 import 'package:yantrago/l10n/l10n.dart';
+
+/// BOLD clock icon tinted with the schedule blue accent, shared by all
+/// three schedule card states.
+Widget _scheduleClockIcon(BuildContext context) => MachineDetailIcon(
+  MachineDetailAssets.clock,
+  size: 20,
+  color: MachineDetailTheme.of(context).blueAction,
+);
 
 /// Compact schedule summary on the machine detail page.
 ///
@@ -41,8 +51,9 @@ class ScheduleCard extends ConsumerWidget {
       // small retry row so a network blip doesn't hide the feature.
       error: (err, _) => _isForbidden(err)
           ? const SizedBox.shrink()
-          : _ErrorCard(onRetry: () =>
-              ref.invalidate(machineScheduleProvider(machineId))),
+          : _ErrorCard(
+              onRetry: () => ref.invalidate(machineScheduleProvider(machineId)),
+            ),
       data: (s) => s == null
           ? _EmptyCard(machineId: machineId)
           : _ConfiguredCard(machineId: machineId, schedule: s, l10n: l10n),
@@ -64,16 +75,14 @@ class _ErrorCard extends StatelessWidget {
     return AppSurfaceCard(
       child: Row(
         children: <Widget>[
-          Icon(Icons.schedule, size: 20,
-              color: Theme.of(context).colorScheme.primary),
+          _scheduleClockIcon(context),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               context.l10n.scheduleAutoTitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           IconButton(
@@ -101,13 +110,13 @@ class _EmptyCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.schedule, size: 20,
-                  color: Theme.of(context).colorScheme.primary),
+              _scheduleClockIcon(context),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(l10n.scheduleAutoTitle,
-                    style: text.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600)),
+                child: Text(
+                  l10n.scheduleAutoTitle,
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
@@ -142,7 +151,6 @@ class _ConfiguredCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final localizations = MaterialLocalizations.of(context);
 
     return AppSurfaceCard(
@@ -151,27 +159,34 @@ class _ConfiguredCard extends ConsumerWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.schedule, size: 20, color: colors.primary),
+              _scheduleClockIcon(context),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(l10n.scheduleAutoTitle,
-                    style: text.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600)),
+                child: Text(
+                  l10n.scheduleAutoTitle,
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
               // Edit sits directly left of the enable toggle.
               TextButton.icon(
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: MachineDetailIcon(
+                  MachineDetailAssets.pencil,
+                  size: 16,
+                  color: MachineDetailTheme.of(context).blueAction,
+                ),
                 label: Text(l10n.scheduleEdit),
                 onPressed: () =>
                     context.push('/app/machines/$machineId/schedule'),
                 style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: MachineDetailTheme.of(context).blueAction,
                 ),
               ),
               Switch(
                 value: schedule.enabled,
                 onChanged: (v) => _toggle(context, ref, v),
+                activeTrackColor: MachineDetailTheme.of(context).blueAction,
+                activeThumbColor: Colors.white,
               ),
             ],
           ),
@@ -194,9 +209,9 @@ class _ConfiguredCard extends ConsumerWidget {
       await ref.read(scheduleActionsProvider).setEnabled(machineId, value);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.scheduleToggleFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.scheduleToggleFailed)));
       }
     } finally {
       ref.invalidate(machineScheduleProvider(machineId));
@@ -212,5 +227,4 @@ class _ConfiguredCard extends ConsumerWidget {
     ];
     return days.join(' ');
   }
-
 }

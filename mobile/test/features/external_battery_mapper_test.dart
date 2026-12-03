@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:yantrago/features/dashboard/widgets/external_battery_mapper.dart';
+import 'package:yantrago/core/utils/external_battery_mapper.dart';
 
 void main() {
   group('voltageToExternalBatteryPct', () {

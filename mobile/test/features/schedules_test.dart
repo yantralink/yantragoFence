@@ -69,8 +69,10 @@ void main() {
       expect(s.isDaySelected(DateTime.monday), isFalse);
       expect(MachineSchedule.toggleDay(0, DateTime.monday, true), 1);
       expect(MachineSchedule.toggleDay(0, DateTime.sunday, true), 64);
-      expect(MachineSchedule.toggleDay(127, DateTime.wednesday, false),
-          127 & ~4);
+      expect(
+        MachineSchedule.toggleDay(127, DateTime.wednesday, false),
+        127 & ~4,
+      );
       expect(_schedule(days: 127).isDaySelected(DateTime.sunday), isTrue);
       expect(_schedule().isDaily, isTrue);
     });
@@ -109,8 +111,9 @@ void main() {
     Widget buildApp(AsyncValue<MachineSchedule?> schedule) {
       return ProviderScope(
         overrides: [
-          machineScheduleProvider
-              .overrideWith((ref, machineId) async => schedule.valueOrNull),
+          machineScheduleProvider.overrideWith(
+            (ref, machineId) async => schedule.valueOrNull,
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
@@ -128,8 +131,9 @@ void main() {
       expect(find.text('Set up automatic ON/OFF'), findsOneWidget);
     });
 
-    testWidgets('configured state shows times, days and the edit action',
-        (tester) async {
+    testWidgets('configured state shows times, days and the edit action', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildApp(AsyncData(_schedule())));
       await tester.pumpAndSettle();
       expect(find.text('Auto Schedule'), findsOneWidget);
@@ -138,6 +142,17 @@ void main() {
       expect(find.text('Edit'), findsOneWidget);
       // Cross-midnight indicator: OFF (07:00) <= ON (18:00).
       expect(find.textContaining('+1 day'), findsOneWidget);
+    });
+
+    testWidgets('edit action meets the 48dp minimum touch target', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildApp(AsyncData(_schedule())));
+      await tester.pumpAndSettle();
+      final editButton = tester.getSize(
+        find.ancestor(of: find.text('Edit'), matching: find.byType(TextButton)),
+      );
+      expect(editButton.height, greaterThanOrEqualTo(48));
     });
   });
 }

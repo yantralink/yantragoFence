@@ -1472,5 +1472,11 @@
   "quickActionHistory": "इतिहास",
   "@quickActionHistory": {"description": "Machine card quick action that opens command history."},
   "quickActionControl": "नियंत्रण",
-  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."}
+  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."},
+  "detailStatusUnavailable": "स्थिती उपलब्ध नाही",
+  "@detailStatusUnavailable": {"description": "Machine Details hero when the device has never reported a confirmed ON or OFF state."},
+  "detailFaultPresent": "फॉल्ट आहे",
+  "@detailFaultPresent": {"description": "Machine Details fence-fault card value when the device reports an active fence fault."},
+  "detailNoFault": "फॉल्ट नाही",
+  "@detailNoFault": {"description": "Machine Details fence-fault card value when the fence is healthy."}
 }

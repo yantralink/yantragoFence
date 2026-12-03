@@ -829,5 +829,11 @@
   "quickActionHistory": "History",
   "@quickActionHistory": {"description": "Machine card quick action that opens command history."},
   "quickActionControl": "Control",
-  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."}
+  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."},
+  "detailStatusUnavailable": "Status unavailable",
+  "@detailStatusUnavailable": {"description": "Machine Details hero when the device has never reported a confirmed ON or OFF state."},
+  "detailFaultPresent": "Fault present",
+  "@detailFaultPresent": {"description": "Machine Details fence-fault card value when the device reports an active fence fault."},
+  "detailNoFault": "No fault",
+  "@detailNoFault": {"description": "Machine Details fence-fault card value when the fence is healthy."}
 }
