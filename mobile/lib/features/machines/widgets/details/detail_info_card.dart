@@ -16,6 +16,10 @@ class DetailInfoCard extends StatelessWidget {
   final Color valueColor;
   final String? detail;
 
+  /// Optional trailing indicator at the end of the label row — used for
+  /// the glowing bulb on the charging and fence-fault cards.
+  final Widget? trailing;
+
   const DetailInfoCard({
     super.key,
     required this.iconAsset,
@@ -24,6 +28,7 @@ class DetailInfoCard extends StatelessWidget {
     required this.value,
     required this.valueColor,
     this.detail,
+    this.trailing,
   });
 
   @override
@@ -63,17 +68,28 @@ class DetailInfoCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            value,
-            style: MachineDetailText.cardValue(
-              base,
-            ).copyWith(color: valueColor),
-            // Two lines at most: rows stay height-consistent through
-            // IntrinsicHeight, and a long honest value (e.g. English
-            // "Not available" at narrow widths) wraps instead of
-            // clipping information behind an ellipsis.
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  style: MachineDetailText.cardValue(
+                    base,
+                  ).copyWith(color: valueColor),
+                  // Two lines at most: rows stay height-consistent through
+                  // IntrinsicHeight, and a long honest value (e.g. English
+                  // "Not available" at narrow widths) wraps instead of
+                  // clipping information behind an ellipsis.
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              // The glow bulb lives in the value row, not the label row —
+              // labels are long in all three languages and must never
+              // lose width to the indicator.
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
           ),
           if (detail != null) ...[
             const SizedBox(height: 4),

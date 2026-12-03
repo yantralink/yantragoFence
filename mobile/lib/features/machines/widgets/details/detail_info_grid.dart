@@ -6,6 +6,7 @@ import 'package:yantrago/core/utils/external_battery_mapper.dart';
 import 'package:yantrago/core/theme/machine_detail_theme.dart';
 import 'package:yantrago/features/machines/providers/machine_telemetry_provider.dart';
 import 'package:yantrago/features/machines/providers/telemetry_socket_provider.dart';
+import 'package:yantrago/features/machines/widgets/details/detail_glow_bulb.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_info_card.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_status_style.dart';
 import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
@@ -155,6 +156,9 @@ class MachineDetailInfoGrid extends ConsumerWidget {
             : l10n.batteryNotCharging,
         valueColor: charging == true ? colors.tealAccent : colors.textPrimary,
         detail: charging == null ? l10n.metricNoReport : null,
+        trailing: DetailGlowBulb(
+          activeColor: charging == true ? colors.statusOn : null,
+        ),
       ),
       // 4. Fence fault — independent of machine power state.
       DetailInfoCard(
@@ -179,6 +183,9 @@ class MachineDetailInfoGrid extends ConsumerWidget {
           FenceFaultState.unknown => colors.textPrimary,
         },
         detail: fault == FenceFaultState.unknown ? l10n.metricNoReport : null,
+        trailing: DetailGlowBulb(
+          activeColor: fault == FenceFaultState.fault ? colors.statusOff : null,
+        ),
       ),
       // 5. Device signal — BR05 coarse 0–4 scale, existing thresholds.
       _signalCard(context, telemetry.gsmSignal),

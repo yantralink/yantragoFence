@@ -58,9 +58,12 @@ class MachineDetailText {
   static TextStyle cardTitle(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 16, fontWeight: FontWeight.w600);
 
-  /// Information card value — 21–24sp bold.
+  /// Information card value — reduced from the original 22sp bold spec
+  /// after farmer feedback: large bold values read as shouting in all
+  /// three languages. 18sp semi-bold keeps the hierarchy without the
+  /// visual weight.
   static TextStyle cardValue(TextStyle? base) => (base ?? const TextStyle())
-      .copyWith(fontSize: 22, fontWeight: FontWeight.w700);
+      .copyWith(fontSize: 18, fontWeight: FontWeight.w600);
 
   /// Supporting detail — 13–15sp regular/medium.
   static TextStyle supporting(TextStyle? base) => (base ?? const TextStyle())
