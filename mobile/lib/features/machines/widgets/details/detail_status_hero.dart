@@ -36,7 +36,10 @@ class MachineStatusHero extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(MachineDetailDims.cardPadding + 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: MachineDetailDims.cardPadding + 2,
+        vertical: MachineDetailDims.cardPadding,
+      ),
       decoration: BoxDecoration(
         color: style.soft,
         borderRadius: BorderRadius.circular(MachineDetailDims.cardRadius),
