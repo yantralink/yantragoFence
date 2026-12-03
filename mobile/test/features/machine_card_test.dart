@@ -32,15 +32,20 @@ Machine _machine({
   String status = 'ACTIVE',
   String? fencingState = 'OFF',
   String name = 'Accenture Machine 2',
+  String machineId = 'YG000009',
+  String? imei,
+  DateTime? lastSeenAt,
+  bool hasLastSeen = true,
 }) => Machine(
   id: 'm1',
-  machineId: 'YG000009',
+  machineId: machineId,
   name: name,
   status: status,
   isOnline: online,
+  imei: imei,
   fencingState: fencingState,
   createdAt: DateTime(2026),
-  lastSeenAt: DateTime.now(),
+  lastSeenAt: hasLastSeen ? lastSeenAt ?? DateTime.now() : null,
 );
 
 Future<void> _pump(
@@ -96,17 +101,21 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('relay chips show ON/OFF and hide unknown independently of connectivity', (tester) async {
-    await _pump(tester, machine: _machine(fencingState: 'ON', online: false));
-    expect(find.text('Machine Running'), findsOneWidget);
-    expect(find.text('Machine Stopped'), findsNothing);
-    await _pump(tester, machine: _machine(fencingState: 'OFF', online: true));
-    expect(find.text('Machine Stopped'), findsOneWidget);
-    expect(find.text('Machine Running'), findsNothing);
-    await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
-    expect(find.text('Machine Running'), findsNothing);
-    expect(find.text('Machine Stopped'), findsNothing);
-  });
+  testWidgets(
+    'status pill shows ON/OFF/unknown independently of connectivity',
+    (tester) async {
+      await _pump(tester, machine: _machine(fencingState: 'ON', online: false));
+      expect(find.text('MACHINE ON'), findsOneWidget);
+      expect(find.text('MACHINE OFF'), findsNothing);
+      await _pump(tester, machine: _machine(fencingState: 'OFF', online: true));
+      expect(find.text('MACHINE OFF'), findsOneWidget);
+      expect(find.text('MACHINE ON'), findsNothing);
+      await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
+      expect(find.text('STATUS UNKNOWN'), findsOneWidget);
+      expect(find.text('MACHINE ON'), findsNothing);
+      expect(find.text('MACHINE OFF'), findsNothing);
+    },
+  );
 
   testWidgets('shows real data and location tap preserves whole-card action', (
     tester,
@@ -115,45 +124,47 @@ void main() {
     await _pump(tester, onTap: () => taps++);
     expect(find.text('Accenture Machine 2'), findsOneWidget);
     expect(find.text('YG000009'), findsOneWidget);
-    expect(find.text('Machine Stopped'), findsOneWidget);
+    expect(find.text('MACHINE OFF'), findsOneWidget);
     expect(find.text('Fence OFF · confirmed'), findsOneWidget);
-    expect(find.byIcon(Icons.access_time), findsOneWidget);
+    expect(find.text('Fence Status'), findsOneWidget);
+    expect(find.text('Last connected'), findsOneWidget);
+    expect(find.text('Last known location'), findsOneWidget);
     await tester.tap(find.text(_address.displayName));
     expect(taps, 1);
+    await tester.tap(find.text('View Machine Details'));
+    expect(taps, 2);
   });
 
   testWidgets('online alone never confirms OFF; explicit ON remains separate', (
     tester,
   ) async {
     await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
-    expect(find.text('Machine Running'), findsNothing);
-    expect(find.text('Machine Stopped'), findsNothing);
+    expect(find.text('MACHINE ON'), findsNothing);
+    expect(find.text('MACHINE OFF'), findsNothing);
     expect(find.textContaining('confirmed'), findsNothing);
     await _pump(tester, machine: _machine(fencingState: 'ON'));
-    expect(find.text('Machine Running'), findsOneWidget);
+    expect(find.text('MACHINE ON'), findsOneWidget);
     expect(find.text('Fence ON · confirmed'), findsOneWidget);
   });
 
   testWidgets('offline retains and labels last-known location', (tester) async {
     await _pump(tester, machine: _machine(online: false));
-    expect(
-      find.text('Last known location: ${_address.displayName}'),
-      findsOneWidget,
-    );
+    expect(find.text('Last known location'), findsOneWidget);
+    expect(find.text(_address.displayName), findsOneWidget);
   });
 
   testWidgets('never shows raw coordinates when address is unavailable', (
     tester,
   ) async {
     await _pump(tester, address: null);
-    expect(find.text('Resolving address…'), findsOneWidget);
-    expect(find.textContaining('77.590000'), findsNothing);
-    expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
+    expect(find.textContaining('77.59'), findsNothing);
+    expect(find.textContaining('12.97'), findsNothing);
   });
 
   testWidgets('no GPS still renders the required location row', (tester) async {
     await _pump(tester, location: null);
-    expect(find.text('No location data available'), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
     expect(find.text(_address.displayName), findsNothing);
   });
 
@@ -181,7 +192,68 @@ void main() {
     pending.completeError(StateError('geocoder unavailable'));
     await tester.pumpAndSettle();
     expect(find.text(_address.displayName), findsNothing);
-    expect(find.text('Resolving address…'), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
+  });
+
+  testWidgets('missing fields fall back instead of fabricating values', (
+    tester,
+  ) async {
+    // No machine ID, no last-seen timestamp: the card keeps its structure
+    // and shows neutral placeholders, never guessed values.
+    await _pump(
+      tester,
+      machine: _machine(
+        machineId: '',
+        imei: '987654321012345',
+        hasLastSeen: false,
+      ),
+    );
+    expect(find.text('YG000009'), findsNothing);
+    expect(find.text('987654321012345'), findsOneWidget);
+    expect(find.text('Not available'), findsWidgets);
+    expect(find.text('MACHINE OFF'), findsOneWidget);
+    expect(find.text('View Machine Details'), findsOneWidget);
+  });
+
+  testWidgets('empty name and ID render the card without errors', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      machine: _machine(name: '', machineId: ''),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('MACHINE OFF'), findsOneWidget);
+    expect(find.text('Fence Status'), findsOneWidget);
+  });
+
+  testWidgets('offline machine keeps its confirmed pill and stale time', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      machine: _machine(
+        online: false,
+        fencingState: 'OFF',
+        lastSeenAt: DateTime.now().subtract(const Duration(days: 8)),
+      ),
+    );
+    expect(find.text('MACHINE OFF'), findsOneWidget);
+    expect(find.text('Fence OFF · confirmed'), findsOneWidget);
+    expect(find.text('8 d ago'), findsOneWidget);
+    expect(find.text('just now'), findsNothing);
+  });
+
+  testWidgets('unknown machine never claims ON or OFF anywhere', (
+    tester,
+  ) async {
+    await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
+    expect(find.text('STATUS UNKNOWN'), findsOneWidget);
+    expect(find.text('ON'), findsNothing);
+    expect(find.text('OFF'), findsNothing);
+    expect(find.text('MACHINE ON'), findsNothing);
+    expect(find.text('MACHINE OFF'), findsNothing);
+    expect(find.text('State unknown'), findsOneWidget);
   });
 
   testWidgets('location loading and errors never hide the card', (
@@ -197,7 +269,7 @@ void main() {
     expect(find.text('Loading location…'), findsOneWidget);
     pending.completeError(StateError('private error'));
     await tester.pumpAndSettle();
-    expect(find.text('No location data available'), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
     expect(find.text('Accenture Machine 2'), findsOneWidget);
     expect(find.textContaining('private error'), findsNothing);
   });
@@ -225,7 +297,7 @@ void main() {
           ),
         );
         expect(tester.takeException(), isNull);
-        expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
         final card = tester.getRect(find.byType(MachineCard));
         expect(card.width, lessThanOrEqualTo(320));
       });
@@ -246,7 +318,7 @@ void main() {
         configFile.absolute.uri.resolve('${flutter['rootUri']}/'),
       ).parent.parent.path;
       final font = FontLoader('Roboto');
-      for (final weight in ['regular', 'medium', 'bold']) {
+      for (final weight in ['regular', 'medium', 'bold', 'black']) {
         font.addFont(
           Future.value(
             ByteData.sublistView(

@@ -18,12 +18,12 @@ import 'package:yantrago/features/analytics/pages/analytics_page.dart';
 import 'package:yantrago/features/notifications/pages/notification_detail_page.dart';
 import 'package:yantrago/features/notifications/pages/notification_preferences_page.dart';
 import 'package:yantrago/features/notifications/providers/notification_socket_provider.dart';
-import 'package:yantrago/features/notifications/widgets/notification_badge.dart';
 import 'package:yantrago/features/profile/pages/profile_page.dart';
 import 'package:yantrago/features/profile/pages/account_details_page.dart';
 import 'package:yantrago/features/profile/pages/language_settings_page.dart';
 import 'package:yantrago/features/profile/pages/theft_protection_settings_page.dart';
 import 'package:yantrago/l10n/l10n.dart';
+import 'package:yantrago/routing/app_bottom_navigation.dart';
 
 /// App router — GoRouter with auth guards.
 ///
@@ -269,37 +269,11 @@ class _AppShellState extends ConsumerState<_AppShell> {
       }
     });
 
-    final index = _currentIndex(context);
-    final l10n = context.l10n;
     return Scaffold(
       body: widget.child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: _currentIndex(context),
         onDestinationSelected: (i) => context.go(_AppShell._routes[i]),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.devices_outlined),
-            selectedIcon: const Icon(Icons.devices),
-            label: l10n.navMachines,
-          ),
-          NavigationDestination(
-            icon: const NotificationBadge(
-              child: Icon(Icons.warning_amber_outlined),
-            ),
-            selectedIcon: const Icon(Icons.warning),
-            label: l10n.navAlerts,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.insights_outlined),
-            selectedIcon: const Icon(Icons.insights),
-            label: l10n.navAnalytics,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outlined),
-            selectedIcon: const Icon(Icons.person),
-            label: l10n.navProfile,
-          ),
-        ],
       ),
     );
   }

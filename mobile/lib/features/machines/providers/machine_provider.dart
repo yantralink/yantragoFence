@@ -15,21 +15,48 @@ final machineListProvider = FutureProvider<List<Machine>>((ref) async {
   if (user == null) return [];
 
   final dio = ref.watch(apiClientProvider);
-  final response = await dio.get('/api/v1/machines');
-  final data = response.data;
-  // Handle paginated response { "content": [...] } or plain list
-  final List<dynamic> list = data is Map<String, dynamic>
-      ? data['content'] as List
-      : data as List;
-  return list
-      .map((m) => Machine.fromJson(m as Map<String, dynamic>))
-      .toList();
+
+  // The backend answers with a Spring Page. Fetch every page so the
+  // summary counts and the list cover the whole fleet, not just the
+  // default first page of 20.
+  final machines = <Machine>[];
+  const pageSize = 100;
+  const maxPages = 50;
+  var page = 0;
+  while (page < maxPages) {
+    final response = await dio.get(
+      '/api/v1/machines',
+      queryParameters: {'page': page, 'size': pageSize},
+    );
+    final data = response.data;
+    // Handle paginated response { "content": [...] } or plain list
+    final List<dynamic> list = data is Map<String, dynamic>
+        ? data['content'] as List
+        : data as List;
+    machines.addAll(
+      list.map((m) => Machine.fromJson(m as Map<String, dynamic>)),
+    );
+    if (data is! Map<String, dynamic>) return machines;
+    final totalElements = (data['totalElements'] as num?)?.toInt();
+    final totalPages = (data['totalPages'] as num?)?.toInt();
+    final last = data['last'] == true;
+    if (last ||
+        (totalElements != null && machines.length >= totalElements) ||
+        (totalPages != null && page + 1 >= totalPages) ||
+        list.isEmpty) {
+      return machines;
+    }
+    page++;
+  }
+  return machines;
 });
 
 /// Machine detail provider — fetches a single machine by ID.
 /// Watches [currentUserProvider] so detail is re-fetched on user change.
-final machineDetailProvider =
-    FutureProvider.family<Machine, String>((ref, id) async {
+final machineDetailProvider = FutureProvider.family<Machine, String>((
+  ref,
+  id,
+) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) {
     throw StateError('Not authenticated');

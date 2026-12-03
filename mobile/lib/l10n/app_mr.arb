@@ -212,19 +212,6 @@
   "@machinesEmptyMessage": {
     "description": "Empty state body on the machine list page."
   },
-  "machinesTitle": "मशीन्स",
-  "@machinesTitle": {
-    "description": "Section header title on the machine list page."
-  },
-  "machinesAssignedCount": "{n} वाटप केलेल्या",
-  "@machinesAssignedCount": {
-    "description": "Aside count of assigned machines in the section header.",
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "machineDetailsTitle": "मशीन तपशील",
   "@machineDetailsTitle": {
     "description": "AppBar title on the machine detail page while the machine loads."
@@ -250,8 +237,6 @@
     "description": "Loading state message on the map page."
   },
   "noLocationData": "स्थानाचा डेटा उपलब्ध नाही",
-  "lastKnownLocation": "शेवटचे ज्ञात स्थान: {address}",
-  "@lastKnownLocation": {"description": "Machine card location when the device is offline; this is not a live fix.", "placeholders": {"address": {"type": "String"}}},
   "@noLocationData": {
     "description": "Title/message when the machine has not reported GPS coordinates."
   },
@@ -508,15 +493,6 @@
   "fieldImei": "IMEI",
   "@fieldImei": {
     "description": "Label for the device IMEI field."
-  },
-  "lastSeenAt": "शेवटचे दिसले {time}",
-  "@lastSeenAt": {
-    "description": "Machine card freshness line; {time} is a localized relative time.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
   },
   "justNow": "आत्ताच",
   "@justNow": {
@@ -1463,5 +1439,38 @@
   "weatherConditionPartlyCloudy": "अंशतः ढग",
   "@weatherConditionPartlyCloudy": {"description": "Forecast label for OWM codes 801-802 (few/scattered clouds)."},
   "weatherConditionLightRain": "हलका पाऊस",
-  "@weatherConditionLightRain": {"description": "Forecast label for light rain and light shower codes."}
+  "@weatherConditionLightRain": {"description": "Forecast label for light rain and light shower codes."},
+
+  "greetingNamaste": "नमस्ते,",
+  "@greetingNamaste": {"description": "Greeting shown before the farmer's first name on the machine list page."},
+  "machinesTotalCount": "{n, plural, =1{1 मशीन} other{{n} मशीन्स}}",
+  "@machinesTotalCount": {"description": "Total machine count in the machine list summary strip.", "placeholders": {"n": {"type": "int"}}},
+  "machinesOnCount": "{n} चालू",
+  "@machinesOnCount": {"description": "Count of machines confirmed ON in the summary strip.", "placeholders": {"n": {"type": "int"}}},
+  "machinesOffCount": "{n} बंद",
+  "@machinesOffCount": {"description": "Count of machines confirmed OFF in the summary strip.", "placeholders": {"n": {"type": "int"}}},
+  "machinePillOn": "मशीन चालू",
+  "@machinePillOn": {"description": "Machine card status pill when the device confirms ON."},
+  "machinePillOff": "मशीन बंद",
+  "@machinePillOff": {"description": "Machine card status pill when the device confirms OFF."},
+  "machinePillUnknown": "स्थिती अज्ञात",
+  "@machinePillUnknown": {"description": "Machine card status pill when the device has not confirmed ON or OFF."},
+  "fenceStatusTitle": "फेन्स स्थिती",
+  "@fenceStatusTitle": {"description": "Title of the fence status strip on the machine card."},
+  "fenceStateOn": "चालू",
+  "@fenceStateOn": {"description": "Short confirmed-ON label in the fence status strip."},
+  "fenceStateOff": "बंद",
+  "@fenceStateOff": {"description": "Short confirmed-OFF label in the fence status strip."},
+  "lastConnectedLabel": "शेवटचे कनेक्शन",
+  "@lastConnectedLabel": {"description": "Machine card label above the last-connected relative time."},
+  "lastKnownLocationLabel": "शेवटचे ज्ञात ठिकाण",
+  "@lastKnownLocationLabel": {"description": "Machine card label above the last known address; never a live fix."},
+  "valueNotAvailable": "उपलब्ध नाही",
+  "@valueNotAvailable": {"description": "Neutral placeholder when a machine value is missing."},
+  "quickActionLocation": "ठिकाण",
+  "@quickActionLocation": {"description": "Machine card quick action that opens the machine map."},
+  "quickActionHistory": "इतिहास",
+  "@quickActionHistory": {"description": "Machine card quick action that opens command history."},
+  "quickActionControl": "नियंत्रण",
+  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."}
 }

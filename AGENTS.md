@@ -207,3 +207,17 @@ When unsure, default to the next tier up — but never apply Major-tier rules to
 - [ ] No secrets in code
 - [ ] Tests for new logic
 - [ ] Build succeeds
+
+---
+
+## 25. Mobile verification commands
+
+Flutter is not on PATH; the SDK is at `D:\flutter`. Run from `mobile/`:
+
+- Format: `D:\flutter\bin\dart format <files you changed>` — format only the files you changed.
+  Most existing files are not formatter-clean, so formatting a whole folder rewrites unrelated files.
+- Analyze: `D:\flutter\bin\flutter analyze` (baseline: 65 info-level lints, no errors or warnings).
+- Test: `D:\flutter\bin\flutter test`
+- Regenerate goldens (Windows baselines in `test/components/goldens/`): `flutter test --update-goldens <test file>`
+- Localization: after editing `lib/l10n/app_*.arb` run `flutter gen-l10n`. `app_hi.arb` and `app_mr.arb`
+  must keep the same keys, order and `@key` metadata as `app_en.arb` (enforced by `test/l10n/catalog_completeness_test.dart`).

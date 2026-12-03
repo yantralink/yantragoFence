@@ -1,234 +1,201 @@
 import 'package:flutter/material.dart';
 
-import 'package:yantrago/core/theme/app_radii.dart';
-import 'package:yantrago/core/theme/app_semantic_colors.dart';
-import 'package:yantrago/core/theme/app_spacing.dart';
-import 'package:yantrago/core/theme/machine_card_theme.dart';
+import 'package:yantrago/core/theme/machine_list_metrics.dart';
+import 'package:yantrago/core/theme/machine_list_theme.dart';
 import 'package:yantrago/core/utils/date_utils.dart';
-import 'package:yantrago/core/widgets/app_status_badge.dart';
+import 'package:yantrago/features/machines/widgets/listing/fence_status_strip.dart';
+import 'package:yantrago/features/machines/widgets/listing/machine_card_actions.dart';
+import 'package:yantrago/features/machines/widgets/listing/machine_list_assets.dart';
+import 'package:yantrago/features/machines/widgets/listing/machine_metadata_row.dart';
+import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
 import 'package:yantrago/features/machines/widgets/machine_card_location.dart';
 import 'package:yantrago/features/machines/widgets/machine_status_labels.dart';
+import 'package:yantrago/l10n/generated/app_localizations.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
 
 /// Machine card — list item for a machine.
 ///
-/// The blush surface is decorative; badges and text convey actual state.
-/// Tapping anywhere, including the location row, opens machine details.
+/// Status pill, fence strip, dot and shield all follow the device-confirmed
+/// relay state; nothing is assumed ON or OFF. Tapping anywhere outside the
+/// quick actions opens machine details.
 class MachineCard extends StatelessWidget {
   final Machine machine;
-  final VoidCallback? onTap;
 
-  const MachineCard({super.key, required this.machine, this.onTap});
+  /// Opens machine details (card tap and the primary button).
+  final VoidCallback? onTap;
+  final VoidCallback? onLocation;
+  final VoidCallback? onHistory;
+  final VoidCallback? onControl;
+
+  const MachineCard({
+    super.key,
+    required this.machine,
+    this.onTap,
+    this.onLocation,
+    this.onHistory,
+    this.onControl,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final style = MachineCardTheme.of(context);
+    final colors = MachineListTheme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: AppRadii.cardRadius,
-        boxShadow: [
-          BoxShadow(
-            color: style.shadow,
-            blurRadius: AppSpacing.md,
-            offset: const Offset(0, AppSpacing.xs),
-          ),
-        ],
+        borderRadius: MachineListDims.cardBorderRadius,
+        boxShadow: MachineListDims.cardShadow(colors),
       ),
       child: Material(
-        color: style.background,
+        color: colors.cardSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.cardRadius,
-          side: BorderSide(color: style.border),
+          borderRadius: MachineListDims.cardBorderRadius,
+          side: BorderSide(color: colors.softGreenBorder),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: _content(context, style)),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(MachineListDims.cardPadding),
+            child: _content(context),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _content(BuildContext context, MachineCardTheme style) {
+  Widget _content(BuildContext context) {
+    final l10n = context.l10n;
+    final status = machineOnOffStatus(machine);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.cardPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _MachineIdentity(machine: machine),
-              const SizedBox(height: AppSpacing.md),
-              Divider(height: 1, color: style.border),
-              const SizedBox(height: AppSpacing.md),
-              _MachineState(machine: machine),
-              const SizedBox(height: AppSpacing.sm),
-              MachineCardLocation(machine: machine),
-            ],
-          ),
+        _MachineIdentity(machine: machine, status: status),
+        const SizedBox(height: MachineListDims.sectionGap),
+        FenceStatusStrip(
+          status: status,
+          title: l10n.fenceStatusTitle,
+          detail: machineStateLabel(l10n, machine),
+          stateLabel: _stateLabel(l10n, status),
         ),
-        ColoredBox(
-          color: style.accent,
-          child: const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: MachineListDims.sectionGap),
+        MachineMetadataRow(
+          left: MachineMetadataItem(
+            iconAsset: MachineListAssets.clock,
+            label: l10n.lastConnectedLabel,
+            value: machine.lastSeenAt == null
+                ? l10n.valueNotAvailable
+                : relativeTime(l10n, machine.lastSeenAt),
+          ),
+          right: MachineCardLocation(machine: machine),
+        ),
+        const SizedBox(height: MachineListDims.sectionGap),
+        MachineDetailsButton(label: l10n.viewMachineDetails, onPressed: onTap),
+        const SizedBox(height: MachineListDims.sectionGap),
+        MachineQuickActions(
+          actions: [
+            MachineQuickAction(
+              iconAsset: MachineListAssets.locationPin,
+              label: l10n.quickActionLocation,
+              onTap: onLocation,
+            ),
+            MachineQuickAction(
+              iconAsset: MachineListAssets.history,
+              label: l10n.quickActionHistory,
+              onTap: onHistory,
+            ),
+            MachineQuickAction(
+              iconAsset: MachineListAssets.control,
+              label: l10n.quickActionControl,
+              onTap: onControl,
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
+String _stateLabel(AppLocalizations l10n, MachineOnOffStatus status) {
+  switch (status) {
+    case MachineOnOffStatus.on:
+      return l10n.fenceStateOn;
+    case MachineOnOffStatus.off:
+      return l10n.fenceStateOff;
+    case MachineOnOffStatus.unknown:
+      return '—'; // always-en: neutral placeholder, no ON/OFF claim
+  }
+}
+
+String _pillLabel(AppLocalizations l10n, MachineOnOffStatus status) {
+  switch (status) {
+    case MachineOnOffStatus.on:
+      return l10n.machinePillOn;
+    case MachineOnOffStatus.off:
+      return l10n.machinePillOff;
+    case MachineOnOffStatus.unknown:
+      return l10n.machinePillUnknown;
+  }
+}
+
+/// Machine name and ID with the status pill aligned right. By design
+/// there is no icon before the machine name.
 class _MachineIdentity extends StatelessWidget {
   final Machine machine;
-  const _MachineIdentity({required this.machine});
+  final MachineOnOffStatus status;
+
+  const _MachineIdentity({required this.machine, required this.status});
+
+  static const double _minInlineWidth = 300;
+  static const double _maxInlineTextScale = 1.3;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      // Move the badge below the identity before names or translated labels
+      // Move the pill below the identity before names or translated labels
       // become squeezed at narrow widths / large accessibility text sizes.
-      final stackBadge =
-          constraints.maxWidth < 300 ||
-          MediaQuery.textScalerOf(context).scale(14) > 18;
+      final stackPill =
+          constraints.maxWidth < _minInlineWidth ||
+          MediaQuery.textScalerOf(context).scale(1) > _maxInlineTextScale;
+      final pill = MachineStatusPill(
+        label: _pillLabel(context.l10n, status),
+        status: status,
+      );
+      if (stackPill) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _nameAndId(context),
+            const SizedBox(height: MachineListDims.iconGap),
+            pill,
+          ],
+        );
+      }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _IconBox(),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: _nameAndId(context, stackBadge)),
-          if (!stackBadge) ...[
-            const SizedBox(width: AppSpacing.sm),
-            _badge(context),
-          ],
+          Expanded(child: _nameAndId(context)),
+          const SizedBox(width: MachineListDims.iconGap),
+          pill,
         ],
       );
     },
   );
 
-  Widget _nameAndId(BuildContext context, bool stackBadge) {
-    final text = Theme.of(context).textTheme;
+  Widget _nameAndId(BuildContext context) {
+    final colors = MachineListTheme.of(context);
     final id = machine.machineId.isNotEmpty
         ? machine.machineId
         : (machine.imei ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(machine.name, style: text.titleMedium),
+        Text(machine.name, style: MachineListText.machineName(colors)),
         if (id.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(id, style: text.bodySmall), // always-en: machine ID / IMEI
-        ],
-        if (stackBadge) ...[
-          const SizedBox(height: AppSpacing.sm),
-          _badge(context),
+          const SizedBox(height: 2),
+          // always-en: machine ID / IMEI
+          Text(id, style: MachineListText.machineId(colors)),
         ],
       ],
-    );
-  }
-
-  Widget _badge(BuildContext context) {
-    // ACC and connectivity do not establish relay state.
-    final on = machine.isFencingOn
-        ? true
-        : machine.isFencingOff
-            ? false
-            : null;
-    if (on == null) return const SizedBox.shrink();
-    return AppStatusBadge(
-      label: on ? context.l10n.machineRunning : context.l10n.machineStopped,
-      tone: on ? StatusTone.success : StatusTone.danger,
-      dot: on,
-    );
-  }
-}
-
-class _MachineState extends StatelessWidget {
-  final Machine machine;
-  const _MachineState({required this.machine});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (machineStateLabel(context.l10n, machine) !=
-                  context.l10n.stateUnknown) ...[
-                _stateLabel(context),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              _lastSeen(context),
-            ],
-          ),
-        ),
-        Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-      ],
-    );
-  }
-
-  Widget _stateLabel(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (machine.isFault) ...[
-          Icon(Icons.warning_amber_rounded, color: theme.colorScheme.error),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-        Expanded(
-          child: Text(
-            machineStateLabel(context.l10n, machine),
-            style: theme.textTheme.bodyLarge,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _lastSeen(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        // Same icon column and gap as the location row so both lines align.
-        SizedBox(
-          width: IconTheme.of(context).size,
-          child: Icon(
-            Icons.access_time,
-            size: AppSpacing.lg,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            context.l10n.lastSeenAt(
-              relativeTime(context.l10n, machine.lastSeenAt),
-            ),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _IconBox extends StatelessWidget {
-  const _IconBox();
-  static const double _size = 40;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final semantic = theme.extension<AppSemanticColors>();
-    return Container(
-      width: _size,
-      height: _size,
-      decoration: BoxDecoration(
-        color: semantic?.primarySoft ?? theme.colorScheme.primaryContainer,
-        borderRadius: AppRadii.buttonRadius,
-      ),
-      child: Icon(Icons.fence, color: theme.colorScheme.primary),
     );
   }
 }

@@ -4,7 +4,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_semantic_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/machine_card_theme.dart';
+import '../theme/machine_list_theme.dart';
 
 /// App theme — colors, typography, and component styles for YantraGO.
 ///
@@ -80,7 +80,7 @@ class AppTheme {
       dividerColor: divider,
       extensions: <ThemeExtension<dynamic>>[
         semantic,
-        isLight ? MachineCardTheme.light : MachineCardTheme.dark,
+        isLight ? MachineListTheme.light : MachineListTheme.dark,
       ],
       textTheme: _buildTextTheme(colorScheme, textPrimary, textBody, textSecondary),
       appBarTheme: AppBarTheme(
