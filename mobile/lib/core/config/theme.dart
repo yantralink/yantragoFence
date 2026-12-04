@@ -4,6 +4,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_semantic_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/login_theme.dart';
 import '../theme/machine_detail_theme.dart';
 import '../theme/machine_list_theme.dart';
 
@@ -83,6 +84,7 @@ class AppTheme {
         semantic,
         isLight ? MachineListTheme.light : MachineListTheme.dark,
         isLight ? MachineDetailTheme.light : MachineDetailTheme.dark,
+        isLight ? LoginTheme.light : LoginTheme.dark,
       ],
       textTheme: _buildTextTheme(
         colorScheme,

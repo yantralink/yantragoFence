@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:yantrago/core/config/app_config.dart';
+import 'package:yantrago/core/theme/login_metrics.dart';
+import 'package:yantrago/core/theme/login_theme.dart';
 import 'package:yantrago/core/utils/link_launcher.dart';
 import 'package:yantrago/l10n/l10n.dart';
 
@@ -10,12 +12,11 @@ import 'package:yantrago/l10n/l10n.dart';
 class PrivacyPolicyLink extends StatelessWidget {
   const PrivacyPolicyLink({super.key});
 
-  static Future<bool> open() =>
-      launchExternalUrl(AppConfig.privacyPolicyUrl);
+  static Future<bool> open() => launchExternalUrl(AppConfig.privacyPolicyUrl);
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
+    final colors = LoginTheme.of(context);
     final l10n = context.l10n;
 
     return InkWell(
@@ -36,8 +37,9 @@ class PrivacyPolicyLink extends StatelessWidget {
         child: Text(
           l10n.privacyPolicy,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.primary,
+          style: LoginText.link(Theme.of(context).textTheme.bodyMedium)
+              .copyWith(
+                color: colors.linkBlue,
                 decoration: TextDecoration.underline,
               ),
         ),

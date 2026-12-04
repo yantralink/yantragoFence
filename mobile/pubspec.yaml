@@ -91,6 +91,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/icons/details/
+    - assets/icons/login/
     - assets/images/
     # SEC-15: bundled Leaflet 1.9.4 map assets (JS/CSS/marker images) —
     # the WebView never loads executable code from the network.

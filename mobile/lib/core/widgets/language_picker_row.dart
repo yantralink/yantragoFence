@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yantrago/core/locale/locale_controller.dart';
 import 'package:yantrago/core/locale/supported_locales.dart';
+import 'package:yantrago/core/theme/login_metrics.dart';
+import 'package:yantrago/core/theme/login_theme.dart';
+import 'package:yantrago/core/widgets/tinted_svg_icon.dart';
 
 /// Compact language picker for the login screen (pre-login language choice).
 ///
@@ -16,25 +19,108 @@ class LanguagePickerRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentCode = ref.watch(localeControllerProvider).locale.languageCode;
-    final colors = Theme.of(context).colorScheme;
+    final colors = LoginTheme.of(context);
+    final base = Theme.of(context).textTheme.bodyLarge;
 
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 8,
+      spacing: 10,
+      runSpacing: 10,
       children: kLanguageChoices.entries
-          .map((entry) => ChoiceChip(
-                label: Text(entry.value),
-                selected: currentCode == entry.key,
-                selectedColor: colors.primaryContainer,
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                onSelected: (_) {
-                  ref
-                      .read(localeControllerProvider.notifier)
-                      .setLocale(Locale(entry.key));
-                },
-              ))
+          .map(
+            (entry) => _LanguageChip(
+              label: entry.value,
+              selected: currentCode == entry.key,
+              colors: colors,
+              base: base,
+              onTap: () {
+                ref
+                    .read(localeControllerProvider.notifier)
+                    .setLocale(Locale(entry.key));
+              },
+            ),
+          )
           .toList(),
+    );
+  }
+}
+
+/// Login-design chip: green fill + check mark when selected, outlined
+/// white pill otherwise. Same setLocale callback the ChoiceChip used.
+class _LanguageChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final LoginTheme colors;
+  final TextStyle? base;
+  final VoidCallback onTap;
+
+  const _LanguageChip({
+    required this.label,
+    required this.selected,
+    required this.colors,
+    required this.base,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(LoginDims.chipMinHeight / 2);
+    final textStyle = LoginText.chip(
+      base,
+    ).copyWith(color: selected ? Colors.white : colors.textPrimary);
+
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? colors.primaryGreen : colors.cardSurface,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: LoginDims.chipMinHeight,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? Colors.transparent : colors.border,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: TintedSvgIcon(
+                        'assets/icons/login/check.svg',
+                        size: 12,
+                        color: colors.primaryGreen,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: textStyle,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

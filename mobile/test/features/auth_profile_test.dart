@@ -5,6 +5,8 @@
 // nav, light/dark themes, and large text. Providers are overridden so
 // the tests never contact the network or secure storage.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,7 @@ import 'package:yantrago/core/auth/auth_state.dart';
 import 'package:yantrago/core/config/theme.dart';
 import 'package:yantrago/core/network/network_error_messages.dart';
 import 'package:yantrago/core/services/account_service.dart';
+import 'package:yantrago/core/widgets/tinted_svg_icon.dart';
 import 'package:yantrago/features/auth/pages/login_page.dart';
 import 'package:yantrago/features/auth/pages/splash_page.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
@@ -45,10 +48,14 @@ Widget _wrapped(
   return ProviderScope(
     overrides: overrides,
     child: MaterialApp(
-      theme: brightness == Brightness.light ? AppTheme.lightTheme : AppTheme.darkTheme,
+      theme: brightness == Brightness.light
+          ? AppTheme.lightTheme
+          : AppTheme.darkTheme,
       home: child,
       builder: (context, widget) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
         child: widget!,
       ),
     ),
@@ -64,13 +71,15 @@ Future<void> _pump(
   Size surface = const Size(390, 1200),
 }) async {
   await tester.binding.setSurfaceSize(surface);
-  await tester.pumpWidget(_wrapped(
-    child,
-    brightness: brightness,
-    overrides: overrides,
-    textScale: textScale,
-    surface: surface,
-  ));
+  await tester.pumpWidget(
+    _wrapped(
+      child,
+      brightness: brightness,
+      overrides: overrides,
+      textScale: textScale,
+      surface: surface,
+    ),
+  );
   await tester.pump();
 }
 
@@ -84,17 +93,29 @@ Future<void> _pumpSplash(
     initialLocation: '/splash',
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
-      GoRoute(path: '/login', builder: (context, state) => const Scaffold(body: Center(child: Text('LOGIN')))),
-      GoRoute(path: '/app/machines', builder: (context, state) => const Scaffold(body: Center(child: Text('MACHINES')))),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('LOGIN'))),
+      ),
+      GoRoute(
+        path: '/app/machines',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('MACHINES'))),
+      ),
     ],
   );
-  await tester.pumpWidget(ProviderScope(
-    overrides: [authStateProvider.overrideWith((ref) => createNotifier(ref))],
-    child: MaterialApp.router(
-      theme: brightness == Brightness.light ? AppTheme.lightTheme : AppTheme.darkTheme,
-      routerConfig: router,
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authStateProvider.overrideWith((ref) => createNotifier(ref))],
+      child: MaterialApp.router(
+        theme: brightness == Brightness.light
+            ? AppTheme.lightTheme
+            : AppTheme.darkTheme,
+        routerConfig: router,
+      ),
     ),
-  ));
+  );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -102,7 +123,10 @@ Future<void> _pumpSplash(
 void main() {
   group('SplashPage', () {
     testWidgets('shows logo, title, subtitle, and progress', (tester) async {
-      await _pumpSplash(tester, (ref) => _FakeAuthNotifier(ref: ref, initial: true));
+      await _pumpSplash(
+        tester,
+        (ref) => _FakeAuthNotifier(ref: ref, initial: true),
+      );
       expect(find.text('YantraGO'), findsOneWidget);
       expect(find.text('Machine Management Platform'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -124,12 +148,17 @@ void main() {
       await _pump(
         tester,
         const LoginPage(),
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
-      expect(find.text('YantraGo - Smart Fence'), findsOneWidget);
-      expect(find.text('powered by Electstark Technology'), findsOneWidget);
-      expect(find.text('Email or Phone'), findsOneWidget);
-      expect(find.text('Password'), findsOneWidget);
+      expect(find.text('YantraGo'), findsOneWidget);
+      expect(find.text('Smart Fence'), findsOneWidget);
+      expect(find.text('Powered by Electstark Technology'), findsOneWidget);
+      expect(find.text('Login to your account'), findsOneWidget);
+      expect(find.text('Email or Mobile Number'), findsOneWidget);
+      // "Password" appears twice: the field label and the placeholder.
+      expect(find.text('Password'), findsNWidgets(2));
       expect(find.text('Login'), findsOneWidget);
     });
 
@@ -137,7 +166,9 @@ void main() {
       await _pump(
         tester,
         const LoginPage(),
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
       await tester.tap(find.text('Login'));
       await tester.pump();
@@ -150,13 +181,22 @@ void main() {
       await _pump(
         tester,
         const LoginPage(),
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
       await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
-      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      // The visibility toggle is the only IconButton on the screen;
+      // its icon swaps between the eye/eye_off login SVG assets.
+      final toggle = find.byType(IconButton);
+      expect(toggle, findsOneWidget);
+      TintedSvgIcon eyeIcon() => tester.widget<TintedSvgIcon>(
+        find.descendant(of: toggle, matching: find.byType(TintedSvgIcon)),
+      );
+      expect(eyeIcon().asset, endsWith('eye.svg'));
+      await tester.tap(toggle);
       await tester.pump();
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(eyeIcon().asset, endsWith('eye_off.svg'));
     });
 
     testWidgets('renders in dark theme', (tester) async {
@@ -164,9 +204,41 @@ void main() {
         tester,
         const LoginPage(),
         brightness: Brightness.dark,
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
       expect(find.text('Login'), findsOneWidget);
+    });
+
+    testWidgets('pending login shows spinner and disables the button', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const LoginPage(),
+        overrides: [
+          authStateProvider.overrideWith(
+            (ref) => _PendingAuthNotifier(ref: ref),
+          ),
+        ],
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'farmer@example.invalid',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+      await tester.tap(find.text('Login'));
+      await tester.pump();
+      // While the login call is in flight: spinner shows and the
+      // button is disabled so a second tap cannot fire.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final FilledButton button = tester.widget<FilledButton>(
+        find.byType(FilledButton),
+      );
+      expect(button.onPressed, isNull);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
     testWidgets('renders without overflow at 200% text scale', (tester) async {
@@ -175,7 +247,9 @@ void main() {
         const LoginPage(),
         textScale: 2.0,
         surface: const Size(390, 2000),
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
       expect(tester.takeException(), isNull);
     });
@@ -187,7 +261,9 @@ void main() {
         tester,
         const ProfilePage(),
         overrides: [
-          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+          authStateProvider.overrideWith(
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
         ],
       );
@@ -236,7 +312,9 @@ void main() {
         const ProfilePage(),
         brightness: Brightness.dark,
         overrides: [
-          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+          authStateProvider.overrideWith(
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
         ],
       );
@@ -250,7 +328,9 @@ void main() {
         textScale: 2.0,
         surface: const Size(390, 2400),
         overrides: [
-          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+          authStateProvider.overrideWith(
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
         ],
       );
@@ -264,7 +344,9 @@ void main() {
         tester,
         const LoginPage(),
         surface: const Size(390, 600),
-        overrides: [authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))],
+        overrides: [
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
+        ],
       );
       // Focus the password field to simulate keyboard
       await tester.showKeyboard(find.byType(TextFormField).at(1));
@@ -275,13 +357,14 @@ void main() {
   });
 
   group('Privacy & support (Phase 11)', () {
-    testWidgets('login page shows a pre-login privacy policy link',
-        (tester) async {
+    testWidgets('login page shows a pre-login privacy policy link', (
+      tester,
+    ) async {
       await _pump(
         tester,
         const LoginPage(),
         overrides: [
-          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref))
+          authStateProvider.overrideWith((ref) => _FakeAuthNotifier(ref: ref)),
         ],
       );
       expect(find.text('Privacy Policy'), findsOneWidget);
@@ -293,10 +376,10 @@ void main() {
         const ProfilePage(),
         overrides: [
           authStateProvider.overrideWith(
-              (ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
-          accountServiceProvider
-              .overrideWithValue(_FakeAccountService(true)),
+          accountServiceProvider.overrideWithValue(_FakeAccountService(true)),
         ],
       );
       expect(find.text('Support & Privacy'.toUpperCase()), findsOneWidget);
@@ -305,15 +388,17 @@ void main() {
       expect(find.text('Request account deletion'), findsOneWidget);
     });
 
-    testWidgets('deletion request posts to backend and confirms',
-        (tester) async {
+    testWidgets('deletion request posts to backend and confirms', (
+      tester,
+    ) async {
       final service = _FakeAccountService(true);
       await _pump(
         tester,
         const ProfilePage(),
         overrides: [
           authStateProvider.overrideWith(
-              (ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
           accountServiceProvider.overrideWithValue(service),
         ],
@@ -322,19 +407,20 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(service.called, isTrue);
-      expect(find.textContaining('Deletion request received'),
-          findsOneWidget);
+      expect(find.textContaining('Deletion request received'), findsOneWidget);
     });
 
-    testWidgets('failed deletion request suggests the privacy email',
-        (tester) async {
+    testWidgets('failed deletion request suggests the privacy email', (
+      tester,
+    ) async {
       final service = _FakeAccountService(false);
       await _pump(
         tester,
         const ProfilePage(),
         overrides: [
           authStateProvider.overrideWith(
-              (ref) => _FakeAuthNotifier(ref: ref, authenticated: true)),
+            (ref) => _FakeAuthNotifier(ref: ref, authenticated: true),
+          ),
           profileProvider.overrideWith((ref) => _user),
           accountServiceProvider.overrideWithValue(service),
         ],
@@ -347,7 +433,9 @@ void main() {
   });
 
   group('Navigation shell', () {
-    testWidgets('tab switching with context.go changes selected index', (tester) async {
+    testWidgets('tab switching with context.go changes selected index', (
+      tester,
+    ) async {
       final GoRouter router = GoRouter(
         initialLocation: '/app/machines',
         routes: [
@@ -356,25 +444,27 @@ void main() {
             routes: [
               GoRoute(
                 path: '/app/machines',
-                builder: (context, state) => const Scaffold(body: Center(child: Text('MACHINES_TAB'))),
+                builder: (context, state) =>
+                    const Scaffold(body: Center(child: Text('MACHINES_TAB'))),
               ),
               GoRoute(
                 path: '/app/alerts',
-                builder: (context, state) => const Scaffold(body: Center(child: Text('ALERTS_TAB'))),
+                builder: (context, state) =>
+                    const Scaffold(body: Center(child: Text('ALERTS_TAB'))),
               ),
               GoRoute(
                 path: '/app/profile',
-                builder: (context, state) => const Scaffold(body: Center(child: Text('PROFILE_TAB'))),
+                builder: (context, state) =>
+                    const Scaffold(body: Center(child: Text('PROFILE_TAB'))),
               ),
             ],
           ),
         ],
       );
       await tester.binding.setSurfaceSize(const Size(390, 800));
-      await tester.pumpWidget(MaterialApp.router(
-        theme: AppTheme.lightTheme,
-        routerConfig: router,
-      ));
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+      );
       await tester.pump();
       expect(find.text('MACHINES_TAB'), findsOneWidget);
       // Tap Alerts tab
@@ -387,7 +477,9 @@ void main() {
       expect(find.text('PROFILE_TAB'), findsOneWidget);
     });
 
-    testWidgets('machine detail back navigation returns to list', (tester) async {
+    testWidgets('machine detail back navigation returns to list', (
+      tester,
+    ) async {
       final GoRouter router = GoRouter(
         initialLocation: '/app/machines',
         routes: [
@@ -396,13 +488,16 @@ void main() {
             routes: [
               GoRoute(
                 path: '/app/machines',
-                builder: (context, state) => const Scaffold(body: Center(child: Text('MACHINE_LIST'))),
+                builder: (context, state) =>
+                    const Scaffold(body: Center(child: Text('MACHINE_LIST'))),
               ),
               GoRoute(
                 path: '/app/machines/:id',
                 builder: (context, state) => Scaffold(
                   appBar: AppBar(title: const Text('MACHINE_DETAIL')),
-                  body: Center(child: Text('Detail ${state.pathParameters['id']}')),
+                  body: Center(
+                    child: Text('Detail ${state.pathParameters['id']}'),
+                  ),
                 ),
               ),
             ],
@@ -410,10 +505,9 @@ void main() {
         ],
       );
       await tester.binding.setSurfaceSize(const Size(390, 800));
-      await tester.pumpWidget(MaterialApp.router(
-        theme: AppTheme.lightTheme,
-        routerConfig: router,
-      ));
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+      );
       await tester.pump();
       expect(find.text('MACHINE_LIST'), findsOneWidget);
       // Push to detail
@@ -430,14 +524,16 @@ void main() {
 }
 
 class _FakeAuthNotifier extends AuthStateNotifier {
-  _FakeAuthNotifier(
-      {required Ref ref, bool authenticated = false, bool initial = false})
-      : super(_NoAuthService(), _NoPushService(), ref) {
+  _FakeAuthNotifier({
+    required Ref ref,
+    bool authenticated = false,
+    bool initial = false,
+  }) : super(_NoAuthService(), _NoPushService(), ref) {
     state = initial
         ? const AuthInitial()
         : authenticated
-            ? const Authenticated(_user)
-            : const Unauthenticated();
+        ? const Authenticated(_user)
+        : const Unauthenticated();
   }
 
   bool logoutCalled = false;
@@ -474,6 +570,20 @@ class _FakeAccountService extends AccountService {
   Future<bool> requestAccountDeletion() async {
     called = true;
     return _result;
+  }
+}
+
+/// Test-only notifier whose login() never completes — keeps the page's
+/// `_isLoading` flag set so the busy/disabled button state is testable.
+class _PendingAuthNotifier extends AuthStateNotifier {
+  _PendingAuthNotifier({required Ref ref})
+    : super(_NoAuthService(), _NoPushService(), ref) {
+    state = const Unauthenticated();
+  }
+
+  @override
+  Future<void> login({required String email, required String password}) {
+    return Completer<void>().future;
   }
 }
 

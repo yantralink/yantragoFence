@@ -1174,11 +1174,11 @@
   "@splashTagline": {
     "description": "Tagline under the app name on login and splash pages."
   },
-  "loginIdentifierLabel": "ईमेल या फ़ोन",
+  "loginIdentifierLabel": "ईमेल या मोबाइल नंबर",
   "@loginIdentifierLabel": {
     "description": "Label of the login identifier field."
   },
-  "loginIdentifierHint": "admin@yantrago.com या +91 98765 43210",
+  "loginIdentifierHint": "मोबाइल नंबर या ईमेल",
   "@loginIdentifierHint": {
     "description": "Hint showing example identifier formats."
   },
@@ -1190,7 +1190,13 @@
   "@loginButton": {
     "description": "Button that submits the login form."
   },
-  "loginHint": "ग्राहक: फ़ोन नंबर से लॉग इन करें।\nएडमिन: ईमेल से लॉग इन करें।",
+  "loginTagline": "आपके खेत के लिए स्मार्ट सुरक्षा।",
+  "@loginTagline": {"description": "Tagline under the Smart Fence pill on the login screen."},
+  "loginTrustStrip": "आपका खेत. आपका नियंत्रण.",
+  "@loginTrustStrip": {"description": "Trust message strip on the login screen."},
+  "loginCardHeading": "अपने खाते में लॉगिन करें",
+  "@loginCardHeading": {"description": "Heading of the login card."},
+  "loginHint": "किसान: अपना पंजीकृत मोबाइल नंबर इस्तेमाल करें\nएडमिन: अपना पंजीकृत ईमेल इस्तेमाल करें",
   "@loginHint": {
     "description": "Multi-line help under the login button."
   },
