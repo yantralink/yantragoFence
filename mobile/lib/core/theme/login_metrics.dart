@@ -5,14 +5,15 @@ import 'package:flutter/material.dart';
 class LoginDims {
   LoginDims._();
 
-  /// Horizontal screen padding.
-  static const double screenPadding = 20;
+  /// Horizontal screen padding — kept tight so the login card gets
+  /// maximum width on narrow phones.
+  static const double screenPadding = 14;
 
   /// Login card corner radius (22–24 range in the spec).
   static const double cardRadius = 24;
 
-  /// Login card internal padding (20–24 range in the spec).
-  static const double cardPadding = 20;
+  /// Login card internal padding.
+  static const double cardPadding = 18;
 
   /// Input field height (56–60 range in the spec).
   static const double inputHeight = 58;

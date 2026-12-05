@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -129,12 +127,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        // Card heading + short green accent bar.
-                        Text(
-                          l10n.loginCardHeading,
-                          style: LoginText.cardHeading(
-                            base,
-                          ).copyWith(color: loginColors.textPrimary),
+                        // Card heading + short green accent bar. The
+                        // heading scales down rather than wrapping, so
+                        // it stays on one line on every device width.
+                        SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              l10n.loginCardHeading,
+                              maxLines: 1,
+                              style: LoginText.cardHeading(
+                                base,
+                              ).copyWith(color: loginColors.textPrimary),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Container(
@@ -298,35 +306,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             );
 
-            // Keyboard open → keep the scrollable path so the focused
-            // field stays reachable above the inset.
-            if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: LoginDims.screenPadding,
-                  vertical: 16,
-                ),
-                child: form,
-              );
-            }
-
-            // Otherwise everything must fit in one viewport: scale the
-            // whole column down uniformly on short screens rather than
-            // scrolling or clipping. Width is capped so tablets don't
-            // stretch the phone-sized layout.
-            final contentWidth = math.min(
-              constraints.maxWidth - 2 * LoginDims.screenPadding,
-              480.0,
-            );
-            return Padding(
+            // Always scrollable at natural size: the column stays
+            // vertically centered while it fits the viewport, and scrolls
+            // normally when height is constrained (landscape, keyboard).
+            // Width is capped so wide landscape screens don't stretch the
+            // phone-sized layout.
+            return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
                 horizontal: LoginDims.screenPadding,
                 vertical: 16,
               ),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(width: contentWidth, child: form),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 32,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: form,
+                  ),
                 ),
               ),
             );

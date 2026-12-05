@@ -81,26 +81,26 @@ class LoginBrandHeader extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Powered-by line flanked by thin rules, per the reference.
+        // Powered-by line flanked by fixed-width rules — the text scales
+        // down instead of wrapping, so it stays on one line everywhere.
         Row(
           children: [
-            Expanded(child: Divider(color: colors.border)),
-            Flexible(
-              flex: 14,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+            SizedBox(width: 28, child: Divider(color: colors.border)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
                   'Powered by Electstark Technology', // always-en: attribution
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                   style: LoginText.attribution(
                     base,
                   ).copyWith(color: colors.textSecondary),
                 ),
               ),
             ),
-            Expanded(child: Divider(color: colors.border)),
+            const SizedBox(width: 8),
+            SizedBox(width: 28, child: Divider(color: colors.border)),
           ],
         ),
       ],

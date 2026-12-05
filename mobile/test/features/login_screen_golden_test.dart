@@ -13,6 +13,7 @@ import 'package:yantrago/core/auth/auth_state.dart';
 import 'package:yantrago/core/config/theme.dart';
 import 'package:yantrago/features/auth/pages/login_page.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
+import 'package:yantrago/core/widgets/privacy_policy_link.dart';
 import 'package:yantrago/features/push/providers/push_notification_provider.dart';
 
 import '../support/golden_fonts.dart';
@@ -120,16 +121,20 @@ void main() {
     );
   });
 
-  // Very small phone — the fit-to-viewport scaling must shrink the
-  // layout uniformly so every element stays visible without scrolling.
-  testWidgets('login — 320x560 small screen fits without scrolling', (
-    tester,
-  ) async {
+  // Very small phone — natural-size layout scrolls so the tail of the
+  // card stays reachable instead of being scaled down or clipped.
+  testWidgets('login — 320x560 small screen scrolls', (tester) async {
     await pumpLogin(tester, const Size(320, 560));
     await expectLater(
       find.byType(LoginPage),
       matchesGoldenFile('goldens/login_page_small.png'),
     );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -240),
+    );
+    await tester.pump();
+    expect(find.byType(PrivacyPolicyLink).hitTestable(), findsOneWidget);
   });
 
   // Loading state — busy button shows the spinner + label, arrow hidden,
