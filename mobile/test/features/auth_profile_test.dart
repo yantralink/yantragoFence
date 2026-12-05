@@ -128,9 +128,19 @@ void main() {
         (ref) => _FakeAuthNotifier(ref: ref, initial: true),
       );
       expect(find.text('YantraGO'), findsOneWidget);
-      expect(find.text('Machine Management Platform'), findsOneWidget);
+      expect(
+        find.text('Smart machine management for your farm'),
+        findsOneWidget,
+      );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byIcon(Icons.electrical_services), findsOneWidget);
+      expect(
+        find.image(const AssetImage('assets/images/splash_brand_mark.png')),
+        findsOneWidget,
+      );
+      expect(
+        find.image(const AssetImage('assets/images/splash_field_bottom.png')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders in dark theme', (tester) async {
@@ -382,7 +392,7 @@ void main() {
           accountServiceProvider.overrideWithValue(_FakeAccountService(true)),
         ],
       );
-      expect(find.text('Support & Privacy'.toUpperCase()), findsOneWidget);
+      expect(find.text('Support & Privacy'), findsOneWidget);
       expect(find.textContaining('Contact Support'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Request account deletion'), findsOneWidget);

@@ -593,7 +593,7 @@
   "versionLabel": "Version",
   "@versionLabel": {"description": "Metadata row label for the app version."},
 
-  "splashTagline": "Machine Management Platform",
+  "splashTagline": "Smart machine management for your farm",
   "@splashTagline": {"description": "Tagline under the app name on login and splash pages."},
 
   "loginIdentifierLabel": "Email or Mobile Number",

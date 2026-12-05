@@ -1170,7 +1170,7 @@
   "@versionLabel": {
     "description": "Metadata row label for the app version."
   },
-  "splashTagline": "मशीन प्रबंधन प्लेटफ़ॉर्म",
+  "splashTagline": "खेत के लिए स्मार्ट मशीन प्रबंधन",
   "@splashTagline": {
     "description": "Tagline under the app name on login and splash pages."
   },

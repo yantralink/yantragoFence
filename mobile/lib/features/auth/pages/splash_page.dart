@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yantrago/core/auth/auth_state.dart';
-import 'package:yantrago/core/widgets/app_page_body.dart';
+import 'package:yantrago/core/theme/profile_metrics.dart';
+import 'package:yantrago/core/theme/profile_theme.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/l10n/l10n.dart';
 
@@ -60,49 +61,89 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       }
     });
 
-    final ColorScheme colors = Theme.of(context).colorScheme;
+    final ProfileTheme colors = ProfileTheme.of(context);
     final TextTheme text = Theme.of(context).textTheme;
 
     return Scaffold(
-      body: AppPageBody(
-        safeArea: true,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Icon(
-                  Icons.electrical_services,
-                  size: 48,
-                  color: colors.onPrimaryContainer,
-                ),
+      backgroundColor: colors.splashBackgroundTop,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          // Pale mint wash deepening toward the field band.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  colors.splashBackgroundTop,
+                  colors.splashBackgroundBottom,
+                ],
               ),
-              const SizedBox(height: 24),
-              Text(
-                'YantraGO', // always-en: brand name
-                style: text.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.splashTagline,
-                style: text.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 32),
-              const CircularProgressIndicator(),
-            ],
+            ),
           ),
-        ),
+
+          // Farm landscape anchored to the bottom edge — a separate
+          // region, never a full-screen background.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AspectRatio(
+              aspectRatio: ProfileDims.splashFieldAspect,
+              child: Image.asset(
+                'assets/images/splash_field_bottom.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.bottomCenter,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+
+          // Brand group sits in the upper-middle region; proportional
+          // alignment keeps it off the field on short screens.
+          SafeArea(
+            child: Align(
+              alignment: const Alignment(0, -0.3),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  // Decorative — the wordmark text below announces the
+                  // brand; a label here would double-announce.
+                  Image.asset(
+                    'assets/images/splash_brand_mark.png',
+                    height: ProfileDims.splashMarkHeight,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'YantraGO', // always-en: brand name
+                    style: ProfileText.splashWordmark(
+                      text.displaySmall,
+                    ).copyWith(color: colors.deepGreen),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.splashTagline,
+                    textAlign: TextAlign.center,
+                    style: ProfileText.splashTagline(
+                      text.bodyMedium,
+                    ).copyWith(color: colors.textSecondary),
+                  ),
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: ProfileDims.splashLoader,
+                    height: ProfileDims.splashLoader,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3.5,
+                      color: colors.primaryGreen,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

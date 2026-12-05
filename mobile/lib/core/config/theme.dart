@@ -7,6 +7,7 @@ import '../theme/app_spacing.dart';
 import '../theme/login_theme.dart';
 import '../theme/machine_detail_theme.dart';
 import '../theme/machine_list_theme.dart';
+import '../theme/profile_theme.dart';
 
 /// App theme — colors, typography, and component styles for YantraGO.
 ///
@@ -85,6 +86,7 @@ class AppTheme {
         isLight ? MachineListTheme.light : MachineListTheme.dark,
         isLight ? MachineDetailTheme.light : MachineDetailTheme.dark,
         isLight ? LoginTheme.light : LoginTheme.dark,
+        isLight ? ProfileTheme.light : ProfileTheme.dark,
       ],
       textTheme: _buildTextTheme(
         colorScheme,
