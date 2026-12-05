@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,10 +99,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       backgroundColor: loginColors.pageBackground,
       body: AppPageBody(
         safeArea: true,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Form(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final form = Form(
               key: _formKey,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -108,7 +109,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 children: <Widget>[
                   // Artwork + brand + trust strip (Phase 3).
                   const LoginBrandHeader(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
 
                   // White login card — heading, fields, action, helper,
                   // language chips and privacy link (Phases 4–6).
@@ -144,7 +145,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
 
                         // Identifier label + field (email or phone).
                         Text(
@@ -170,7 +171,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                           validator: (v) => validate(v, Validators.required(v)),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
 
                         // Password label + field.
                         Text(
@@ -210,7 +211,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                           validator: (v) => validate(v, Validators.password(v)),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 18),
 
                         // Login button — green primary action with the
                         // decorative arrow. Handler, busy spinner and
@@ -280,7 +281,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
 
                         // Farmer/admin guidance panel — light green
                         // surface with the info icon (Phase 5).
@@ -327,12 +328,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
 
                         // Pre-login language picker — native names,
                         // immediate switch, device-persisted (Phase 6).
                         const Center(child: LanguagePickerRow()),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
 
                         // Play policy: privacy policy must be reachable
                         // before sign-in (Phase 6).
@@ -342,8 +343,41 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ],
               ),
-            ),
-          ),
+            );
+
+            // Keyboard open → keep the scrollable path so the focused
+            // field stays reachable above the inset.
+            if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: LoginDims.screenPadding,
+                  vertical: 16,
+                ),
+                child: form,
+              );
+            }
+
+            // Otherwise everything must fit in one viewport: scale the
+            // whole column down uniformly on short screens rather than
+            // scrolling or clipping. Width is capped so tablets don't
+            // stretch the phone-sized layout.
+            final contentWidth = math.min(
+              constraints.maxWidth - 2 * LoginDims.screenPadding,
+              480.0,
+            );
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: LoginDims.screenPadding,
+                vertical: 16,
+              ),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(width: contentWidth, child: form),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

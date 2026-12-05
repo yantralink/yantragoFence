@@ -120,6 +120,18 @@ void main() {
     );
   });
 
+  // Very small phone — the fit-to-viewport scaling must shrink the
+  // layout uniformly so every element stays visible without scrolling.
+  testWidgets('login — 320x560 small screen fits without scrolling', (
+    tester,
+  ) async {
+    await pumpLogin(tester, const Size(320, 560));
+    await expectLater(
+      find.byType(LoginPage),
+      matchesGoldenFile('goldens/login_page_small.png'),
+    );
+  });
+
   // Loading state — busy button shows the spinner + label, arrow hidden,
   // onPressed disabled (a second tap cannot fire).
   testWidgets('login — loading state', (tester) async {

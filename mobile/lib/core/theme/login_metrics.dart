@@ -12,7 +12,7 @@ class LoginDims {
   static const double cardRadius = 24;
 
   /// Login card internal padding (20–24 range in the spec).
-  static const double cardPadding = 22;
+  static const double cardPadding = 20;
 
   /// Input field height (56–60 range in the spec).
   static const double inputHeight = 58;
