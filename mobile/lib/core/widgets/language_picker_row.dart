@@ -22,25 +22,39 @@ class LanguagePickerRow extends ConsumerWidget {
     final colors = LoginTheme.of(context);
     final base = Theme.of(context).textTheme.bodyLarge;
 
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
-      children: kLanguageChoices.entries
-          .map(
-            (entry) => _LanguageChip(
-              label: entry.value,
-              selected: currentCode == entry.key,
-              colors: colors,
-              base: base,
-              onTap: () {
-                ref
-                    .read(localeControllerProvider.notifier)
-                    .setLocale(Locale(entry.key));
-              },
-            ),
-          )
-          .toList(),
+    final chips = kLanguageChoices.entries
+        .map(
+          (entry) => _LanguageChip(
+            // Login shows the short native name; the shared choice
+            // map keeps its full labels for the settings page.
+            label: entry.value.split(' (').first,
+            selected: currentCode == entry.key,
+            colors: colors,
+            base: base,
+            onTap: () {
+              ref
+                  .read(localeControllerProvider.notifier)
+                  .setLocale(Locale(entry.key));
+            },
+          ),
+        )
+        .toList();
+
+    // Always one line: chips keep their natural width and the whole row
+    // scales down uniformly only when it would exceed the card.
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < chips.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              chips[i],
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -81,7 +95,7 @@ class _LanguageChip extends StatelessWidget {
             constraints: const BoxConstraints(
               minHeight: LoginDims.chipMinHeight,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(

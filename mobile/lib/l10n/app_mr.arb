@@ -1190,16 +1190,8 @@
   "@loginButton": {
     "description": "Button that submits the login form."
   },
-  "loginTagline": "तुमच्या शेतासाठी स्मार्ट संरक्षण.",
-  "@loginTagline": {"description": "Tagline under the Smart Fence pill on the login screen."},
-  "loginTrustStrip": "तुमचे शेत. तुमचे नियंत्रण.",
-  "@loginTrustStrip": {"description": "Trust message strip on the login screen."},
   "loginCardHeading": "तुमच्या खात्यात लॉगिन करा",
   "@loginCardHeading": {"description": "Heading of the login card."},
-  "loginHint": "शेतकरी: तुमचा नोंदणीकृत मोबाइल नंबर वापरा\nॲडमिन: तुमचा नोंदणीकृत ईमेल वापरा",
-  "@loginHint": {
-    "description": "Multi-line help under the login button."
-  },
   "validationEmailRequired": "ईमेल आवश्यक आहे",
   "@validationEmailRequired": {
     "description": "Validation message when the email field is empty."

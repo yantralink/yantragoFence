@@ -111,7 +111,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const LoginBrandHeader(),
                   const SizedBox(height: 14),
 
-                  // White login card — heading, fields, action, helper,
+                  // White login card — heading, fields, action,
                   // language chips and privacy link (Phases 4–6).
                   Container(
                     padding: const EdgeInsets.all(LoginDims.cardPadding),
@@ -281,54 +281,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-
-                        // Farmer/admin guidance panel — light green
-                        // surface with the info icon (Phase 5).
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: loginColors.greenSurface,
-                            borderRadius: BorderRadius.circular(
-                              LoginDims.panelRadius,
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: TintedSvgIcon(
-                                  'assets/icons/login/info.svg',
-                                  size: LoginDims.panelIcon,
-                                  color: loginColors.primaryGreen,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Thin separator between icon and copy,
-                              // per the reference.
-                              Container(
-                                width: 1,
-                                height: 44,
-                                margin: const EdgeInsets.only(top: 2),
-                                color: loginColors.border,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    for (final line in l10n.loginHint.split(
-                                      '\n',
-                                    ))
-                                      _helperLine(base, loginColors, line),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
 
                         // Pre-login language picker — native names,
                         // immediate switch, device-persisted (Phase 6).
@@ -378,38 +331,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-
-  /// One line of the farmer/admin guidance — the lead word before the
-  /// colon renders bold deep-green, the rest in normal weight, matching
-  /// the reference's "Farmers: …" / "Admins: …" treatment.
-  Widget _helperLine(TextStyle? base, LoginTheme colors, String line) {
-    final split = line.indexOf(':');
-    if (split < 0) {
-      return Text(
-        line,
-        style: LoginText.helper(base).copyWith(color: colors.textPrimary),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: '${line.substring(0, split)}: ',
-              style: LoginText.helper(
-                base,
-              ).copyWith(fontWeight: FontWeight.w700, color: colors.deepGreen),
-            ),
-            TextSpan(
-              text: line.substring(split + 1).trim(),
-              style: LoginText.helper(base).copyWith(color: colors.textPrimary),
-            ),
-          ],
         ),
       ),
     );

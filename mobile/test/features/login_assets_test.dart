@@ -13,8 +13,6 @@ void main() {
     'lock',
     'eye',
     'eye_off',
-    'info',
-    'shield_check',
     'arrow_right',
     'leaf',
     'check',

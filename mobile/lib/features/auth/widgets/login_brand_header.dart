@@ -3,23 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:yantrago/core/theme/login_metrics.dart';
 import 'package:yantrago/core/theme/login_theme.dart';
 import 'package:yantrago/core/widgets/tinted_svg_icon.dart';
-import 'package:yantrago/l10n/l10n.dart';
 
 /// Login screen top section — farm illustration, YantraGo brand title
-/// with leaf accents, Smart Fence pill, tagline, powered-by attribution
-/// and the "Your farm. Your control." trust strip (Login UI v1, Phase 3).
+/// with leaf accents, Smart Fence pill and powered-by attribution.
 ///
 /// Purely presentational: no state, no callbacks. Brand names stay
-/// English (always-en, matching the prior screen); the tagline and
-/// trust strip are localized because they are sentences the farmer
-/// reads.
+/// English (always-en, matching the prior screen).
 class LoginBrandHeader extends StatelessWidget {
   const LoginBrandHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = LoginTheme.of(context);
-    final l10n = context.l10n;
     final base = Theme.of(context).textTheme.bodyMedium;
 
     return Column(
@@ -86,15 +81,6 @@ class LoginBrandHeader extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        Text(
-          l10n.loginTagline,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: LoginText.tagline(base).copyWith(color: colors.textPrimary),
-        ),
-        const SizedBox(height: 8),
-
         // Powered-by line flanked by thin rules, per the reference.
         Row(
           children: [
@@ -116,37 +102,6 @@ class LoginBrandHeader extends StatelessWidget {
             ),
             Expanded(child: Divider(color: colors.border)),
           ],
-        ),
-        const SizedBox(height: 14),
-
-        // Trust strip — light green pill with shield-check.
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: colors.greenSurface,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TintedSvgIcon(
-                'assets/icons/login/shield_check.svg',
-                size: LoginDims.panelIcon,
-                color: colors.successGreen,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  l10n.loginTrustStrip,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: LoginText.trustStrip(
-                    base,
-                  ).copyWith(color: colors.deepGreen),
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );

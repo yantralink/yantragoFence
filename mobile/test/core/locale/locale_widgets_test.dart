@@ -104,8 +104,8 @@ void main() {
       ),
     );
     expect(find.text('English'), findsOneWidget);
-    expect(find.text('हिन्दी (Hindi)'), findsOneWidget);
-    expect(find.text('मराठी (Marathi)'), findsOneWidget);
+    expect(find.text('हिन्दी'), findsOneWidget);
+    expect(find.text('मराठी'), findsOneWidget);
   });
 
   testWidgets('tapping a choice switches the locale and persists it',
@@ -122,7 +122,7 @@ void main() {
       prefs: prefs,
     );
 
-    await tester.tap(find.text('हिन्दी (Hindi)'));
+    await tester.tap(find.text('हिन्दी'));
     await tester.pumpAndSettle();
 
     expect(container.read(localeControllerProvider).locale.languageCode, 'hi');

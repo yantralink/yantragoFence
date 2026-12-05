@@ -26,9 +26,6 @@ class LoginDims {
   /// Login button corner radius (14–16 range in the spec).
   static const double buttonRadius = 16;
 
-  /// Trust strip and helper panel corner radius.
-  static const double panelRadius = 16;
-
   /// Language chip minimum height (44dp spec floor).
   static const double chipMinHeight = 44;
 
@@ -37,9 +34,6 @@ class LoginDims {
 
   /// Decorative icon on the Login button.
   static const double buttonIcon = 24;
-
-  /// Icon in the trust strip and helper panel.
-  static const double panelIcon = 24;
 
   /// Leaf accent beside the brand title (28–32 spec range).
   static const double brandIcon = 30;
@@ -63,17 +57,9 @@ class LoginText {
   static TextStyle brandPill(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 22, fontWeight: FontWeight.w700);
 
-  /// Tagline — 20–22sp semi-bold.
-  static TextStyle tagline(TextStyle? base) => (base ?? const TextStyle())
-      .copyWith(fontSize: 21, fontWeight: FontWeight.w600);
-
   /// Powered-by attribution — 14–16sp regular.
   static TextStyle attribution(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 15, fontWeight: FontWeight.w400);
-
-  /// Trust strip — 17–20sp bold.
-  static TextStyle trustStrip(TextStyle? base) => (base ?? const TextStyle())
-      .copyWith(fontSize: 18, fontWeight: FontWeight.w700);
 
   /// Login card heading — 24–28sp bold.
   static TextStyle cardHeading(TextStyle? base) => (base ?? const TextStyle())
@@ -90,10 +76,6 @@ class LoginText {
   /// Login button label — 20–22sp bold.
   static TextStyle button(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 21, fontWeight: FontWeight.w700);
-
-  /// Farmer/Admin helper text — 14–16sp medium.
-  static TextStyle helper(TextStyle? base) => (base ?? const TextStyle())
-      .copyWith(fontSize: 15, fontWeight: FontWeight.w500, height: 1.45);
 
   /// Language chips — 15–17sp semi-bold.
   static TextStyle chip(TextStyle? base) => (base ?? const TextStyle())
