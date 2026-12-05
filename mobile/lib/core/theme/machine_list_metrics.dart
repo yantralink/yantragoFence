@@ -87,10 +87,7 @@ class MachineListText {
   static TextStyle metaValue(MachineListTheme c) =>
       TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.darkText);
 
-  static TextStyle summaryTotal(MachineListTheme c) =>
-      TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.darkText);
-
-  /// Bold status text (pill label, ON/OFF label, summary counts).
+  /// Bold status text (pill label, ON/OFF label).
   static TextStyle status(Color color, {double fontSize = 15}) => TextStyle(
     fontSize: fontSize,
     fontWeight: FontWeight.w800,

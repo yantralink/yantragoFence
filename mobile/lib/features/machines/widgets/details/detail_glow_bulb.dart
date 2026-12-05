@@ -11,13 +11,29 @@ class DetailGlowBulb extends StatelessWidget {
   /// Null means unknown/inactive — the bulb stays grey and unlit.
   final Color? activeColor;
 
-  const DetailGlowBulb({super.key, this.activeColor});
+  /// Spoken state for screen readers when the bulb is the only on-screen
+  /// indicator (the card shows no text for that state).
+  final String? semanticLabel;
+
+  final double size;
+
+  const DetailGlowBulb({
+    super.key,
+    this.activeColor,
+    this.semanticLabel,
+    this.size = 22,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = activeColor;
     if (color == null) {
-      return const Icon(Icons.lightbulb_outline, size: 22, color: Color(0xFF98A2B3));
+      return Icon(
+        Icons.lightbulb_outline,
+        size: size,
+        color: const Color(0xFF98A2B3),
+        semanticLabel: semanticLabel,
+      );
     }
     return Container(
       decoration: BoxDecoration(
@@ -30,7 +46,12 @@ class DetailGlowBulb extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(Icons.lightbulb, size: 22, color: color),
+      child: Icon(
+        Icons.lightbulb,
+        size: size,
+        color: color,
+        semanticLabel: semanticLabel,
+      ),
     );
   }
 }

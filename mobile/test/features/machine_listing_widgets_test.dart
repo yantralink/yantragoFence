@@ -19,7 +19,6 @@ import 'package:yantrago/features/machines/widgets/listing/machine_list_assets.d
 import 'package:yantrago/features/machines/widgets/listing/machine_list_header.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_metadata_row.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
-import 'package:yantrago/features/machines/widgets/listing/machine_summary_strip.dart';
 import 'package:yantrago/models/machine.dart';
 
 import '../support/golden_fonts.dart';
@@ -71,12 +70,6 @@ class _Gallery extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const MachineSummaryStrip(
-                  totalLabel: '3 Machines',
-                  onLabel: '1 ON',
-                  offLabel: '1 OFF',
-                ),
-                const SizedBox(height: MachineListDims.sectionGap),
                 Text(name, style: MachineListText.machineName(colors)),
                 Text('YG000009', style: MachineListText.machineId(colors)),
                 const SizedBox(height: MachineListDims.sectionGap),
@@ -274,14 +267,14 @@ void main() {
       const t = MachineListTheme.light;
       await _pump(tester, status: MachineOnOffStatus.on);
       expect(find.text('MACHINE ON'), findsOneWidget);
-      // Pill + summary ON dot + strip dot share the strong color.
-      expect(_decorated(t.statusOn), findsNWidgets(3));
+      // Pill + strip dot share the strong color.
+      expect(_decorated(t.statusOn), findsNWidgets(2));
       expect(_decorated(t.statusOnSoft), findsOneWidget);
       expect(_decorated(t.statusOffSoft), findsNothing);
 
       await _pump(tester, status: MachineOnOffStatus.off);
       expect(find.text('MACHINE OFF'), findsOneWidget);
-      expect(_decorated(t.statusOff), findsNWidgets(3));
+      expect(_decorated(t.statusOff), findsNWidgets(2));
       expect(_decorated(t.statusOffSoft), findsOneWidget);
       expect(_decorated(t.statusOnSoft), findsNothing);
 

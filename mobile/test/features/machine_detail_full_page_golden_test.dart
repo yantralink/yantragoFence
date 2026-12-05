@@ -126,6 +126,14 @@ void main() {
       ),
     );
     await tester.pump();
+    // Wait for the farm-field PNG to finish decoding — otherwise the
+    // golden races the image load and captures an empty artwork slot.
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
 

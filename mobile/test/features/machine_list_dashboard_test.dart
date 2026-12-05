@@ -144,7 +144,7 @@ const User _user = User(
 
 void main() {
   group('MachineListPage', () {
-    testWidgets('shows header, greeting, summary counts and machines', (
+    testWidgets('shows header, greeting and machines, no count summary', (
       tester,
     ) async {
       await _pumpList(tester, [
@@ -170,9 +170,10 @@ void main() {
       expect(find.text('Demo Farm'), findsOneWidget);
       expect(find.text('Namaste,'), findsOneWidget);
       expect(find.text('Demo'), findsOneWidget);
-      expect(find.text('3 Machines'), findsOneWidget);
-      expect(find.text('1 ON'), findsOneWidget);
-      expect(find.text('1 OFF'), findsOneWidget);
+      // The list has no machine-count summary section.
+      expect(find.text('3 Machines'), findsNothing);
+      expect(find.text('1 ON'), findsNothing);
+      expect(find.text('1 OFF'), findsNothing);
       expect(find.text('MACHINE ON'), findsOneWidget);
       expect(find.text('MACHINE OFF'), findsOneWidget);
       expect(find.text('STATUS UNKNOWN'), findsOneWidget);
@@ -282,9 +283,6 @@ void main() {
         ),
         currentUserProvider.overrideWith((ref) => _user),
       ], surface: const Size(390, 1200));
-      expect(find.text('30 Machines'), findsOneWidget);
-      expect(find.text('15 ON'), findsOneWidget);
-      expect(find.text('15 OFF'), findsOneWidget);
       expect(find.byKey(const ValueKey('m0')), findsOneWidget);
       expect(find.byKey(const ValueKey('m29')), findsNothing);
       await tester.scrollUntilVisible(
@@ -310,19 +308,6 @@ void main() {
         currentUserProvider.overrideWith((ref) => _user),
       ]);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('single machine uses the singular count label', (tester) async {
-      await _pumpList(tester, [
-        machineListProvider.overrideWith(
-          (ref) async => [_machine(fencingState: 'ON')],
-        ),
-        currentUserProvider.overrideWith((ref) => _user),
-      ]);
-      expect(find.text('1 Machine'), findsOneWidget);
-      expect(find.text('1 Machines'), findsNothing);
-      expect(find.text('1 ON'), findsOneWidget);
-      expect(find.text('0 OFF'), findsOneWidget);
     });
 
     testWidgets('long farmer and organization names do not overflow', (

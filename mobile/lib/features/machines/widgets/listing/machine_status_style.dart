@@ -18,8 +18,8 @@ MachineOnOffStatus machineOnOffStatus(Machine machine) {
   return MachineOnOffStatus.unknown;
 }
 
-/// Single status-to-appearance mapping, so the summary counts, status
-/// pill, fence strip, dot, label and shield icon always agree.
+/// Single status-to-appearance mapping, so the status pill, fence
+/// strip, dot, label and shield icon always agree.
 @immutable
 class MachineStatusStyle {
   /// Pill background, status text, dot and shield color.

@@ -17,6 +17,8 @@ import 'package:yantrago/core/config/theme.dart';
 import 'package:yantrago/features/commands/providers/command_provider.dart';
 import 'package:yantrago/features/commands/providers/command_socket_provider.dart';
 import 'package:yantrago/features/machines/pages/machine_detail_page.dart';
+import 'package:yantrago/features/machines/widgets/details/detail_header.dart';
+import 'package:yantrago/features/machines/widgets/details/detail_info_card.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_status_hero.dart';
 import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
@@ -306,21 +308,37 @@ void main() {
     expect(find.textContaining('Not available'), findsWidgets);
   });
 
-  testWidgets('header chip shows ON for a confirmed-on machine', (
+  testWidgets('status card shows centered extra-bold ON, header shows none', (
     tester,
   ) async {
     await _pump(
       tester,
       _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
     );
-    expect(find.text('ON'), findsWidgets);
+    final value = tester.widget<Text>(find.text('ON'));
+    expect(value.textAlign, TextAlign.center);
+    expect(value.style?.fontWeight, FontWeight.w800);
+    expect(
+      find.descendant(
+        of: find.byType(MachineDetailHeader),
+        matching: find.text('ON'),
+      ),
+      findsNothing,
+    );
   });
 
-  testWidgets('header chip shows OFF for a confirmed-off machine', (
+  testWidgets('status card shows OFF for a confirmed-off machine', (
     tester,
   ) async {
     await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
-    expect(find.text('OFF'), findsWidgets);
+    expect(find.text('OFF'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MachineDetailHeader),
+        matching: find.text('OFF'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('hero surface is green for ON and red for OFF', (tester) async {
@@ -444,14 +462,14 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _overrides(machine: _machine()));
-    // Battery, charging, fence fault, signal and voltage all honestly
-    // unavailable; machine status reads unknown rather than guessing.
-    expect(find.text('Not available'), findsNWidgets(5));
+    // Battery, signal and voltage read honestly unavailable; charging and
+    // fence fault show only an unlit bulb plus the no-report line; machine
+    // status reads unknown rather than guessing.
+    expect(find.text('Not available'), findsNWidgets(3));
     expect(find.text('State unknown'), findsWidgets);
     expect(find.text('No report received'), findsNWidgets(4));
-    // The battery card derives from voltage, so its empty state is the
-    // voltage-specific report message.
-    expect(find.text('No voltage report'), findsOneWidget);
+    // The battery card shows no fallback detail under its empty value.
+    expect(find.text('No voltage report'), findsNothing);
     // No fabricated percentages, voltages or signal levels.
     expect(find.text('0%'), findsNothing);
     expect(find.text('0.00 V'), findsNothing);
@@ -531,8 +549,10 @@ void main() {
     // Machine power and fence fault are independent: the hero is green
     // while the fault card is red.
     expect(find.text('Machine Running'), findsOneWidget);
-    expect(find.text('Fault present'), findsOneWidget);
-    expect(find.text('No fault'), findsNothing);
+    // The fault is signaled by the red bulb alone — no text label.
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.text('Fault present'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsNothing);
   });
 
   testWidgets('healthy fence shows green independent of power OFF', (
@@ -546,8 +566,8 @@ void main() {
       ),
     );
     expect(find.text('Machine Stopped'), findsOneWidget);
-    expect(find.text('No fault'), findsOneWidget);
-    expect(find.text('Fault present'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fault present'), findsNothing);
   });
 
   testWidgets('signal card uses the existing 0-4 thresholds', (tester) async {
@@ -559,7 +579,7 @@ void main() {
       ),
     );
     expect(find.text('4/4'), findsOneWidget);
-    expect(find.text('Strong signal'), findsOneWidget);
+    expect(find.text('Strong signal'), findsNothing);
   });
 
   testWidgets('charging boolean wins over the battery encoding', (
@@ -577,8 +597,10 @@ void main() {
       ),
     );
     // The real device boolean (false) outranks the encoded level (80).
-    expect(find.text('Not charging'), findsOneWidget);
-    expect(find.text('Charging'), findsNothing);
+    // Not charging is signaled by the unlit bulb alone — no text label.
+    expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    expect(find.text('Not charging'), findsNothing);
+    expect(find.bySemanticsLabel('Charging'), findsNothing);
   });
 
   testWidgets('battery card derives percentage from the voltage window', (
@@ -610,7 +632,7 @@ void main() {
     expect(batteryLabel, findsOneWidget);
     // Zero voltage means no report — never a fabricated 0%.
     expect(find.text('0%'), findsNothing);
-    expect(find.text('No voltage report'), findsOneWidget);
+    expect(find.text('No voltage report'), findsNothing);
   });
 
   testWidgets('battery zone labels follow the documented thresholds', (
@@ -723,10 +745,10 @@ void main() {
         ),
       );
       // REST battery=40 wins: 40 is a fault level, not a charging level.
-      expect(find.text('Fault present'), findsOneWidget);
-      expect(find.text('Not charging'), findsOneWidget);
-      expect(find.text('No fault'), findsNothing);
-      expect(find.text('Charging'), findsNothing);
+      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+      expect(find.bySemanticsLabel('No fault'), findsNothing);
+      expect(find.bySemanticsLabel('Charging'), findsNothing);
     },
   );
 
@@ -744,9 +766,36 @@ void main() {
       ),
     );
     // Live battery=80 wins: 80 is a charging level, not a fault level.
-    expect(find.text('Charging'), findsOneWidget);
-    expect(find.text('No fault'), findsOneWidget);
-    expect(find.text('Fault present'), findsNothing);
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fault present'), findsNothing);
+    // Both states are bulb-only — no text labels.
+    expect(find.text('Charging'), findsNothing);
+    expect(find.text('No fault'), findsNothing);
+  });
+
+  testWidgets('all six info cards share one width and one height', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(fencingState: 'ON', isOnline: true),
+        restTelemetry: Telemetry(
+          battery: 80,
+          gsmSignal: 4,
+          voltage: 12.6,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    final cards = find.byType(DetailInfoCard);
+    expect(cards, findsNWidgets(6));
+    final sizes = tester
+        .widgetList(cards)
+        .indexed
+        .map((entry) => tester.getSize(cards.at(entry.$1)));
+    expect(sizes.toSet(), hasLength(1));
   });
 
   testWidgets('live frame older than 5 min by receivedAt falls back to REST', (
@@ -769,8 +818,8 @@ void main() {
       ),
     );
     // Socket frame is stale, so REST battery=40 wins: fault level.
-    expect(find.text('Fault present'), findsOneWidget);
-    expect(find.text('No fault'), findsNothing);
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('No fault'), findsNothing);
   });
 
   testWidgets('Turn ON sends FENCING_ON with machine id and imei', (

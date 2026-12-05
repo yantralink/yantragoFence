@@ -42,25 +42,13 @@ class MachineDetailPage extends ConsumerWidget {
     final l10n = context.l10n;
     final colors = MachineDetailTheme.of(context);
 
-    final m = machineAsync.valueOrNull;
-    final status = m == null
-        ? MachineOnOffStatus.unknown
-        : machineOnOffStatus(m);
-    final chipLabel = switch (status) {
-      MachineOnOffStatus.on => l10n.fenceStateOn,
-      MachineOnOffStatus.off => l10n.fenceStateOff,
-      MachineOnOffStatus.unknown => l10n.stateUnknown,
-    };
-
     return Scaffold(
       backgroundColor: colors.pageBackground,
       body: SafeArea(
         child: Column(
           children: [
             MachineDetailHeader(
-              name: m?.name ?? l10n.machineDetailsTitle,
-              status: status,
-              statusLabel: chipLabel,
+              name: machineAsync.valueOrNull?.name ?? l10n.machineDetailsTitle,
             ),
             Expanded(
               child: machineAsync.when(

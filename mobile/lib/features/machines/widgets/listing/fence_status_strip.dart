@@ -4,7 +4,6 @@ import 'package:yantrago/core/theme/machine_list_metrics.dart';
 import 'package:yantrago/core/theme/machine_list_theme.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_list_assets.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
-import 'package:yantrago/features/machines/widgets/listing/machine_summary_strip.dart';
 
 /// Filled status pill, e.g. "MACHINE ON" / "MACHINE OFF".
 class MachineStatusPill extends StatelessWidget {
@@ -96,4 +95,18 @@ class FenceStatusStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small solid status dot. Static by design — no pulsing or flashing.
+class MachineStatusDot extends StatelessWidget {
+  final Color color;
+
+  const MachineStatusDot({super.key, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: MachineListDims.statusDot,
+    height: MachineListDims.statusDot,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }

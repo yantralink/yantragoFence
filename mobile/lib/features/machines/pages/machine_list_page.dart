@@ -11,8 +11,6 @@ import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_list_header.dart';
-import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
-import 'package:yantrago/features/machines/widgets/listing/machine_summary_strip.dart';
 import 'package:yantrago/features/machines/widgets/machine_card.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
@@ -142,8 +140,8 @@ class _MachineList extends ConsumerWidget {
 
   const _MachineList({required this.user, required this.machines});
 
-  /// Header block + summary strip precede the machine cards.
-  static const int _leadingItems = 2;
+  /// Header block precedes the machine cards.
+  static const int _leadingItems = 1;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -163,7 +161,6 @@ class _MachineList extends ConsumerWidget {
         itemCount: machines.length + _leadingItems,
         itemBuilder: (context, index) {
           if (index == 0) return _ListHeader(user: user);
-          if (index == 1) return _summary(context);
           final machine = machines[index - _leadingItems];
           return Padding(
             key: ValueKey(machine.id),
@@ -183,22 +180,6 @@ class _MachineList extends ConsumerWidget {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _summary(BuildContext context) {
-    final l10n = context.l10n;
-    int count(MachineOnOffStatus status) =>
-        machines.where((m) => machineOnOffStatus(m) == status).length;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: MachineListDims.pagePadding,
-      ),
-      child: MachineSummaryStrip(
-        totalLabel: l10n.machinesTotalCount(machines.length),
-        onLabel: l10n.machinesOnCount(count(MachineOnOffStatus.on)),
-        offLabel: l10n.machinesOffCount(count(MachineOnOffStatus.off)),
       ),
     );
   }

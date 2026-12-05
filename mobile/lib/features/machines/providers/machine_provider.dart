@@ -17,8 +17,7 @@ final machineListProvider = FutureProvider<List<Machine>>((ref) async {
   final dio = ref.watch(apiClientProvider);
 
   // The backend answers with a Spring Page. Fetch every page so the
-  // summary counts and the list cover the whole fleet, not just the
-  // default first page of 20.
+  // list covers the whole fleet, not just the default first page of 20.
   final machines = <Machine>[];
   const pageSize = 100;
   const maxPages = 50;

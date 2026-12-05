@@ -808,12 +808,6 @@
 
   "greetingNamaste": "Namaste,",
   "@greetingNamaste": {"description": "Greeting shown before the farmer's first name on the machine list page."},
-  "machinesTotalCount": "{n, plural, =1{1 Machine} other{{n} Machines}}",
-  "@machinesTotalCount": {"description": "Total machine count in the machine list summary strip.", "placeholders": {"n": {"type": "int"}}},
-  "machinesOnCount": "{n} ON",
-  "@machinesOnCount": {"description": "Count of machines confirmed ON in the summary strip.", "placeholders": {"n": {"type": "int"}}},
-  "machinesOffCount": "{n} OFF",
-  "@machinesOffCount": {"description": "Count of machines confirmed OFF in the summary strip.", "placeholders": {"n": {"type": "int"}}},
   "machinePillOn": "MACHINE ON",
   "@machinePillOn": {"description": "Machine card status pill when the device confirms ON."},
   "machinePillOff": "MACHINE OFF",

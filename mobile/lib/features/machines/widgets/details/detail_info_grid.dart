@@ -123,6 +123,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
           MachineOnOffStatus.unknown => l10n.stateUnknown,
         },
         valueColor: style.strong,
+        valueEmphasized: true,
       ),
       // 2. Battery — approximate percentage from the backend.
       DetailInfoCard(
@@ -136,7 +137,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         value: batteryPct == null ? l10n.valueNotAvailable : '$batteryPct%',
         valueColor: colors.textPrimary,
         detail: batteryPct == null
-            ? l10n.metricNoVoltageReport
+            ? null
             : switch (externalBatteryZone(batteryPct)) {
                 BatteryZone.critical => l10n.batteryCriticalLow,
                 BatteryZone.low => l10n.batteryLow,
@@ -149,15 +150,18 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         iconAsset: MachineDetailAssets.plugZap,
         iconColor: charging == true ? colors.tealAccent : colors.statusNeutral,
         label: l10n.metricLabelChargingStatus,
-        value: charging == null
-            ? l10n.valueNotAvailable
-            : charging
-            ? l10n.batteryCharging
-            : l10n.batteryNotCharging,
-        valueColor: charging == true ? colors.tealAccent : colors.textPrimary,
+        value: null,
+        valueColor: colors.textPrimary,
+        valueEmphasized: true,
         detail: charging == null ? l10n.metricNoReport : null,
         trailing: DetailGlowBulb(
+          size: MachineDetailDims.statusBulb,
           activeColor: charging == true ? colors.statusOn : null,
+          semanticLabel: switch (charging) {
+            true => l10n.batteryCharging,
+            false => l10n.batteryNotCharging,
+            null => null,
+          },
         ),
       ),
       // 4. Fence fault — independent of machine power state.
@@ -172,19 +176,18 @@ class MachineDetailInfoGrid extends ConsumerWidget {
           FenceFaultState.unknown => colors.statusNeutral,
         },
         label: l10n.metricLabelFenceFault,
-        value: switch (fault) {
-          FenceFaultState.fault => l10n.detailFaultPresent,
-          FenceFaultState.healthy => l10n.detailNoFault,
-          FenceFaultState.unknown => l10n.valueNotAvailable,
-        },
-        valueColor: switch (fault) {
-          FenceFaultState.fault => colors.statusOff,
-          FenceFaultState.healthy => colors.statusOn,
-          FenceFaultState.unknown => colors.textPrimary,
-        },
+        value: null,
+        valueColor: colors.textPrimary,
+        valueEmphasized: true,
         detail: fault == FenceFaultState.unknown ? l10n.metricNoReport : null,
         trailing: DetailGlowBulb(
+          size: MachineDetailDims.statusBulb,
           activeColor: fault == FenceFaultState.fault ? colors.statusOff : null,
+          semanticLabel: switch (fault) {
+            FenceFaultState.fault => l10n.detailFaultPresent,
+            FenceFaultState.healthy => l10n.detailNoFault,
+            FenceFaultState.unknown => null,
+          },
         ),
       ),
       // 5. Device signal — BR05 coarse 0–4 scale, existing thresholds.
@@ -200,9 +203,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
             ? l10n.valueNotAvailable
             : '${telemetry.voltage!.toStringAsFixed(2)} V',
         valueColor: colors.textPrimary,
-        detail: telemetry.voltage == null
-            ? l10n.metricNoReport
-            : l10n.statusLatestSample,
+        detail: telemetry.voltage == null ? l10n.metricNoReport : null,
       ),
     ];
 
@@ -212,24 +213,13 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         final bool narrow =
             constraints.maxWidth < 320 ||
             MediaQuery.textScalerOf(context).scale(14) > 18;
-        if (narrow) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final card in cards) ...[
-                card,
-                if (card != cards.last)
-                  const SizedBox(height: MachineDetailDims.gridGap),
-              ],
-            ],
-          );
-        }
-        // Pair cards into rows so each row shares one consistent height.
-        final rows = <Widget>[];
-        for (var i = 0; i < cards.length; i += 2) {
-          rows.add(
-            IntrinsicHeight(
-              child: Row(
+        // Pair cards into rows unless narrow; a single card is its own row.
+        final rows = <Widget>[
+          if (narrow)
+            ...cards
+          else
+            for (var i = 0; i < cards.length; i += 2)
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: cards[i]),
@@ -237,13 +227,21 @@ class MachineDetailInfoGrid extends ConsumerWidget {
                   Expanded(child: cards[i + 1]),
                 ],
               ),
-            ),
-          );
-          if (i + 2 < cards.length) {
-            rows.add(const SizedBox(height: MachineDetailDims.gridGap));
-          }
-        }
-        return Column(children: rows);
+        ];
+        // Equal flex under IntrinsicHeight sizes every row to the tallest
+        // one, so all six cards share one width and one height.
+        return IntrinsicHeight(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in rows) ...[
+                Expanded(child: row),
+                if (row != rows.last)
+                  const SizedBox(height: MachineDetailDims.gridGap),
+              ],
+            ],
+          ),
+        );
       },
     );
   }
@@ -263,20 +261,19 @@ class MachineDetailInfoGrid extends ConsumerWidget {
     }
     // BR05 GSM signal level is 0–4 (coarse enum, not dBm). Thresholds
     // are the existing app thresholds — not invented for this screen.
-    final (detail, tone) = signal >= 3
-        ? (l10n.signalStrong, colors.statusOn)
+    final tone = signal >= 3
+        ? colors.statusOn
         : signal >= 2
-        ? (l10n.signalWeak, colors.amberAccent)
+        ? colors.amberAccent
         : signal >= 1
-        ? (l10n.signalPoor, colors.statusOff)
-        : (l10n.signalNone, colors.statusNeutral);
+        ? colors.statusOff
+        : colors.statusNeutral;
     return DetailInfoCard(
       iconAsset: MachineDetailAssets.signal,
       iconColor: tone,
       label: l10n.metricLabelDeviceSignal,
       value: '$signal/4',
       valueColor: colors.textPrimary,
-      detail: detail,
     );
   }
 }

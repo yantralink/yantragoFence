@@ -1,5 +1,5 @@
 // Golden preview of the Machine Details screen top (Phase 3): header
-// with back arrow, machine name, status chip, farm artwork and the
+// with back arrow, machine name, farm artwork and the
 // dynamic status hero in ON / OFF / unknown states.
 
 import 'package:flutter/material.dart';
@@ -20,10 +20,10 @@ class _Screen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = MachineDetailTheme.of(context);
-    final (text, chip) = switch (status) {
-      MachineOnOffStatus.on => ('Machine Running', 'ON'),
-      MachineOnOffStatus.off => ('Machine Stopped', 'OFF'),
-      MachineOnOffStatus.unknown => ('Status unavailable', 'State unknown'),
+    final text = switch (status) {
+      MachineOnOffStatus.on => 'Machine Running',
+      MachineOnOffStatus.off => 'Machine Stopped',
+      MachineOnOffStatus.unknown => 'Status unavailable',
     };
     return ColoredBox(
       color: colors.pageBackground,
@@ -31,11 +31,7 @@ class _Screen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MachineDetailHeader(
-            name: 'Shubham Hedau',
-            status: status,
-            statusLabel: chip,
-          ),
+          const MachineDetailHeader(name: 'Shubham Hedau'),
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: MachineDetailDims.screenPadding,
@@ -65,6 +61,14 @@ void main() {
         home: Scaffold(body: _Screen(status: status)),
       ),
     );
+    await tester.pump();
+    // Wait for the farm-field PNG to finish decoding — otherwise the
+    // golden races the image load and captures an empty artwork slot.
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
     await tester.pump();
   }
 

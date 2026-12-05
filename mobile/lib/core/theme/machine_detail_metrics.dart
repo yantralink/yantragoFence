@@ -33,6 +33,10 @@ class MachineDetailDims {
   /// Icon on the large control buttons.
   static const double controlIcon = 24;
 
+  /// Centered state bulb on the charging and fence-fault cards, where it
+  /// is the only state indicator.
+  static const double statusBulb = 36;
+
   /// Small decorative icon size used beside supporting text.
   static const double smallIcon = 18;
 

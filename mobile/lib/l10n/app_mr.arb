@@ -1449,12 +1449,6 @@
 
   "greetingNamaste": "नमस्ते,",
   "@greetingNamaste": {"description": "Greeting shown before the farmer's first name on the machine list page."},
-  "machinesTotalCount": "{n, plural, =1{1 मशीन} other{{n} मशीन्स}}",
-  "@machinesTotalCount": {"description": "Total machine count in the machine list summary strip.", "placeholders": {"n": {"type": "int"}}},
-  "machinesOnCount": "{n} चालू",
-  "@machinesOnCount": {"description": "Count of machines confirmed ON in the summary strip.", "placeholders": {"n": {"type": "int"}}},
-  "machinesOffCount": "{n} बंद",
-  "@machinesOffCount": {"description": "Count of machines confirmed OFF in the summary strip.", "placeholders": {"n": {"type": "int"}}},
   "machinePillOn": "मशीन चालू",
   "@machinePillOn": {"description": "Machine card status pill when the device confirms ON."},
   "machinePillOff": "मशीन बंद",

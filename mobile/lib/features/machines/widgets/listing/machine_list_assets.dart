@@ -10,7 +10,6 @@ class MachineListAssets {
   static const String farmFieldHeader = 'assets/images/farm_field_header.png';
   static const String farmerAvatar = 'assets/images/farmer_avatar.png';
 
-  static const String machineRouter = 'assets/icons/machine_router.svg';
   static const String fenceOn = 'assets/icons/fence_on.svg';
   static const String fenceOff = 'assets/icons/fence_off.svg';
   static const String clock = 'assets/icons/clock.svg';

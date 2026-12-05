@@ -3,37 +3,22 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yantrago/core/theme/machine_detail_metrics.dart';
 import 'package:yantrago/core/theme/machine_detail_theme.dart';
-import 'package:yantrago/features/machines/widgets/details/detail_status_chip.dart';
-import 'package:yantrago/features/machines/widgets/details/detail_status_style.dart';
 import 'package:yantrago/features/machines/widgets/details/machine_detail_assets.dart';
-import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
 
 /// Machine Details header — BOLD back arrow, machine name in bold deep
-/// green, small status chip below the name, and the agricultural
-/// illustration faded into the page background on the right. No
-/// notification or other actions, per the specification.
+/// green, and the agricultural illustration faded into the page
+/// background on the right. The ON/OFF state lives in the hero and the
+/// machine-status card, not here. No notification or other actions, per
+/// the specification.
 class MachineDetailHeader extends StatelessWidget {
   /// Machine name; falls back to the generic screen title while loading.
   final String name;
 
-  /// Confirmed ON/OFF state, shared with the hero and machine-state card.
-  final MachineOnOffStatus status;
-
-  /// Chip labels, resolved by the caller so this widget stays testable
-  /// without a localization delegate.
-  final String statusLabel;
-
-  const MachineDetailHeader({
-    super.key,
-    required this.name,
-    required this.status,
-    required this.statusLabel,
-  });
+  const MachineDetailHeader({super.key, required this.name});
 
   @override
   Widget build(BuildContext context) {
     final colors = MachineDetailTheme.of(context);
-    final style = DetailStatusStyle.of(context, status);
     final base = Theme.of(context).textTheme.titleLarge;
 
     return Semantics(
@@ -69,25 +54,13 @@ class MachineDetailHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: MachineDetailText.name(
-                            base,
-                          ).copyWith(color: colors.deepGreen),
-                        ),
-                        const SizedBox(height: 6),
-                        DetailStatusChip(
-                          label: statusLabel,
-                          foreground: style.strong,
-                          background: style.soft,
-                        ),
-                      ],
+                    child: Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: MachineDetailText.name(
+                        base,
+                      ).copyWith(color: colors.deepGreen),
                     ),
                   ),
                 ],

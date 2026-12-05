@@ -1,8 +1,8 @@
 // Provider-level tests for machine list pagination.
 //
 // The backend returns a Spring Page; the provider must fetch every page
-// so the fleet list and summary counts are complete. Dio is replaced by
-// an in-memory adapter, so no network is contacted.
+// so the fleet list is complete. Dio is replaced by an in-memory
+// adapter, so no network is contacted.
 
 import 'dart:convert';
 
