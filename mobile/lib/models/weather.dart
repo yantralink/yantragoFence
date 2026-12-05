@@ -46,7 +46,9 @@ class Weather {
   /// Wind direction as a compass abbreviation (N/NE/E/...).
   String? get windCompass {
     final deg = windDirectionDegrees;
-    if (deg == null) return null;
+    // Calm air has no direction — the provider still reports deg 0,
+    // which would otherwise render as a false "N".
+    if (deg == null || windSpeedKph == 0) return null;
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     return dirs[(((deg % 360) + 22.5) ~/ 45) % 8];
   }
@@ -54,8 +56,8 @@ class Weather {
   factory Weather.fromJson(Map<String, dynamic> json) {
     return Weather(
       temperatureCelsius: (json['temperatureCelsius'] as num?)?.toDouble(),
-      apparentTemperatureCelsius:
-          (json['apparentTemperatureCelsius'] as num?)?.toDouble(),
+      apparentTemperatureCelsius: (json['apparentTemperatureCelsius'] as num?)
+          ?.toDouble(),
       humidityPercent: (json['humidityPercent'] as num?)?.toInt(),
       precipitationMm: (json['precipitationMm'] as num?)?.toDouble(),
       conditionCode: (json['conditionCode'] as num?)?.toInt(),
@@ -89,6 +91,9 @@ String _atmosphereLabel(AppLocalizations l10n, int code) => switch (code) {
   711 => l10n.weatherSmoke,
   721 => l10n.weatherHaze,
   731 || 751 || 761 => l10n.weatherDust,
+  762 => l10n.weatherAsh,
+  771 => l10n.weatherSquall,
+  781 => l10n.weatherTornado,
   _ => l10n.weatherFog,
 };
 
@@ -96,12 +101,11 @@ String _atmosphereLabel(AppLocalizations l10n, int code) => switch (code) {
 /// [weatherConditionLabel] groups (801/802 partly cloudy, light-rain
 /// codes vs heavier rain). Everything else delegates to the shared
 /// mapping so labels stay consistent with the current-weather strip.
+/// Only 500 (light rain) and 520 (light shower) are light — moderate
+/// and heavy codes must not be understated.
 String weatherForecastConditionLabel(AppLocalizations l10n, int? code) {
   if (code == 801 || code == 802) return l10n.weatherConditionPartlyCloudy;
-  if (code != null &&
-      ((code >= 500 && code <= 501) || (code >= 520 && code <= 522))) {
-    return l10n.weatherConditionLightRain;
-  }
+  if (code == 500 || code == 520) return l10n.weatherConditionLightRain;
   return weatherConditionLabel(l10n, code);
 }
 

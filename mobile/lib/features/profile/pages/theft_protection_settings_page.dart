@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_surface_card.dart';
 import 'package:yantrago/features/profile/providers/customer_settings_provider.dart';
@@ -29,22 +30,27 @@ class _TheftProtectionSettingsPageState
     final settingsAsync = ref.watch(customerSettingsNotifierProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.theftProtectionSettings)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(
+        title: Text(context.l10n.theftProtectionSettings),
+      ),
       body: settingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.error_outline,
-                  color: Theme.of(context).colorScheme.error, size: 32),
+              Icon(
+                Icons.error_outline,
+                color: Theme.of(context).colorScheme.error,
+                size: 32,
+              ),
               const SizedBox(height: 8),
               Text(context.l10n.settingsLoadFailed),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () => ref
-                    .read(customerSettingsNotifierProvider.notifier)
-                    .load(),
+                onPressed: () =>
+                    ref.read(customerSettingsNotifierProvider.notifier).load(),
                 child: Text(context.l10n.retry),
               ),
             ],
@@ -60,8 +66,8 @@ class _TheftProtectionSettingsPageState
           final ColorScheme colors = Theme.of(context).colorScheme;
           final TextTheme text = Theme.of(context).textTheme;
           final l10n = context.l10n;
-          final bool changed = _radiusSlider.round() !=
-                  settings.defaultGeofenceRadiusMeters ||
+          final bool changed =
+              _radiusSlider.round() != settings.defaultGeofenceRadiusMeters ||
               _speedSlider.round() != settings.defaultSpeedThresholdKmh;
 
           return AppPageBody(
@@ -78,12 +84,17 @@ class _TheftProtectionSettingsPageState
                       // Geofence radius row
                       Row(
                         children: <Widget>[
-                          Icon(Icons.location_searching,
-                              color: colors.primary, size: 22),
+                          Icon(
+                            Icons.location_searching,
+                            color: colors.primary,
+                            size: 22,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(l10n.geofenceRadius,
-                                style: text.bodyLarge),
+                            child: Text(
+                              l10n.geofenceRadius,
+                              style: text.bodyLarge,
+                            ),
                           ),
                           Text(
                             // always-en: radius digits + unit
@@ -100,7 +111,8 @@ class _TheftProtectionSettingsPageState
                         min: 50,
                         max: 1000,
                         divisions: 19, // 50m steps
-                        label: '${_radiusSlider.round()} m', // always-en: digits + unit
+                        label:
+                            '${_radiusSlider.round()} m', // always-en: digits + unit
                         onChanged: (v) => setState(() => _radiusSlider = v),
                       ),
                       const SizedBox(height: 8),
@@ -111,8 +123,7 @@ class _TheftProtectionSettingsPageState
                           Icon(Icons.speed, color: colors.primary, size: 22),
                           const SizedBox(width: 8),
                           Expanded(
-                            child:
-                                Text(l10n.speedAlert, style: text.bodyLarge),
+                            child: Text(l10n.speedAlert, style: text.bodyLarge),
                           ),
                           Text(
                             // always-en: digits + unit
@@ -129,14 +140,16 @@ class _TheftProtectionSettingsPageState
                         min: 1,
                         max: 30,
                         divisions: 29, // 1 km/h steps
-                        label: '${_speedSlider.round()} km/h', // always-en: digits + unit
+                        label:
+                            '${_speedSlider.round()} km/h', // always-en: digits + unit
                         onChanged: (v) => setState(() => _speedSlider = v),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         l10n.speedAlertThreshold(_speedSlider.round()),
-                        style: text.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                        style: text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -146,8 +159,9 @@ class _TheftProtectionSettingsPageState
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
                     l10n.theftProtectionDefaultsNote,
-                    style: text.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
+                    style: text.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -170,7 +184,8 @@ class _TheftProtectionSettingsPageState
                                 width: 18,
                                 height: 18,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2),
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Text(context.l10n.save),
                       ),
@@ -189,10 +204,7 @@ class _TheftProtectionSettingsPageState
     setState(() => _saving = true);
     await ref
         .read(customerSettingsNotifierProvider.notifier)
-        .update(
-          _radiusSlider.round(),
-          _speedSlider.round(),
-        );
+        .update(_radiusSlider.round(), _speedSlider.round());
     if (mounted) {
       setState(() => _saving = false);
       if (context.mounted) {

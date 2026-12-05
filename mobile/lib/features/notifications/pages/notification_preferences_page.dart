@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_section_header.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
@@ -23,14 +24,13 @@ class NotificationPreferencesPage extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationTitle)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.notificationTitle)),
       body: prefs.when(
-        loading: () =>
-            AppStatePanel.loading(message: l10n.loadingPreferences),
+        loading: () => AppStatePanel.loading(message: l10n.loadingPreferences),
         error: (_, __) => AppStatePanel.error(
           message: l10n.preferencesLoadFailed,
-          onRetry: () =>
-              ref.refresh(notificationPreferencesProvider.future),
+          onRetry: () => ref.refresh(notificationPreferencesProvider.future),
         ),
         data: (list) {
           if (list.isEmpty) {
@@ -85,7 +85,9 @@ class _PreferenceTile extends ConsumerWidget {
           onChanged: isLoading
               ? null
               : (value) {
-                  ref.read(setPreferenceProvider.notifier).setPreference(
+                  ref
+                      .read(setPreferenceProvider.notifier)
+                      .setPreference(
                         channel: preference.channel,
                         alertType: preference.alertType,
                         isEnabled: value,

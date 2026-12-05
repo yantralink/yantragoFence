@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/features/analytics/providers/analytics_provider.dart';
@@ -25,7 +26,8 @@ class AnalyticsPage extends ConsumerWidget {
     final machineId = ref.watch(effectiveAnalyticsMachineProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.analyticsTitle)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.analyticsTitle)),
       body: machines.when(
         loading: () => AppStatePanel.loading(message: l10n.loadingMachines),
         error: (_, __) => AppStatePanel.error(
@@ -110,9 +112,9 @@ class _BatterySection extends ConsumerWidget {
         ),
       ),
       data: (data) {
-        final machine =
-            AnalyticsSummaryHeader.selectedMachine(ref);
-        final isNew = machine?.createdAt != null &&
+        final machine = AnalyticsSummaryHeader.selectedMachine(ref);
+        final isNew =
+            machine?.createdAt != null &&
             DateTime.now().difference(machine!.createdAt).inHours < 48;
         // Health loads independently — a failure only hides the score/
         // insight, never the chart.
@@ -152,11 +154,8 @@ class _FaultSection extends ConsumerWidget {
           ),
         ),
       ),
-      data: (list) => FaultTimelineCard(
-        faults: list,
-        rangeStart: from,
-        rangeEnd: to,
-      ),
+      data: (list) =>
+          FaultTimelineCard(faults: list, rangeStart: from, rangeEnd: to),
     );
   }
 }
@@ -186,11 +185,8 @@ class _ActivitySection extends ConsumerWidget {
           ),
         ),
       ),
-      data: (data) => ActivityTimelineCard(
-        activity: data,
-        rangeStart: from,
-        rangeEnd: to,
-      ),
+      data: (data) =>
+          ActivityTimelineCard(activity: data, rangeStart: from, rangeEnd: to),
     );
   }
 }

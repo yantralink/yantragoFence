@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/locale/locale_controller.dart';
 import 'package:yantrago/core/locale/locale_sync_provider.dart';
 import 'package:yantrago/core/locale/supported_locales.dart';
@@ -47,7 +48,8 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
     final TextTheme text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.languageSettings)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(context.l10n.languageSettings)),
       body: AppPageBody(
         scrollable: true,
         safeArea: false,
@@ -58,13 +60,15 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
             AppSurfaceCard(
               child: Column(
                 children: kLanguageChoices.entries
-                    .map((entry) => _LanguageTile(
-                          label: entry.value,
-                          code: entry.key,
-                          selected: _selectedLocale == entry.key,
-                          onTap: () => setState(
-                              () => _selectedLocale = entry.key),
-                        ))
+                    .map(
+                      (entry) => _LanguageTile(
+                        label: entry.value,
+                        code: entry.key,
+                        selected: _selectedLocale == entry.key,
+                        onTap: () =>
+                            setState(() => _selectedLocale = entry.key),
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -83,14 +87,18 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
               AppSurfaceCard(
                 child: Row(
                   children: <Widget>[
-                    Icon(Icons.cloud_off_outlined,
-                        color: colors.error, size: 20),
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      color: colors.error,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.l10n.languageSaveFailed,
-                        style: text.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                        style: text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -110,20 +118,23 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
               AppSurfaceCard(
                 child: Row(
                   children: <Widget>[
-                    Icon(Icons.sync_problem_outlined,
-                        color: colors.tertiary, size: 20),
+                    Icon(
+                      Icons.sync_problem_outlined,
+                      color: colors.tertiary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.l10n.languageSyncPending,
-                        style: text.bodySmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
+                        style: text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     TextButton(
-                      onPressed: () => ref
-                          .read(localeSyncProvider.notifier)
-                          .retry(),
+                      onPressed: () =>
+                          ref.read(localeSyncProvider.notifier).retry(),
                       child: Text(context.l10n.retry),
                     ),
                   ],
@@ -144,16 +155,14 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _saving ||
-                            _selectedLocale == currentCode
+                    onPressed: _saving || _selectedLocale == currentCode
                         ? null
                         : () => _save(),
                     child: _saving
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child:
-                                CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Text(context.l10n.save),
                   ),
@@ -187,7 +196,9 @@ class _LanguageSettingsPageState extends ConsumerState<LanguageSettingsPage> {
     // below reflects the live sync state. The page closes once the device
     // preference is confirmed — server sync continues in the background.
     final user = ref.read(currentUserProvider);
-    await ref.read(localeSyncProvider.notifier).localeChanged(
+    await ref
+        .read(localeSyncProvider.notifier)
+        .localeChanged(
           locale: _selectedLocale,
           userId: user?.id,
           organizationId: user?.organizationId,
@@ -225,14 +236,15 @@ class _LanguageTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: <Widget>[
-            Expanded(
-              child: Text(label, style: text.bodyLarge),
-            ),
+            Expanded(child: Text(label, style: text.bodyLarge)),
             if (selected)
               Icon(Icons.check_circle, color: colors.primary, size: 22)
             else
-              Icon(Icons.radio_button_unchecked,
-                  color: colors.onSurfaceVariant, size: 22),
+              Icon(
+                Icons.radio_button_unchecked,
+                color: colors.onSurfaceVariant,
+                size: 22,
+              ),
           ],
         ),
       ),

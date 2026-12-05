@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/theme/app_semantic_colors.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
@@ -29,13 +30,13 @@ class AlertDetailPage extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.alertDetailsTitle)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.alertDetailsTitle)),
       body: detail.when(
         loading: () => AppStatePanel.loading(message: l10n.loadingAlert),
         error: (_, __) => AppStatePanel.error(
           message: l10n.alertLoadFailed,
-          onRetry: () =>
-              ref.refresh(alertDetailProvider(alertId).future),
+          onRetry: () => ref.refresh(alertDetailProvider(alertId).future),
         ),
         data: (alert) {
           if (alert == null) {
@@ -96,10 +97,7 @@ class _DetailContent extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  alert.message,
-                  style: text.bodyLarge,
-                ),
+                Text(alert.message, style: text.bodyLarge),
               ],
             ),
           ),
@@ -185,14 +183,10 @@ class _DetailRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: text.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
-          Expanded(
-            child: Text(value, style: text.bodyMedium),
-          ),
+          Expanded(child: Text(value, style: text.bodyMedium)),
         ],
       ),
     );

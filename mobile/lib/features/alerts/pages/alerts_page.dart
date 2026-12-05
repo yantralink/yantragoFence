@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/features/notifications/providers/notification_provider.dart';
 import 'package:yantrago/features/notifications/widgets/notification_inbox_view.dart';
 import 'package:yantrago/l10n/l10n.dart';
@@ -23,7 +24,8 @@ class AlertsPage extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(
         title: Text(l10n.alertsTitle),
         actions: <Widget>[
           if (markAllRead is AsyncLoading)

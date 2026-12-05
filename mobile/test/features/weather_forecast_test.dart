@@ -10,16 +10,20 @@ import 'package:yantrago/models/daily_forecast.dart';
 
 void main() {
   List<DailyForecast> fixtures() {
-    DailyForecast d(int offset, int code, double lo, double hi,
-            {bool partial = false}) =>
-        DailyForecast(
-          date: DateTime(2026, 11, 5 + offset),
-          conditionCode: code,
-          conditionIcon: '01d',
-          tempMinCelsius: lo,
-          tempMaxCelsius: hi,
-          isPartial: partial,
-        );
+    DailyForecast d(
+      int offset,
+      int code,
+      double lo,
+      double hi, {
+      bool partial = false,
+    }) => DailyForecast(
+      date: DateTime(2026, 11, 5 + offset),
+      conditionCode: code,
+      conditionIcon: '01d',
+      tempMinCelsius: lo,
+      tempMaxCelsius: hi,
+      isPartial: partial,
+    );
     return [
       d(0, 800, 19, 29),
       d(1, 801, 20, 30),
@@ -30,18 +34,20 @@ void main() {
   }
 
   Future<void> pumpCard(WidgetTester tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.lightTheme,
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: WeatherForecastCard(
-            status: WeatherForecastStatus.ready,
-            days: fixtures(),
-            today: DateTime(2026, 11, 5),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: WeatherForecastCard(
+              status: WeatherForecastStatus.ready,
+              days: fixtures(),
+              today: DateTime(2026, 11, 5),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
   }
 
@@ -58,7 +64,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('29° / 19°'), findsOneWidget);
-    expect(find.text('Partial forecast'), findsNothing);
+    // Only the one partial-coverage day carries the caption.
+    expect(find.text('Partial forecast'), findsOneWidget);
     // Finer forecast labels: 801 → Partly Cloudy, 500 → Light Rain.
     expect(find.text('Partly Cloudy'), findsOneWidget);
     expect(find.text('Light Rain'), findsOneWidget);
@@ -69,13 +76,13 @@ void main() {
   });
 
   testWidgets('unavailable state never fabricates rows', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(
-        body: WeatherForecastCard(
-          status: WeatherForecastStatus.unavailable,
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: WeatherForecastCard(status: WeatherForecastStatus.unavailable),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     expect(find.text('Weather forecast unavailable'), findsOneWidget);
     await tester.tap(find.text('Weather Forecast'));

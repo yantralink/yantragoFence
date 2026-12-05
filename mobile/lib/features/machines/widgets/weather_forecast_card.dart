@@ -64,8 +64,9 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
     if (days.isEmpty) return '';
     final locale = Localizations.localeOf(context).toString();
     final l10n = context.l10n;
-    String label(DailyForecast d) =>
-        _isToday(d.date) ? l10n.weatherToday : DateFormat.E(locale).format(d.date);
+    String label(DailyForecast d) => _isToday(d.date)
+        ? l10n.weatherToday
+        : DateFormat.E(locale).format(d.date);
     if (days.length == 1) return label(days.first);
     return '${label(days.first)} – ${label(days.last)}';
   }
@@ -75,8 +76,8 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final hasRows = widget.status == WeatherForecastStatus.ready &&
-        widget.days.isNotEmpty;
+    final hasRows =
+        widget.status == WeatherForecastStatus.ready && widget.days.isNotEmpty;
 
     return AppSurfaceCard(
       padding: EdgeInsets.zero,
@@ -98,21 +99,27 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
                   child: Row(
                     children: <Widget>[
-                      Icon(Icons.calendar_month,
-                          size: 20, color: colors.primary),
+                      Icon(
+                        Icons.calendar_month,
+                        size: 20,
+                        color: colors.primary,
+                      ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           l10n.weatherForecastTitle,
                           style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? AppPalette.darkTextBody
-                                  : AppPalette.lightTextNavy),
+                            fontWeight: FontWeight.w700,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppPalette.darkTextBody
+                                : AppPalette.lightTextNavy,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -123,11 +130,12 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
                         turns: _expanded ? 0.5 : 0,
                         duration: _animDuration,
                         curve: Curves.easeInOut,
-                        child: Icon(Icons.expand_more,
-                            color: Theme.of(context).brightness ==
-                                    Brightness.dark
-                                ? AppPalette.darkTextBody
-                                : AppPalette.lightTextNavy),
+                        child: Icon(
+                          Icons.expand_more,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppPalette.darkTextBody
+                              : AppPalette.lightTextNavy,
+                        ),
                       ),
                     ],
                   ),
@@ -163,18 +171,18 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
       case WeatherForecastStatus.unavailable:
         return Text(
           l10n.weatherForecastUnavailable,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         );
       case WeatherForecastStatus.ready:
         return Text(
           _rangeLabel(context),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
         );
     }
   }
@@ -264,6 +272,7 @@ class _ForecastRow extends StatelessWidget {
     final l10n = context.l10n;
     final parts = <String>[
       '$dayLabel, $dateLabel',
+      if (day.isPartial) l10n.weatherForecastPartial,
       weatherForecastConditionLabel(l10n, day.conditionCode),
       if (_tempRange() != null)
         '${l10n.weatherForecastHigh} ${day.tempMaxCelsius?.round()}°C, '
@@ -282,7 +291,9 @@ class _ForecastRow extends StatelessWidget {
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
+      ),
       child: Row(
         children: <Widget>[
           // Day + date (+ partial caption) on the left.
@@ -306,6 +317,16 @@ class _ForecastRow extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                if (day.isPartial)
+                  Text(
+                    l10n.weatherForecastPartial,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),
@@ -343,8 +364,8 @@ class _ForecastRow extends StatelessWidget {
         // Subtle light-blue highlight — never a solid brand fill.
         color: isToday
             ? (Theme.of(context).brightness == Brightness.dark
-                ? AppPalette.darkPrimarySoft
-                : AppPalette.lightTodayHighlight)
+                  ? AppPalette.darkPrimarySoft
+                  : AppPalette.lightTodayHighlight)
             : null,
         child: row,
       ),

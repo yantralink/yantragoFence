@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/services/map_consent_service.dart';
 import 'package:yantrago/core/utils/date_utils.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
@@ -52,9 +53,6 @@ class _MachineLocationMapPageState
   /// jitter on a stationary machine.
   static const double _movingSpeedThresholdKmh = 1.0;
 
-  // STUB — static placeholder values until the backend weather feature
-  // lands (docs/WEATHER_FEATURE_PLAN.md). Swap this source for the real
-  // weather provider; EnvironmentalStrip itself does not change.
   WebViewController? _mapController;
   bool _mapPageLoaded = false;
   Map<String, Object?>? _pendingMapConfig;
@@ -67,21 +65,20 @@ class _MachineLocationMapPageState
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(
         title: machine.maybeWhen(
           data: (m) => Text(m.name),
           orElse: () => Text(l10n.machineLocationTitle),
         ),
       ),
       body: consent.when(
-        loading: () =>
-            AppStatePanel.loading(message: l10n.loadingLocation),
+        loading: () => AppStatePanel.loading(message: l10n.loadingLocation),
         // Fail closed: an unreadable consent store means "not asked yet".
         error: (_, __) => const MapConsentGate(),
         data: (decision) => switch (decision) {
           MapConsent.granted => _buildMapBody(context),
-          MapConsent.declined =>
-            MapDeclinedView(machineId: widget.machineId),
+          MapConsent.declined => MapDeclinedView(machineId: widget.machineId),
           MapConsent.undecided => const MapConsentGate(),
         },
       ),
@@ -92,11 +89,13 @@ class _MachineLocationMapPageState
     final location = ref.watch(machineLocationProvider(widget.machineId));
     final address = ref.watch(machineAddressProvider(widget.machineId));
     final weatherAsync = ref.watch(machineWeatherProvider(widget.machineId));
-    final forecastAsync =
-        ref.watch(machineWeatherForecastProvider(widget.machineId));
+    final forecastAsync = ref.watch(
+      machineWeatherForecastProvider(widget.machineId),
+    );
     final machine = ref.watch(machineDetailProvider(widget.machineId));
-    final protection =
-        ref.watch(theftProtectionNotifierProvider(widget.machineId));
+    final protection = ref.watch(
+      theftProtectionNotifierProvider(widget.machineId),
+    );
     // Sockets are watched at the top level so their connections survive
     // REST loading/error cycles — watching inside a when() branch would
     // dispose and recreate them on every invalidation.
@@ -108,8 +107,7 @@ class _MachineLocationMapPageState
     final l10n = context.l10n;
 
     return location.when(
-      loading: () =>
-          AppStatePanel.loading(message: l10n.loadingLocation),
+      loading: () => AppStatePanel.loading(message: l10n.loadingLocation),
       error: (_, __) => AppStatePanel.empty(
         title: l10n.noLocationData,
         message: l10n.noLocationMessage,
@@ -118,13 +116,16 @@ class _MachineLocationMapPageState
       data: (loc) {
         // Live socket location overrides the REST snapshot — a frame
         // can render the page even when the initial fetch was empty.
-        final effectiveLoc = (liveLoc != null &&
+        final effectiveLoc =
+            (liveLoc != null &&
                 _isValidCoordinate(liveLoc.latitude, liveLoc.longitude))
             ? liveLoc
             : loc;
         if (effectiveLoc == null ||
             !_isValidCoordinate(
-                effectiveLoc.latitude, effectiveLoc.longitude)) {
+              effectiveLoc.latitude,
+              effectiveLoc.longitude,
+            )) {
           return AppStatePanel.empty(
             title: l10n.noLocationData,
             message: l10n.noLocationMessage,
@@ -181,11 +182,16 @@ class _MachineLocationMapPageState
                   machineId: widget.machineId,
                   machine: m,
                   machineOn: machineOn,
-                  address: address.valueOrNull?.displayName ??
+                  address:
+                      address.valueOrNull?.displayName ??
                       '${effectiveLoc.latitude.toStringAsFixed(6)}, '
                           '${effectiveLoc.longitude.toStringAsFixed(6)}',
-                  updatedLabel: l10n.updatedAt(relativeTime(
-                      l10n, effectiveLoc.recordedAt ?? effectiveLoc.updatedAt)),
+                  updatedLabel: l10n.updatedAt(
+                    relativeTime(
+                      l10n,
+                      effectiveLoc.recordedAt ?? effectiveLoc.updatedAt,
+                    ),
+                  ),
                   latitude: effectiveLoc.latitude,
                   longitude: effectiveLoc.longitude,
                   weather: weatherAsync.valueOrNull,
@@ -193,7 +199,9 @@ class _MachineLocationMapPageState
                   onWeatherTap: weatherAsync.valueOrNull == null
                       ? null
                       : () => showWeatherDetailsSheet(
-                          context, weatherAsync.valueOrNull!),
+                          context,
+                          weatherAsync.valueOrNull!,
+                        ),
                   forecastDays: forecastAsync.valueOrNull ?? const [],
                   // Keep showing the previous rows during a background
                   // refresh instead of flashing the loading state.
@@ -216,15 +224,17 @@ class _MachineLocationMapPageState
     if (_mapController != null) return;
     _mapController = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest: (request) => request.url.startsWith('file://')
-            ? NavigationDecision.navigate
-            : NavigationDecision.prevent,
-        onPageFinished: (_) {
-          _mapPageLoaded = true;
-          _flushMapConfig();
-        },
-      ))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) => request.url.startsWith('file://')
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
+          onPageFinished: (_) {
+            _mapPageLoaded = true;
+            _flushMapConfig();
+          },
+        ),
+      )
       ..loadFlutterAsset(_mapAssetPath);
   }
 
@@ -241,7 +251,8 @@ class _MachineLocationMapPageState
   }) {
     _ensureMapController();
 
-    final hasGeofence = _isValidLat(geofenceLatitude) &&
+    final hasGeofence =
+        _isValidLat(geofenceLatitude) &&
         _isValidLng(geofenceLongitude) &&
         geofenceRadiusMeters != null &&
         geofenceRadiusMeters > 0;
@@ -269,8 +280,11 @@ class _MachineLocationMapPageState
   void _toggleBaseLayer(WebViewController controller) {
     final next = !_isSatelliteLayer;
     setState(() => _isSatelliteLayer = next);
-    unawaited(controller.runJavaScript(
-        "window.yantraMap.setBaseLayer('${next ? 'satellite' : 'osm'}');"));
+    unawaited(
+      controller.runJavaScript(
+        "window.yantraMap.setBaseLayer('${next ? 'satellite' : 'osm'}');",
+      ),
+    );
   }
 
   void _flushMapConfig() {
@@ -278,8 +292,9 @@ class _MachineLocationMapPageState
     final controller = _mapController;
     if (config == null || controller == null || !_mapPageLoaded) return;
     _pendingMapConfig = null;
-    unawaited(controller.runJavaScript(
-        'window.yantraMap.init(${jsonEncode(config)});'));
+    unawaited(
+      controller.runJavaScript('window.yantraMap.init(${jsonEncode(config)});'),
+    );
   }
 
   static bool _isValidLat(double? v) =>

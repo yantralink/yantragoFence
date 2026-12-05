@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/core/widgets/app_surface_card.dart';
@@ -27,13 +28,13 @@ class CommandHistoryPage extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.commandHistory)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.commandHistory)),
       body: history.when(
         loading: () => AppStatePanel.loading(message: l10n.loadingCommands),
         error: (_, __) => AppStatePanel.error(
           message: l10n.commandHistoryLoadFailed,
-          onRetry: () =>
-              ref.read(commandHistoryProvider.notifier).load(),
+          onRetry: () => ref.read(commandHistoryProvider.notifier).load(),
         ),
         data: (state) {
           if (state.commands.isEmpty) {
@@ -43,8 +44,7 @@ class CommandHistoryPage extends ConsumerWidget {
             );
           }
           return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(commandHistoryProvider.notifier).load(),
+            onRefresh: () => ref.read(commandHistoryProvider.notifier).load(),
             child: AppPageBody(
               scrollable: true,
               safeArea: false,
@@ -101,9 +101,9 @@ class CommandHistoryPage extends ConsumerWidget {
       await ref.read(commandHistoryProvider.notifier).loadMore();
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.loadMoreFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.loadMoreFailed)));
       }
     }
   }

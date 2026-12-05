@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/theme/app_semantic_colors.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
@@ -37,10 +38,10 @@ class NotificationDetailPage extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationTitle)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.notificationTitle)),
       body: detail.when(
-        loading: () =>
-            AppStatePanel.loading(message: l10n.loadingNotification),
+        loading: () => AppStatePanel.loading(message: l10n.loadingNotification),
         error: (error, _) {
           // SIG 21: When the machine is no longer assigned to the user
           // (API returns 403/404), show a friendly message instead of
@@ -56,9 +57,8 @@ class NotificationDetailPage extends ConsumerWidget {
           }
           return AppStatePanel.error(
             message: l10n.notificationLoadFailed,
-            onRetry: () => ref.refresh(
-              notificationDetailProvider(notificationId).future,
-            ),
+            onRetry: () =>
+                ref.refresh(notificationDetailProvider(notificationId).future),
           );
         },
         data: (notification) {
@@ -73,9 +73,8 @@ class NotificationDetailPage extends ConsumerWidget {
             notification: notification,
             markReadLoading: markReadState is AsyncLoading,
             acknowledgeLoading: acknowledgeState is AsyncLoading,
-            onMarkRead: () => ref
-                .read(markReadProvider(notificationId).notifier)
-                .markRead(),
+            onMarkRead: () =>
+                ref.read(markReadProvider(notificationId).notifier).markRead(),
             onAcknowledge: () => ref
                 .read(acknowledgeProvider(notificationId).notifier)
                 .acknowledge(),
@@ -140,18 +139,20 @@ class _DetailContent extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: (Theme.of(context)
-                                .extension<AppSemanticColors>()
-                                ?.toneSoft(tone) ??
+                        color:
+                            (Theme.of(
+                              context,
+                            ).extension<AppSemanticColors>()?.toneSoft(tone) ??
                             colors.primary.withValues(alpha: 0.12)),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         _icon(notification),
                         size: 22,
-                        color: Theme.of(context)
-                                .extension<AppSemanticColors>()
-                                ?.tone(tone) ??
+                        color:
+                            Theme.of(
+                              context,
+                            ).extension<AppSemanticColors>()?.tone(tone) ??
                             colors.primary,
                       ),
                     ),
@@ -163,23 +164,17 @@ class _DetailContent extends StatelessWidget {
                       ),
                     ),
                     AppStatusBadge(
-                      label: notification
-                          .severity, // always-en: raw severity code
+                      label:
+                          notification.severity, // always-en: raw severity code
                       tone: tone,
                       dot: true,
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  notification.title,
-                  style: text.titleMedium,
-                ),
+                Text(notification.title, style: text.titleMedium),
                 const SizedBox(height: 4),
-                Text(
-                  notification.body,
-                  style: text.bodyLarge,
-                ),
+                Text(notification.body, style: text.bodyLarge),
               ],
             ),
           ),
@@ -373,14 +368,10 @@ class _DetailRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: text.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
-          Expanded(
-            child: Text(value, style: text.bodyMedium),
-          ),
+          Expanded(child: Text(value, style: text.bodyMedium)),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:yantrago/core/widgets/farm_header_app_bar.dart';
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/core/widgets/app_surface_card.dart';
@@ -74,35 +75,36 @@ class _ScheduleEditPageState extends ConsumerState<ScheduleEditPage> {
     final l10n = context.l10n;
     setState(() => _saving = true);
     try {
-      final draft = (existing ??
-              MachineSchedule(
-                id: '',
-                machineId: widget.machineId,
+      final draft =
+          (existing ??
+                  MachineSchedule(
+                    id: '',
+                    machineId: widget.machineId,
+                    onTime: _onTime,
+                    offTime: _offTime,
+                    daysOfWeek: _daysMask,
+                    timezone: _timezone,
+                    enabled: true,
+                  ))
+              .copyWith(
                 onTime: _onTime,
                 offTime: _offTime,
                 daysOfWeek: _daysMask,
                 timezone: _timezone,
-                enabled: true,
-              ))
-          .copyWith(
-        onTime: _onTime,
-        offTime: _offTime,
-        daysOfWeek: _daysMask,
-        timezone: _timezone,
-      );
-      await ref
-          .read(scheduleActionsProvider)
-          .upsert(widget.machineId, draft);
+              );
+      await ref.read(scheduleActionsProvider).upsert(widget.machineId, draft);
       ref.invalidate(machineScheduleProvider(widget.machineId));
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.scheduleSaved)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.scheduleSaved)));
         context.pop();
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.scheduleSaveFailed)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.scheduleSaveFailed)));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -135,8 +137,9 @@ class _ScheduleEditPageState extends ConsumerState<ScheduleEditPage> {
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.scheduleDeleteFailed)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.scheduleDeleteFailed)));
       }
     }
   }
@@ -144,21 +147,24 @@ class _ScheduleEditPageState extends ConsumerState<ScheduleEditPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheduleAsync =
-        ref.watch(machineScheduleProvider(widget.machineId));
+    final scheduleAsync = ref.watch(machineScheduleProvider(widget.machineId));
     _initFrom(scheduleAsync);
     final existing = scheduleAsync.valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.scheduleAutoTitle)),
+      backgroundColor: farmPageBackground(context),
+      appBar: FarmHeaderAppBar(title: Text(l10n.scheduleAutoTitle)),
       body: scheduleAsync.isLoading
           ? AppStatePanel.loading(message: l10n.scheduleAutoTitle)
           : _form(context, l10n, existing),
     );
   }
 
-  Widget _form(BuildContext context, AppLocalizations l10n,
-      MachineSchedule? existing) {
+  Widget _form(
+    BuildContext context,
+    AppLocalizations l10n,
+    MachineSchedule? existing,
+  ) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
@@ -182,8 +188,10 @@ class _ScheduleEditPageState extends ConsumerState<ScheduleEditPage> {
             nextDayLabel: l10n.schedulePlusOneDay,
           ),
           const SizedBox(height: 20),
-          Text(l10n.scheduleRepeatDays,
-              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            l10n.scheduleRepeatDays,
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 8),
           DayOfWeekSelector(
             daysMask: _daysMask,
@@ -222,8 +230,10 @@ class _ScheduleEditPageState extends ConsumerState<ScheduleEditPage> {
             const SizedBox(height: 8),
             TextButton.icon(
               icon: Icon(Icons.delete_outline, color: colors.error),
-              label: Text(l10n.scheduleDelete,
-                  style: TextStyle(color: colors.error)),
+              label: Text(
+                l10n.scheduleDelete,
+                style: TextStyle(color: colors.error),
+              ),
               onPressed: _delete,
             ),
             const SizedBox(height: 16),
