@@ -82,6 +82,54 @@ class CommandResultServiceTest {
         assertEquals("ON", messages.get(1).getFencingState());
     }
 
+    private String publishedDoneState(String replyText) {
+        reset(commandResultProducer);
+        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+
+        commandResultService.processCommandReply(imei, true, replyText, null);
+
+        ArgumentCaptor<CommandResultMessage> captor = ArgumentCaptor.forClass(CommandResultMessage.class);
+        verify(commandResultProducer, times(2)).publishCommandResult(captor.capture());
+        CommandResultMessage done = captor.getAllValues().get(1);
+        assertEquals(CommandResultMessage.STATUS_DONE, done.getStatus());
+        return done.getFencingState();
+    }
+
+    @Test
+    @DisplayName("Concox reply text confirms the relay state when the handler reports none")
+    void processCommandReply_shouldDeriveStateFromConcoxReplyText() {
+        // Reply texts as logged by production devices. Fuel cut = machine OFF.
+        assertEquals("OFF", publishedDoneState("Cut off the fuel supply: Success! Speed:0 km/h."));
+        assertEquals("ON", publishedDoneState("Restore fuel supply: Success!"));
+        assertEquals("OFF", publishedDoneState(
+                "Already in the state of of fuel supply cut off, the command is not running!"));
+        assertEquals("ON", publishedDoneState(
+                "Already in the state of fuel supply to resume, The command is not running!"));
+        assertEquals("ON", publishedDoneState(
+                "cancelled the command of cutting-off fuel supply; fuel supply is on"));
+    }
+
+    @Test
+    @DisplayName("A deferred or unrecognised reply confirms no relay state")
+    void processCommandReply_shouldNotGuessStateFromUnconfirmedReply() {
+        // The device accepted the command but has not switched the relay yet.
+        assertNull(publishedDoneState("GPS not fixed, Cut off the fuel supply operation delay execution!"));
+        assertNull(publishedDoneState("OK"));
+        assertNull(publishedDoneState(null));
+    }
+
+    @Test
+    @DisplayName("A handler-reported state wins over the reply text")
+    void processCommandReply_shouldKeepHandlerReportedState() {
+        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+
+        commandResultService.processCommandReply(imei, true, "Restore fuel supply: Success!", "OFF");
+
+        ArgumentCaptor<CommandResultMessage> captor = ArgumentCaptor.forClass(CommandResultMessage.class);
+        verify(commandResultProducer, times(2)).publishCommandResult(captor.capture());
+        assertEquals("OFF", captor.getAllValues().get(1).getFencingState());
+    }
+
     @Test
     @DisplayName("processCommandReply should publish only FAILED on failure")
     void processCommandReply_shouldPublishFailedOnFailure() {

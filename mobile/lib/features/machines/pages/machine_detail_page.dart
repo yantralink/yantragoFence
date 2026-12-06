@@ -6,6 +6,7 @@ import 'package:yantrago/core/theme/machine_detail_theme.dart';
 import 'package:yantrago/core/utils/date_utils.dart' as app_date;
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
+import 'package:yantrago/features/commands/providers/command_socket_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
@@ -39,6 +40,10 @@ class MachineDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final machineAsync = ref.watch(machineDetailProvider(machineId));
+    // Keeps the command status socket connected while this screen is open:
+    // it is what re-fetches the machine (and the machine list) the moment
+    // the device acknowledges an ON/OFF command.
+    ref.watch(commandSocketProvider(machineId));
     final l10n = context.l10n;
     final colors = MachineDetailTheme.of(context);
 

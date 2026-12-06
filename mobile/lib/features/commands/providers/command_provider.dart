@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/core/network/api_client.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
+import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/models/command.dart';
 import 'package:yantrago/models/command_status_update.dart';
 
@@ -14,7 +17,22 @@ import 'package:yantrago/models/command_status_update.dart';
 class CommandNotifier extends StateNotifier<CommandState> {
   final Dio _dio;
 
-  CommandNotifier(this._dio) : super(const CommandState());
+  /// Called with the machine id once a sent command is confirmed DONE by
+  /// the status check, so the machine's ON/OFF state can be re-fetched.
+  final void Function(String machineId)? onMachineStateConfirmed;
+
+  /// Gap between status checks while a sent command is still in flight.
+  final Duration statusPollInterval;
+
+  /// Status checks per command — with the default interval this follows a
+  /// command for about a minute.
+  static const int _maxStatusPolls = 30;
+
+  CommandNotifier(
+    this._dio, {
+    this.onMachineStateConfirmed,
+    this.statusPollInterval = const Duration(seconds: 2),
+  }) : super(const CommandState());
 
   /// Sends a command (FENCING_ON / FENCING_OFF) to a machine.
   Future<void> sendCommand({
@@ -22,13 +40,51 @@ class CommandNotifier extends StateNotifier<CommandState> {
     required String imei,
     required String commandType,
   }) async {
-    final response = await _dio.post('/api/v1/commands', data: {
-      'machineId': machineId,
-      'imei': imei,
-      'commandType': commandType,
-    });
+    final response = await _dio.post(
+      '/api/v1/commands',
+      data: {'machineId': machineId, 'imei': imei, 'commandType': commandType},
+    );
     final command = Command.fromJson(response.data as Map<String, dynamic>);
     state = CommandState(lastCommand: command, pending: true);
+    unawaited(_followUntilTerminal(command));
+  }
+
+  /// Follows a sent command over REST until it reaches a terminal status.
+  ///
+  /// The command socket only lives while Machine Details is open and a
+  /// push can be disabled or delayed, so neither is guaranteed to report
+  /// the acknowledgement — for example when the user returns to the
+  /// machine list before the device replies. Stops as soon as another
+  /// channel has already delivered the terminal status.
+  Future<void> _followUntilTerminal(Command command) async {
+    for (var poll = 0; poll < _maxStatusPolls; poll++) {
+      await Future<void>.delayed(statusPollInterval);
+      if (!mounted) return;
+      final last = state.lastCommand;
+      if (last == null || last.id != command.id || last.isTerminal) return;
+      try {
+        final response = await _dio.get(
+          '${AppConfig.commandsEndpoint}/${command.id}/status',
+        );
+        if (!mounted) return;
+        final data = response.data as Map<String, dynamic>;
+        final status = data['status'] as String?;
+        if (status == null || status == state.lastCommand?.status) continue;
+        applyStatusUpdate(
+          CommandStatusUpdate(
+            commandId: command.id,
+            machineId: command.machineId,
+            status: status,
+            attemptCount:
+                (data['attemptCount'] as num?)?.toInt() ?? last.attemptCount,
+            error: data['lastError'] as String?,
+          ),
+        );
+        if (status == 'DONE') onMachineStateConfirmed?.call(command.machineId);
+      } on DioException {
+        // Transient failure — the next check retries.
+      }
+    }
   }
 
   /// Applies a real-time status update from the command WebSocket.
@@ -40,16 +96,14 @@ class CommandNotifier extends StateNotifier<CommandState> {
       status: update.status,
       attemptCount: update.attemptCount,
       lastError: update.error,
-      completedAt: (update.status == 'DONE' ||
+      completedAt:
+          (update.status == 'DONE' ||
               update.status == 'FAILED' ||
               update.status == 'TIMEOUT')
           ? DateTime.now()
           : null,
     );
-    state = CommandState(
-      lastCommand: updated,
-      pending: !updated.isTerminal,
-    );
+    state = CommandState(lastCommand: updated, pending: !updated.isTerminal);
   }
 
   /// Seeds the last command for testing — no network call.
@@ -71,15 +125,20 @@ class CommandState {
   final Command? lastCommand;
   final bool pending;
 
-  const CommandState({
-    this.lastCommand,
-    this.pending = false,
-  });
+  const CommandState({this.lastCommand, this.pending = false});
 }
 
-final commandProvider =
-    StateNotifierProvider<CommandNotifier, CommandState>((ref) {
-  return CommandNotifier(ref.watch(apiClientProvider));
+final commandProvider = StateNotifierProvider<CommandNotifier, CommandState>((
+  ref,
+) {
+  return CommandNotifier(
+    ref.watch(apiClientProvider),
+    onMachineStateConfirmed: (machineId) {
+      ref.invalidate(commandHistoryProvider);
+      ref.invalidate(machineDetailProvider(machineId));
+      ref.invalidate(machineListProvider);
+    },
+  );
 });
 
 /// Command history state — accumulated pages of commands.
@@ -115,10 +174,7 @@ class CommandHistoryNotifier
       final result = await _fetchPage(0);
       _page = 0;
       state = AsyncValue.data(
-        CommandHistoryState(
-          commands: result.commands,
-          hasMore: result.hasMore,
-        ),
+        CommandHistoryState(commands: result.commands, hasMore: result.hasMore),
       );
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -157,9 +213,7 @@ class CommandHistoryNotifier
     }
   }
 
-  Future<({List<Command> commands, bool hasMore})> _fetchPage(
-    int page,
-  ) async {
+  Future<({List<Command> commands, bool hasMore})> _fetchPage(int page) async {
     final response = await _dio.get(
       '${AppConfig.commandsEndpoint}?page=$page&size=$_pageSize&sort=createdAt,desc',
     );
@@ -185,11 +239,14 @@ class CommandHistoryNotifier
   }
 }
 
-final commandHistoryProvider = StateNotifierProvider.autoDispose<
-    CommandHistoryNotifier, AsyncValue<CommandHistoryState>>((ref) {
-  final notifier = CommandHistoryNotifier(ref.watch(apiClientProvider));
-  if (ref.watch(currentUserProvider) != null) {
-    notifier.load();
-  }
-  return notifier;
-});
+final commandHistoryProvider =
+    StateNotifierProvider.autoDispose<
+      CommandHistoryNotifier,
+      AsyncValue<CommandHistoryState>
+    >((ref) {
+      final notifier = CommandHistoryNotifier(ref.watch(apiClientProvider));
+      if (ref.watch(currentUserProvider) != null) {
+        notifier.load();
+      }
+      return notifier;
+    });

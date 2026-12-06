@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -59,6 +60,10 @@ public class CommandResultService implements VehicleCommandService {
         log.info("Command reply: imei={} success={} resultText={} fencingState={}",
                 imei, success, resultText, fencingState);
 
+        if (success && fencingState == null) {
+            fencingState = confirmedStateFromReply(resultText);
+        }
+
         String status = success ? CommandResultMessage.STATUS_ACK : CommandResultMessage.STATUS_FAILED;
         String error = success ? null : "Device reported command failure: " + resultText;
 
@@ -83,6 +88,32 @@ public class CommandResultService implements VehicleCommandService {
             publishResult(commandId, CommandResultMessage.STATUS_DONE, null, fencingState);
             log.info("Command completed: imei={} commandId={} status=DONE", imei, commandId);
         }
+    }
+
+    /**
+     * Reads the relay state the device confirms in its BR05 command reply.
+     *
+     * Without this the command completes with no state, and the backend keeps
+     * showing the old ON/OFF until the next heartbeat reports the relay bit.
+     * Polarity matches CommandDispatchService: fuel cut means machine OFF.
+     * A deferred cut ("GPS not fixed ... delay execution") has not switched
+     * the relay, so it confirms nothing and the heartbeat stays authoritative.
+     */
+    private static String confirmedStateFromReply(String resultText) {
+        if (resultText == null) {
+            return null;
+        }
+        String text = resultText.toLowerCase(Locale.ROOT);
+        if (text.contains("cut off the fuel supply: success")
+                || (text.contains("already in the state") && text.contains("fuel supply cut off"))) {
+            return "OFF";
+        }
+        if (text.contains("restore fuel supply: success")
+                || text.contains("fuel supply to resume")
+                || text.contains("fuel supply is on")) {
+            return "ON";
+        }
+        return null;
     }
 
     /**

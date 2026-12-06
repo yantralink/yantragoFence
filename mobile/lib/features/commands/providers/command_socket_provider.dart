@@ -35,12 +35,9 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
   Timer? _reconnectTimer;
   bool _disposed = false;
 
-  CommandSocketController(
-    this._ref,
-    this.machineId, {
-    bool autoConnect = true,
-  })  : _autoConnect = autoConnect,
-        super(const CommandSocketState.disconnected()) {
+  CommandSocketController(this._ref, this.machineId, {bool autoConnect = true})
+    : _autoConnect = autoConnect,
+      super(const CommandSocketState.disconnected()) {
     if (_autoConnect) {
       _init();
     }
@@ -112,16 +109,15 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
     // Subscribe to the machine-specific command status topic
     _client?.subscribe(
       destination: AppConfig.wsTopicCommand(machineId),
-      callback: (frame) {
-        _onCommandStatus(frame);
-      },
+      callback: handleCommandStatusFrame,
     );
 
     // REST refresh on (re)connect — invalidate provider to re-fetch
     _ref.invalidate(commandHistoryProvider);
   }
 
-  void _onCommandStatus(StompFrame frame) {
+  @visibleForTesting
+  void handleCommandStatusFrame(StompFrame frame) {
     try {
       if (frame.body == null) return;
       final json = jsonDecode(frame.body!) as Map<String, dynamic>;
@@ -198,5 +194,5 @@ class _Error extends CommandSocketState {
 /// watches it. Disposes (and disconnects) when the page is no longer mounted.
 final commandSocketProvider = StateNotifierProvider.autoDispose
     .family<CommandSocketController, CommandSocketState, String>(
-  (ref, machineId) => CommandSocketController(ref, machineId),
-);
+      (ref, machineId) => CommandSocketController(ref, machineId),
+    );

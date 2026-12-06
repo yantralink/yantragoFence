@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:stomp_dart_client/stomp_frame.dart';
 
 import 'package:yantrago/core/config/theme.dart';
 import 'package:yantrago/features/commands/providers/command_provider.dart';
@@ -148,9 +149,12 @@ List<Override> _overrides({
   Telemetry restTelemetry = Telemetry.empty,
   Telemetry? liveTelemetry,
   CommandNotifier? commandNotifier,
+  Machine Function()? currentMachine,
 }) {
   return <Override>[
-    machineDetailProvider('m1').overrideWith((ref) async => machine),
+    machineDetailProvider(
+      'm1',
+    ).overrideWith((ref) async => currentMachine?.call() ?? machine),
     machineLocationProvider('m1').overrideWith((ref) async => location),
     machineTelemetryProvider('m1').overrideWith((ref) async => restTelemetry),
     // Stub the telemetry socket so tests never open a real WebSocket.
@@ -820,6 +824,45 @@ void main() {
     // Socket frame is stale, so REST battery=40 wins: fault level.
     expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
     expect(find.bySemanticsLabel('No fault'), findsNothing);
+  });
+
+  testWidgets('acknowledged command updates the status without a refresh', (
+    tester,
+  ) async {
+    // What the backend returns for the machine — flips when the device
+    // confirms the command.
+    var fencingState = 'OFF';
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        currentMachine: () => _machine(fencingState: fencingState),
+      ),
+    );
+    expect(find.text('Machine Stopped'), findsWidgets);
+    expect(find.text('Machine Running'), findsNothing);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MachineDetailPage)),
+    );
+    // The page itself must keep the command socket alive.
+    expect(container.exists(commandSocketProvider('m1')), isTrue);
+
+    fencingState = 'ON';
+    container
+        .read(commandSocketProvider('m1').notifier)
+        .handleCommandStatusFrame(
+          StompFrame(
+            command: 'MESSAGE',
+            headers: const {},
+            body: '{"commandId":"c1","machineId":"m1","status":"DONE"}',
+          ),
+        );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Machine Running'), findsWidgets);
+    expect(find.text('Machine Stopped'), findsNothing);
   });
 
   testWidgets('Turn ON sends FENCING_ON with machine id and imei', (
