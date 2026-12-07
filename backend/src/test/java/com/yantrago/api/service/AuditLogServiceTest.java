@@ -84,4 +84,18 @@ class AuditLogServiceTest {
         assertEquals("agent-x", saved.getUserAgent());
         assertEquals("{\"detail\":1}", saved.getDetails());
     }
+
+    @Test
+    @DisplayName("The entity has no lifecycle callbacks mutating the key — the P16 landmine stays removed")
+    void entity_hasNoPrePersistCallback() {
+        for (java.lang.reflect.Method method : AuditLog.class.getDeclaredMethods()) {
+            for (java.lang.annotation.Annotation annotation : method.getDeclaredAnnotations()) {
+                String name = annotation.annotationType().getSimpleName();
+                assertNotEquals("PrePersist", name,
+                        "key mutation in lifecycle callbacks crashes the flush (P16) — assign the key before save instead");
+                assertNotEquals("PreUpdate", name,
+                        "key mutation in lifecycle callbacks crashes the flush (P16) — assign the key before save instead");
+            }
+        }
+    }
 }

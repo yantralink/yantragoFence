@@ -1402,3 +1402,21 @@ request rates in Phase 0 and extrapolate.
 **Operational note: `pkill -f`/`pgrep -f` patterns in ssh remote commands must use bracket-escaping (e.g. `verify-p2[.]jar`) — an unescaped pattern matches the ssh session's own bash process and kills the session mid-command. This cost time during the deploy.**
 
 **Remaining:** push all commits to GitHub (note: push to main triggers deploy-production.yml — redeploys the same code, causing unnecessary downtime; consider skipping or accepting), mobile app release with Phase 2 409 handling.
+
+---
+
+## D10 completion record (2026-12-07)
+
+The service-layer fix shipped with Phase 1 (`b640a85`): key parts are assigned
+in `persistAuditLog` before `save()`. Production verification after deploy:
+audit entries persist normally again (COMMAND_ISSUE, LOGIN, TOKEN_REFRESH rows
+visible within minutes of the deploy; last "identifier of an instance" failure
+timestamped before the deploy, zero since).
+
+Remaining landmine removed in this change: the `@PrePersist onCreate` callback
+itself is deleted from the `AuditLog` entity — it was dead in practice (the
+service always pre-assigns the key) but silently corrupted the key for any
+future writer that forgot. Without the callback, a missing key now fails loudly
+on the not-null constraint instead of corrupting silently. Regression guard
+added: `entity_hasNoPrePersistCallback` fails if anyone reintroduces a
+key-mutating lifecycle callback.
