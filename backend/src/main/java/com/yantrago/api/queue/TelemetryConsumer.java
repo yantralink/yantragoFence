@@ -137,7 +137,7 @@ public class TelemetryConsumer {
                     message.getFencingState()
             );
 
-            // Battery-state transition detection (10% charging / 100% fault).
+            // Battery-state transition detection (0/20/40/60% = fence fault).
             // Notifies only on state transitions — never on repeated values.
             // Skipped when the state update failed: devices.battery_pct would
             // still hold the stale value, so evaluating against it could emit

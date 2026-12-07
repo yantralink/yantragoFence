@@ -21,7 +21,8 @@ import 'package:yantrago/models/telemetry.dart';
 /// FaultsWidget. Not a threshold invented for this screen.
 const Set<int> kFenceFaultBatteryLevels = {0, 20, 40, 60};
 
-/// Battery levels that mean charging, per the former charging bulb.
+/// Internal battery percentages that mean charging. 0 is in both sets:
+/// at 0 the fault and charging bulbs are lit together.
 const Set<int> kChargingBatteryLevels = {0, 80};
 
 /// Fence fault state derived from the device's battery-level encoding.
@@ -36,10 +37,11 @@ FenceFaultState fenceFaultState(int? batteryPct) {
       : FenceFaultState.healthy;
 }
 
-/// Charging state: the real device boolean wins; the battery-level
-/// encoding is the documented fallback when the boolean is absent.
-bool? chargingState(bool? charging, int? batteryPct) {
-  if (charging != null) return charging;
+/// Charging state derived from the device's battery-level encoding
+/// only. The device's external-power boolean is deliberately ignored:
+/// per product decision the bulb follows the encoded level even when
+/// external power is connected (e.g. 100 with power connected is off).
+bool? chargingState(int? batteryPct) {
   if (batteryPct == null) return null;
   return kChargingBatteryLevels.contains(batteryPct);
 }
@@ -104,7 +106,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
     final status = machineOnOffStatus(machine);
     final style = DetailStatusStyle.of(context, status);
     final fault = fenceFaultState(telemetry.battery);
-    final charging = chargingState(telemetry.charging, telemetry.battery);
+    final charging = chargingState(telemetry.battery);
     // Battery means the machine's external battery, derived from the
     // 0x94 voltage report through the documented lead-acid window —
     // exactly what the former battery tile showed. The internal battery
@@ -145,7 +147,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
                 BatteryZone.full => l10n.batteryFull,
               },
       ),
-      // 3. Charging status — device boolean, encoded fallback, else honest.
+      // 3. Charging status — encoded battery level, else honest.
       DetailInfoCard(
         iconAsset: MachineDetailAssets.plugZap,
         iconColor: charging == true ? colors.tealAccent : colors.statusNeutral,
