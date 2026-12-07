@@ -99,7 +99,7 @@ class CommandServiceTest {
         savedCommand.setAttemptCount(0);
         savedCommand.setMaxAttempts(3);
         savedCommand.setCreatedAt(LocalDateTime.now());
-        when(commandRepository.save(any(MachineCommand.class))).thenReturn(savedCommand);
+        when(commandRepository.saveAndFlush(any(MachineCommand.class))).thenReturn(savedCommand);
 
         CommandRequest request = new CommandRequest();
         request.setMachineId(machineId);
@@ -174,7 +174,7 @@ class CommandServiceTest {
         saved.setAttemptCount(0);
         saved.setMaxAttempts(3);
         saved.setCreatedAt(LocalDateTime.now());
-        when(commandRepository.save(any())).thenReturn(saved);
+        when(commandRepository.saveAndFlush(any())).thenReturn(saved);
 
         CommandRequest request = new CommandRequest();
         request.setMachineId(machineId);
@@ -239,6 +239,141 @@ class CommandServiceTest {
         assertEquals("SENT", status.getStatus());
         assertEquals(1, status.getAttemptCount());
         assertEquals(3, status.getMaxAttempts());
+    }
+
+    // ---- Phase 2: one open command per machine ----
+
+    private Machine machineWithDevice() {
+        Machine machine = new Machine();
+        machine.setId(machineId);
+        machine.setOrganizationId(orgId);
+        com.yantrago.api.model.Device device = new com.yantrago.api.model.Device();
+        device.setId(UUID.randomUUID());
+        device.setOrganizationId(orgId);
+        device.setImei("IMEI123456");
+        device.setMachineId(machineId);
+        when(deviceRepository.findByMachineId(machineId)).thenReturn(Optional.of(device));
+        return machine;
+    }
+
+    @Test
+    @DisplayName("dispatch should refuse a second command while one is open")
+    void dispatch_shouldRefuseWhenCommandOpen() {
+        Machine machine = machineWithDevice();
+        when(commandRepository.existsByMachineIdAndStatusIn(eq(machineId), anyList()))
+                .thenReturn(true);
+
+        assertThrows(com.yantrago.api.exception.CommandInProgressException.class,
+                () -> commandService.dispatch(machine, "ON", userId, CommandService.SOURCE_USER, null));
+        verify(commandRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("dispatch should accept once no command is open")
+    void dispatch_shouldAcceptWhenNoCommandOpen() {
+        Machine machine = machineWithDevice();
+        when(commandRepository.existsByMachineIdAndStatusIn(eq(machineId), anyList()))
+                .thenReturn(false);
+        MachineCommand saved = new MachineCommand();
+        saved.setId(commandId);
+        saved.setMachineId(machineId);
+        saved.setStatus("PENDING");
+        when(commandRepository.saveAndFlush(any())).thenReturn(saved);
+
+        MachineCommand result;
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            result = commandService.dispatch(machine, "ON", userId, CommandService.SOURCE_USER, null);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        assertEquals(commandId, result.getId());
+    }
+
+    @Test
+    @DisplayName("dispatch should map the unique-index violation to CommandInProgressException")
+    void dispatch_shouldMapUniqueViolationToCommandInProgress() {
+        // Two concurrent dispatches both pass the exists-check; the loser's
+        // flush hits uq_machine_commands_one_open. The violation must surface
+        // as the same refusal, not a raw 500.
+        Machine machine = machineWithDevice();
+        when(commandRepository.existsByMachineIdAndStatusIn(eq(machineId), anyList()))
+                .thenReturn(false);
+        when(commandRepository.saveAndFlush(any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "duplicate key value violates unique constraint \"uq_machine_commands_one_open\""));
+
+        assertThrows(com.yantrago.api.exception.CommandInProgressException.class,
+                () -> commandService.dispatch(machine, "OFF", userId, CommandService.SOURCE_USER, null));
+    }
+
+    @Test
+    @DisplayName("dispatch should NOT misreport unrelated integrity violations as machine-busy")
+    void dispatch_shouldRethrowUnrelatedIntegrityViolation() {
+        // A foreign-key or not-null violation is a real server error, not a
+        // busy machine — it must propagate unchanged, not become a 409.
+        Machine machine = machineWithDevice();
+        when(commandRepository.existsByMachineIdAndStatusIn(eq(machineId), anyList()))
+                .thenReturn(false);
+        org.springframework.dao.DataIntegrityViolationException unrelated =
+                new org.springframework.dao.DataIntegrityViolationException(
+                        "null value in column \"organization_id\" violates not-null constraint");
+        when(commandRepository.saveAndFlush(any())).thenThrow(unrelated);
+
+        org.springframework.dao.DataIntegrityViolationException thrown = assertThrows(
+                org.springframework.dao.DataIntegrityViolationException.class,
+                () -> commandService.dispatch(machine, "ON", userId, CommandService.SOURCE_USER, null));
+        assertSame(unrelated, thrown);
+    }
+
+    @Test
+    @DisplayName("two concurrent dispatches — exactly one is created")
+    void dispatch_concurrent_exactlyOneCreated() throws Exception {
+        // Simulates the race honestly: both threads pass the exists-check,
+        // the first flush succeeds, the second hits the unique index — which
+        // is exactly what Postgres guarantees in production.
+        Machine machine = machineWithDevice();
+        when(commandRepository.existsByMachineIdAndStatusIn(eq(machineId), anyList()))
+                .thenReturn(false);
+        MachineCommand saved = new MachineCommand();
+        saved.setId(commandId);
+        saved.setMachineId(machineId);
+        java.util.concurrent.atomic.AtomicInteger flushes = new java.util.concurrent.atomic.AtomicInteger();
+        when(commandRepository.saveAndFlush(any())).thenAnswer(inv -> {
+            if (flushes.incrementAndGet() == 1) {
+                return saved;
+            }
+            throw new org.springframework.dao.DataIntegrityViolationException("uq_machine_commands_one_open");
+        });
+
+        int threads = 8;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.atomic.AtomicInteger created = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger refused = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            futures.add(pool.submit(() -> {
+                // dispatch registers an afterCommit synchronization — each
+                // test thread simulates its own transaction boundary.
+                TransactionSynchronizationManager.initSynchronization();
+                try {
+                    commandService.dispatch(machine, "ON", userId, CommandService.SOURCE_USER, null);
+                    created.incrementAndGet();
+                } catch (com.yantrago.api.exception.CommandInProgressException e) {
+                    refused.incrementAndGet();
+                } finally {
+                    TransactionSynchronizationManager.clearSynchronization();
+                }
+            }));
+        }
+        for (java.util.concurrent.Future<?> f : futures) {
+            f.get();
+        }
+        pool.shutdown();
+
+        assertEquals(1, created.get(), "exactly one command may be created");
+        assertEquals(threads - 1, refused.get(), "all others must be refused");
     }
 
 }

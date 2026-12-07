@@ -46,6 +46,13 @@ class _OnOffButtonState extends ConsumerState<OnOffButton> {
           SnackBar(content: Text(context.l10n.commandSentAwaitingAck)),
         );
       }
+    } on CommandInProgressException {
+      // 409 COMMAND_IN_PROGRESS — distinct localized message, never raw error text.
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.commandInProgress)));
+      }
     } catch (_) {
       if (mounted) {
         final ColorScheme colors = Theme.of(context).colorScheme;

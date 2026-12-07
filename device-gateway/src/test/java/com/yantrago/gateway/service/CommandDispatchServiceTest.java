@@ -176,4 +176,69 @@ class CommandDispatchServiceTest {
 
         verify(connectionRegistry, never()).sendCommand(any(), any());
     }
+
+    // ---- Phase 2: register before write (P4) ----
+
+    @Test
+    @DisplayName("pending command is registered BEFORE the socket write")
+    void dispatchCommand_registersBeforeWrite() {
+        // P4: the device can reply within milliseconds — if registration
+        // happened after the write, an instant reply would be dropped as
+        // uncorrelated.
+        when(connectionRegistry.isDeviceOnline(imei)).thenReturn(true);
+        when(concoxV5ProtocolHandler.buildCommandPacket(anyString())).thenReturn(new byte[]{(byte) 0x80, 0x01});
+        when(connectionRegistry.sendCommand(eq(imei), any(byte[].class))).thenReturn(true);
+        CommandMessage message = new CommandMessage(commandId, machineId, imei, "ON", Instant.now());
+
+        commandDispatchService.dispatchCommand(message);
+
+        var inOrder = inOrder(pendingCommandRegistry, connectionRegistry);
+        inOrder.verify(pendingCommandRegistry).register(imei, commandId, "ON");
+        inOrder.verify(connectionRegistry).sendCommand(eq(imei), any(byte[].class));
+    }
+
+    @Test
+    @DisplayName("a failed socket write leaves no pending entry")
+    void dispatchCommand_failedWrite_removesPendingEntry() {
+        when(connectionRegistry.isDeviceOnline(imei)).thenReturn(true);
+        when(concoxV5ProtocolHandler.buildCommandPacket(anyString())).thenReturn(new byte[]{(byte) 0x80, 0x01});
+        when(connectionRegistry.sendCommand(eq(imei), any(byte[].class))).thenReturn(false);
+        PendingCommandRegistry.PendingEntry entry = new PendingCommandRegistry.PendingEntry(
+                commandId, "ON", Instant.now());
+        when(pendingCommandRegistry.get(imei)).thenReturn(entry);
+        CommandMessage message = new CommandMessage(commandId, machineId, imei, "ON", Instant.now());
+
+        commandDispatchService.dispatchCommand(message);
+
+        verify(pendingCommandRegistry).removeIfSame(imei, entry);
+        // And the FAILED result still reaches the backend.
+        ArgumentCaptor<CommandResultMessage> captor = ArgumentCaptor.forClass(CommandResultMessage.class);
+        verify(commandResultProducer).publishCommandResult(captor.capture());
+        assertEquals(CommandResultMessage.STATUS_FAILED, captor.getValue().getStatus());
+    }
+
+    @Test
+    @DisplayName("a successful write keeps the pending entry")
+    void dispatchCommand_successfulWrite_keepsPendingEntry() {
+        when(connectionRegistry.isDeviceOnline(imei)).thenReturn(true);
+        when(concoxV5ProtocolHandler.buildCommandPacket(anyString())).thenReturn(new byte[]{(byte) 0x80, 0x01});
+        when(connectionRegistry.sendCommand(eq(imei), any(byte[].class))).thenReturn(true);
+        CommandMessage message = new CommandMessage(commandId, machineId, imei, "OFF", Instant.now());
+
+        commandDispatchService.dispatchCommand(message);
+
+        verify(pendingCommandRegistry).register(imei, commandId, "OFF");
+        verify(pendingCommandRegistry, never()).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("no registration happens when the device is offline")
+    void dispatchCommand_offline_noRegistration() {
+        when(connectionRegistry.isDeviceOnline(imei)).thenReturn(false);
+        CommandMessage message = new CommandMessage(commandId, machineId, imei, "ON", Instant.now());
+
+        commandDispatchService.dispatchCommand(message);
+
+        verify(pendingCommandRegistry, never()).register(any(), any(), any());
+    }
 }

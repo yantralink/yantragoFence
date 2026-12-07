@@ -410,4 +410,91 @@ void main() {
       expect(notifier.state.pending, isFalse);
     });
   });
+
+  group('CommandNotifier 409 handling (Phase 2)', () {
+    test(
+      '409 with COMMAND_IN_PROGRESS throws CommandInProgressException',
+      () async {
+        final notifier = CommandNotifier(
+          _dioWith(_ConflictAdapter()),
+          statusPollInterval: const Duration(milliseconds: 10),
+        );
+        addTearDown(notifier.dispose);
+
+        expect(
+          notifier.sendCommand(
+            machineId: 'm1',
+            imei: '000000000000001',
+            commandType: 'FENCING_ON',
+          ),
+          throwsA(isA<CommandInProgressException>()),
+        );
+      },
+    );
+
+    test('other failures still throw the original DioException', () async {
+      final notifier = CommandNotifier(
+        _dioWith(_ServerErrorAdapter()),
+        statusPollInterval: const Duration(milliseconds: 10),
+      );
+      addTearDown(notifier.dispose);
+
+      expect(
+        notifier.sendCommand(
+          machineId: 'm1',
+          imei: '000000000000001',
+          commandType: 'FENCING_ON',
+        ),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
+}
+
+/// Adapter answering every POST with 409 COMMAND_IN_PROGRESS — the backend's
+/// refusal when the machine already has an open command.
+class _ConflictAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      jsonEncode({
+        'status': 409,
+        'error': 'Conflict',
+        'code': 'COMMAND_IN_PROGRESS',
+        'message': 'A command is already in progress for machine: m1',
+      }),
+      409,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Adapter answering every POST with a plain 500 — must not be retyped.
+class _ServerErrorAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      jsonEncode({'status': 500, 'error': 'Internal Server Error'}),
+      500,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

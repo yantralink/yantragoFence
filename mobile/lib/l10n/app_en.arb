@@ -267,6 +267,8 @@
   "@commandSentAwaitingAck": {"description": "Snackbar after a command is sent; never claims success."},
   "commandSendFailed": "Failed to send command. Please try again.",
   "@commandSendFailed": {"description": "Snackbar when a command could not be sent."},
+  "commandInProgress": "A command is already in progress for this machine. Please wait for it to finish.",
+  "@commandInProgress": {"description": "Snackbar when a command is refused because another command is still open on the machine."},
 
   "commandTurnOn": "Turn On",
   "@commandTurnOn": {"description": "Display label for an ON / FENCING_ON command type."},
@@ -412,9 +414,9 @@
   "alertAccOn": "Ignition On / Off",
   "@alertAccOn": {"description": "Alert type label for ignition on/off events (engine start/stop)."},
   "alertMachineCharging": "Machine Charging",
-  "@alertMachineCharging": {"description": "Alert type label for the battery charging state (internal battery 10%)."},
+  "@alertMachineCharging": {"description": "Alert type label for the battery charging state (internal battery 0% or 80%)."},
   "alertFenceFault": "Fence Fault",
-  "@alertFenceFault": {"description": "Alert type label for the fence fault state (internal battery 100%)."},
+  "@alertFenceFault": {"description": "Alert type label for the fence fault state (internal battery 0%, 20%, 40% or 60%)."},
 
   "loadingNotifications": "Loading notifications…",
   "@loadingNotifications": {"description": "Loading state message for the notification inbox."},

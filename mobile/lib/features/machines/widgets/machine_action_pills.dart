@@ -43,8 +43,7 @@ class MachineActionPills extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<MachineActionPills> createState() =>
-      _MachineActionPillsState();
+  ConsumerState<MachineActionPills> createState() => _MachineActionPillsState();
 }
 
 class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
@@ -56,17 +55,24 @@ class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
     setState(() => _sending = true);
     final commandType = m.isFencingOn ? 'FENCING_OFF' : 'FENCING_ON';
     try {
-      await ref.read(commandProvider.notifier).sendCommand(
+      await ref
+          .read(commandProvider.notifier)
+          .sendCommand(
             machineId: m.id,
             imei: m.imei ?? '',
             commandType: commandType,
           );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.commandSentAwaitingAck),
-          ),
+          SnackBar(content: Text(context.l10n.commandSentAwaitingAck)),
         );
+      }
+    } on CommandInProgressException {
+      // 409 COMMAND_IN_PROGRESS — distinct localized message, never raw error text.
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.commandInProgress)));
       }
     } catch (_) {
       if (mounted) {
@@ -85,8 +91,9 @@ class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
 
   @override
   Widget build(BuildContext context) {
-    final AppSemanticColors? semantic =
-        Theme.of(context).extension<AppSemanticColors>();
+    final AppSemanticColors? semantic = Theme.of(
+      context,
+    ).extension<AppSemanticColors>();
 
     // When this machine's command reaches ACK or a terminal state, the
     // device has applied (or definitively rejected) it — refresh the
@@ -107,22 +114,23 @@ class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
     final bool? fenceOn = machine == null
         ? null
         : machine.isFencingOn
-            ? true
-            : machine.isFencingOff
-                ? false
-                : null;
+        ? true
+        : machine.isFencingOff
+        ? false
+        : null;
 
     final pills = <Widget>[
       if (machineOn != null)
         Expanded(
           child: _StatusPill(
             icon: Icons.power_settings_new,
-            label:
-                machineOn ? widget.machineOnLabel : widget.machineOffLabel,
-            foreground: semantic
-                ?.tone(machineOn ? StatusTone.success : StatusTone.neutral),
+            label: machineOn ? widget.machineOnLabel : widget.machineOffLabel,
+            foreground: semantic?.tone(
+              machineOn ? StatusTone.success : StatusTone.neutral,
+            ),
             background: semantic?.toneSoft(
-                machineOn ? StatusTone.success : StatusTone.neutral),
+              machineOn ? StatusTone.success : StatusTone.neutral,
+            ),
           ),
         ),
       if (fenceOn != null)
@@ -130,10 +138,12 @@ class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
           child: _StatusPill(
             icon: Icons.fence,
             label: fenceOn ? widget.fenceOnLabel : widget.fenceOffLabel,
-            foreground: semantic
-                ?.tone(fenceOn ? StatusTone.success : StatusTone.danger),
+            foreground: semantic?.tone(
+              fenceOn ? StatusTone.success : StatusTone.danger,
+            ),
             background: semantic?.toneSoft(
-                fenceOn ? StatusTone.success : StatusTone.danger),
+              fenceOn ? StatusTone.success : StatusTone.danger,
+            ),
             onTap: _sending ? null : _toggleFence,
           ),
         ),
@@ -192,10 +202,10 @@ class _StatusPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelMedium
-                  ?.copyWith(color: fg, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -206,9 +216,7 @@ class _StatusPill extends StatelessWidget {
       color: background ?? colors.primaryContainer,
       borderRadius: BorderRadius.circular(AppSpacing.xl),
       clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? content
-          : InkWell(onTap: onTap, child: content),
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
   }
 }
@@ -251,10 +259,10 @@ class _ActionPill extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

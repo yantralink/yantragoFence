@@ -697,6 +697,52 @@ differently from the plan. Then stop and wait for approval.
 
 ## Phase 2 — One command per machine at a time
 
+> **Status: implemented and tested locally, NOT yet committed/deployed
+> (2026-12-07).** Backend suite green (incl. 4 new dispatch-refusal tests
+> with an honest 8-thread concurrency test, the schedule refusal test and
+> the 409 handler test); gateway suite green (incl. 4 new register-before-
+> write tests); mobile 517 tests green (incl. both 409 widget tests and 2
+> provider mapping tests), analyze clean at the 65-info-lint baseline.
+>
+> **Deployment ordering constraint:** V59 fails loudly on purpose if any
+> machine still has two open commands. Production has 614 stuck commands
+> with many same-machine duplicates, so the V58 backfill MUST run before
+> the Phase 2 backend boots — otherwise Flyway aborts the deploy. Correct
+> order: deploy Phase 1 → verify → DLQ replay → V58 backfill → deploy
+> Phase 2.
+>
+> **Gap audit (2026-12-07, pre-commit re-verification) — one real defect
+> found and fixed, backend suite green again after the fix:**
+> 1. **Unique-violation mapping was too broad (fixed).** `dispatch` mapped
+>    ANY `DataIntegrityViolationException` to the 409 "machine busy" refusal
+>    — including unrelated FK/not-null violations, which would have been
+>    misreported to users instead of surfacing as real server errors. Fix:
+>    `isOneOpenCommandViolation` now checks Hibernate's constraint name (and
+>    the cause-chain messages as fallback) for `uq_machine_commands_one_open`
+>    specifically; anything else rethrows unchanged. New regression test
+>    proves unrelated violations propagate as-is.
+> 2. **Test-depth limitation (documented, no code change).** The 8-thread
+>    concurrency test simulates the unique-index violation with a mock — it
+>    proves the mapping logic, not the real Postgres index, because the
+>    project has no database integration-test infrastructure (no
+>    Testcontainers). The real proof is the acceptance test on production:
+>    two phones pressing simultaneously on one machine.
+> 3. Verified NOT gaps: admin-web send-command hook is dead code (no change
+>    needed); the schedule retry of a refused run is bounded by cycle end
+>    (no infinite loop); the mobile ErrorInterceptor preserves the response
+>    body so the 409 `code` field survives to the provider; l10n key order
+>    is byte-identical across en/hi/mr; V59's guard clause, partial-index
+>    DDL and both file copies are correct; no command-creation path bypasses
+>    `CommandService.dispatch`.
+>
+> **Notes:**
+> - admin-web needs no change: Phase 0 found it never sends commands.
+> - A refused scheduled command stays PENDING without consuming an attempt;
+>   the existing sweep retry pass re-dispatches it, still bounded by the
+>   cycle end. A stale ON slot is still MISSED — busy-machine deferral does
+>   not weaken the never-fire-late safety rule.
+
+
 **Goal:** a machine has at most one open command. A second request while one
 is open is refused with a clear message instead of corrupting the first.
 

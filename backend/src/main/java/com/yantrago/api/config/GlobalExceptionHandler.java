@@ -2,6 +2,7 @@ package com.yantrago.api.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.yantrago.api.exception.CommandInProgressException;
 import com.yantrago.api.exception.GeocodingProviderException;
 import com.yantrago.api.exception.WeatherProviderException;
 import jakarta.validation.ConstraintViolationException;
@@ -32,6 +33,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(CommandInProgressException.class)
+    public ResponseEntity<Map<String, Object>> handleCommandInProgress(CommandInProgressException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", HttpStatus.CONFLICT.value());
+        body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
+        body.put("code", CommandInProgressException.ERROR_CODE);
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(IllegalStateException.class)

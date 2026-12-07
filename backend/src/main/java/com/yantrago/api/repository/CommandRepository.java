@@ -31,6 +31,14 @@ public interface CommandRepository extends JpaRepository<MachineCommand, UUID> {
     List<MachineCommand> findByStatusInAndCreatedAtBetweenOrderByCreatedAtAsc(
             List<String> statuses, LocalDateTime from, LocalDateTime to, Pageable pageable);
 
+    /**
+     * True while the machine has any open command — the fast-path check for
+     * the one-open-command rule (Phase 2). The partial unique index
+     * uq_machine_commands_one_open is the real guarantee; this exists so the
+     * common case fails with a clear error instead of a constraint violation.
+     */
+    boolean existsByMachineIdAndStatusIn(UUID machineId, List<String> statuses);
+
     Page<MachineCommand> findByOrganizationId(UUID organizationId, Pageable pageable);
 
     Page<MachineCommand> findByOrganizationIdAndMachineId(UUID organizationId, UUID machineId, Pageable pageable);

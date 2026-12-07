@@ -198,6 +198,33 @@ class ScheduleExecutionServiceTest {
     }
 
     @Test
+    @DisplayName("refused dispatch (machine busy) leaves the run pending for retry — not FAILED")
+    void processSlot_commandInProgress_staysPending() {
+        Instant slot = Instant.now();
+        LocalDateTime slotUtc = LocalDateTime.ofInstant(slot, ZoneOffset.UTC);
+        ScheduleRun run = pendingRun("ON", slot);
+
+        when(jdbcTemplate.update(startsWith("INSERT INTO schedule_runs"), any(), any(), any(), any()))
+                .thenReturn(1);
+        when(runRepository.findByScheduleIdAndScheduledSlotAndCommandType(scheduleId, slotUtc, "ON"))
+                .thenReturn(Optional.of(run));
+        when(machineRepository.findById(machineId)).thenReturn(Optional.of(machine()));
+        stubBoundDevice();
+        when(commandService.dispatch(any(), any(), any(), any(), any()))
+                .thenThrow(new com.yantrago.api.exception.CommandInProgressException(
+                        "A command is already in progress for machine: " + machineId));
+
+        service.processSlot(schedule(), slot, "ON", true);
+
+        // Phase 2: machine-busy is not a device failure — the run must not
+        // be marked FAILED and no failure event may reach the user.
+        assertNotEquals(ScheduleExecutionService.RUN_FAILED, run.getStatus());
+        assertNull(run.getCommandId());
+        verify(jdbcTemplate, never()).update(startsWith("INSERT INTO event_outbox"),
+                any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("no bound device marks the run FAILED without calling dispatch")
     void processSlot_noDevice_marksFailedNoDispatch() {
         Instant slot = Instant.now();

@@ -1,6 +1,7 @@
 package com.yantrago.api.service;
 
 import com.yantrago.api.dto.command.CommandRequest;
+import com.yantrago.api.exception.CommandInProgressException;
 import com.yantrago.api.dto.command.CommandResponse;
 import com.yantrago.api.dto.command.CommandStatusDto;
 import com.yantrago.api.model.Device;
@@ -17,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -37,6 +39,11 @@ import java.util.UUID;
 public class CommandService {
 
     private static final Logger log = LoggerFactory.getLogger(CommandService.class);
+
+    /** Open statuses for the one-open-command rule — mirrors the partial
+     * unique index uq_machine_commands_one_open (Phase 2). */
+    public static final java.util.List<String> OPEN_STATUSES =
+            java.util.List.of("PENDING", "QUEUED", "SENT", "ACK");
 
     /** Command origin values stored in machine_commands.source. */
     public static final String SOURCE_USER = "USER";
@@ -115,6 +122,15 @@ public class CommandService {
             throw new IllegalArgumentException("No device with IMEI bound to machine: " + machine.getId());
         }
 
+        // Phase 2: at most one open command per machine. This is the fast
+        // path with a clear error; the real guarantee is the partial unique
+        // index uq_machine_commands_one_open, whose violation is mapped to
+        // the same exception below.
+        if (commandRepository.existsByMachineIdAndStatusIn(machine.getId(), OPEN_STATUSES)) {
+            throw new CommandInProgressException(
+                    "A command is already in progress for machine: " + machine.getId());
+        }
+
         MachineCommand command = new MachineCommand();
         command.setOrganizationId(machine.getOrganizationId());
         command.setMachineId(machine.getId());
@@ -127,7 +143,21 @@ public class CommandService {
         command.setSource(source);
         command.setScheduleId(scheduleId);
 
-        command = commandRepository.save(command);
+        try {
+            // Flush inside the transaction so a unique-index violation from
+            // two concurrent dispatches surfaces here — not at commit time,
+            // where it could no longer be mapped to a clear error.
+            command = commandRepository.saveAndFlush(command);
+        } catch (DataIntegrityViolationException e) {
+            // Only the one-open-command race is a user-facing 409. Any other
+            // integrity violation (FK, not-null, ...) is a real server error
+            // and must not be misreported as a busy machine.
+            if (!isOneOpenCommandViolation(e)) {
+                throw e;
+            }
+            throw new CommandInProgressException(
+                    "A command is already in progress for machine: " + machine.getId(), e);
+        }
         log.info("Created command id={} machineId={} type={} issuedBy={} source={} scheduleId={}",
                 command.getId(), command.getMachineId(), command.getCommandType(), issuedBy, source, scheduleId);
 
@@ -196,6 +226,27 @@ public class CommandService {
         UUID orgId = ownerContextService.getOrganizationId();
         return commandRepository.findByOrganizationIdAndMachineId(orgId, machineId, pageable)
                 .map(this::toResponse);
+    }
+
+    /**
+     * True only when the violation is the Phase 2 one-open-command unique
+     * index. Checks Hibernate's constraint name first, then the cause-chain
+     * messages as a fallback (PostgreSQL includes the constraint name in the
+     * error text). Any other constraint violation must surface as a server
+     * error, not a "machine busy" refusal.
+     */
+    private static boolean isOneOpenCommandViolation(DataIntegrityViolationException e) {
+        final String constraintName = "uq_machine_commands_one_open";
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && constraintName.equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+            if (t.getMessage() != null && t.getMessage().contains(constraintName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Command result handling (transitions, attempt recording, relay state)

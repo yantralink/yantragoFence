@@ -10,6 +10,14 @@ import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/models/command.dart';
 import 'package:yantrago/models/command_status_update.dart';
 
+/// Thrown when the backend refuses a command because another command is
+/// still open on the machine (409 COMMAND_IN_PROGRESS, Phase 2). Distinct
+/// type so callers can show a localized "already in progress" message.
+class CommandInProgressException implements Exception {
+  @override
+  String toString() => 'CommandInProgressException';
+}
+
 /// Command provider — sends ON/OFF commands and tracks command status.
 ///
 /// Per AGENTS.md rule 5: never assume a command succeeded until ACK is received.
@@ -35,18 +43,37 @@ class CommandNotifier extends StateNotifier<CommandState> {
   }) : super(const CommandState());
 
   /// Sends a command (FENCING_ON / FENCING_OFF) to a machine.
+  ///
+  /// Throws [CommandInProgressException] when the backend refuses the
+  /// command because another command is still open on the machine (409
+  /// COMMAND_IN_PROGRESS) — callers show a distinct localized message for
+  /// it and never the raw error text.
   Future<void> sendCommand({
     required String machineId,
     required String imei,
     required String commandType,
   }) async {
-    final response = await _dio.post(
-      '/api/v1/commands',
-      data: {'machineId': machineId, 'imei': imei, 'commandType': commandType},
-    );
-    final command = Command.fromJson(response.data as Map<String, dynamic>);
-    state = CommandState(lastCommand: command, pending: true);
-    unawaited(_followUntilTerminal(command));
+    try {
+      final response = await _dio.post(
+        '/api/v1/commands',
+        data: {
+          'machineId': machineId,
+          'imei': imei,
+          'commandType': commandType,
+        },
+      );
+      final command = Command.fromJson(response.data as Map<String, dynamic>);
+      state = CommandState(lastCommand: command, pending: true);
+      unawaited(_followUntilTerminal(command));
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (e.response?.statusCode == 409 &&
+          data is Map<String, dynamic> &&
+          data['code'] == 'COMMAND_IN_PROGRESS') {
+        throw CommandInProgressException();
+      }
+      rethrow;
+    }
   }
 
   /// Follows a sent command over REST until it reaches a terminal status.

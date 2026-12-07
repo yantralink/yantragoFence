@@ -3,6 +3,7 @@ package com.yantrago.api.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yantrago.api.dto.command.CommandResponse;
+import com.yantrago.api.exception.CommandInProgressException;
 import com.yantrago.api.model.Device;
 import com.yantrago.api.model.Machine;
 import com.yantrago.api.model.MachineCommand;
@@ -161,6 +162,15 @@ public class ScheduleExecutionService {
             runRepository.save(run);
             log.info("Dispatched scheduled {} for schedule={} machine={} slot={} command={}",
                     commandType, schedule.getId(), schedule.getMachineId(), slotUtc, command.getId());
+        } catch (CommandInProgressException e) {
+            // Phase 2: the machine is busy with another command — that is
+            // not a device failure. The run stays PENDING so the retry pass
+            // dispatches it once the machine is free, bounded by the same
+            // cycle/attempt limits as any other retry.
+            run.setError("Machine busy: " + e.getMessage());
+            runRepository.save(run);
+            log.info("Scheduled dispatch deferred schedule={} type={} slot={} — machine busy",
+                    schedule.getId(), commandType, slotUtc);
         } catch (Exception e) {
             run.setStatus(RUN_FAILED);
             run.setError("Dispatch failed: " + e.getMessage());

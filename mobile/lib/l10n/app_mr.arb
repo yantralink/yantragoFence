@@ -541,6 +541,8 @@
   "@commandSendFailed": {
     "description": "Snackbar when a command could not be sent."
   },
+  "commandInProgress": "या यंत्रासाठी एक कमांड आधीच प्रगतीपथावर आहे. कृपया ती पूर्ण होईपर्यंत थांबा.",
+  "@commandInProgress": {"description": "Snackbar when a command is refused because another command is still open on the machine."},
   "commandTurnOn": "चालू करा",
   "@commandTurnOn": {
     "description": "Display label for an ON / FENCING_ON command type."
@@ -820,11 +822,11 @@
   },
   "alertMachineCharging": "मशीन चार्जिंग",
   "@alertMachineCharging": {
-    "description": "Alert type label for the battery charging state (internal battery 10%)."
+    "description": "Alert type label for the battery charging state (internal battery 0% or 80%)."
   },
   "alertFenceFault": "फेन्स फॉल्ट",
   "@alertFenceFault": {
-    "description": "Alert type label for the fence fault state (internal battery 100%)."
+    "description": "Alert type label for the fence fault state (internal battery 0%, 20%, 40% or 60%)."
   },
   "loadingNotifications": "सूचना लोड होत आहेत…",
   "@loadingNotifications": {

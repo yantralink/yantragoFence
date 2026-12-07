@@ -214,10 +214,14 @@ class _StubTelemetrySocketController extends TelemetrySocketController {
 /// Recording command notifier — captures every sendCommand payload and can
 /// hold the send in-flight (to test repeated-tap lockout) or fail it.
 class _RecordingCommandNotifier extends CommandNotifier {
-  _RecordingCommandNotifier({this.fail = false, this.hangInFlight = false})
-    : super(Dio());
+  _RecordingCommandNotifier({
+    this.fail = false,
+    this.hangInFlight = false,
+    this.failInProgress = false,
+  }) : super(Dio());
   final bool fail;
   final bool hangInFlight;
+  final bool failInProgress;
   final List<String> sent = <String>[];
   final List<Completer<void>> completers = <Completer<void>>[];
 
@@ -232,6 +236,9 @@ class _RecordingCommandNotifier extends CommandNotifier {
       final completer = Completer<void>();
       completers.add(completer);
       await completer.future;
+    }
+    if (failInProgress) {
+      throw CommandInProgressException();
     }
     if (fail) {
       throw DioException(requestOptions: RequestOptions());
@@ -586,7 +593,7 @@ void main() {
     expect(find.text('Strong signal'), findsNothing);
   });
 
-  testWidgets('charging boolean wins over the battery encoding', (
+  testWidgets('battery level 80 lights charging despite charging=false', (
     tester,
   ) async {
     await _pump(
@@ -600,11 +607,85 @@ void main() {
         ),
       ),
     );
-    // The real device boolean (false) outranks the encoded level (80).
-    // Not charging is signaled by the unlit bulb alone — no text label.
+    // The encoded level (80) decides; the device boolean is ignored.
+    // Charging is signaled by the lit bulb alone — no text label.
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    expect(find.text('Charging'), findsNothing);
+    expect(find.bySemanticsLabel('Not charging'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+  });
+
+  testWidgets('battery level 100 keeps charging off despite charging=true', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: true,
+          battery: 100,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
     expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
-    expect(find.text('Not charging'), findsNothing);
     expect(find.bySemanticsLabel('Charging'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+  });
+
+  testWidgets('battery level 10 lights neither bulb', (tester) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: true,
+          battery: 10,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+  });
+
+  testWidgets('battery level 0 lights both fault and charging bulbs', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: false,
+          battery: 0,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+  });
+
+  testWidgets('fault levels 20/40/60 light the fault bulb only', (
+    tester,
+  ) async {
+    for (final level in [20, 40, 60]) {
+      await _pump(
+        tester,
+        _overrides(
+          machine: _machine(),
+          restTelemetry: Telemetry(
+            charging: true,
+            battery: level,
+            timestamp: DateTime.now(),
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    }
   });
 
   testWidgets('battery card derives percentage from the voltage window', (
@@ -954,6 +1035,31 @@ void main() {
     expect(
       find.text('Failed to send command. Please try again.'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('409 refusal shows the in-progress message, never raw error', (
+    tester,
+  ) async {
+    final notifier = _RecordingCommandNotifier(failInProgress: true);
+    await _pump(
+      tester,
+      _overrides(machine: _machine(), commandNotifier: notifier),
+    );
+    await tester.ensureVisible(find.text('Turn ON'));
+    await tester.pump();
+    await tester.tap(find.text('Turn ON'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.text(
+        'A command is already in progress for this machine. Please wait for it to finish.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Failed to send command. Please try again.'),
+      findsNothing,
     );
   });
 
