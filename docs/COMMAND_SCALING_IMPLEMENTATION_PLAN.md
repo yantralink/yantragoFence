@@ -453,7 +453,22 @@ could not be determined. Then stop and wait for approval.
 
 ## Phase 1 — Command timeout
 
-> **Status: implemented and tested locally, NOT yet committed/deployed
+> **Status: DEPLOYED TO PRODUCTION 2026-12-07 ~14:36 UTC (commit `b640a85`
+> + hotfix `d394030`).** V57 applied. API verified live, heartbeat pipeline
+> flowing, zero errors post-boot.
+>
+> **Deploy incident (honest record):** the first deploy attempt (~14:24)
+> crash-looped the backend — `findByIdForUpdate` was parsed by Spring Data
+> JPA as a derived query (`No property 'forUpdate' found for type 'UUID'`),
+> a defect no unit test could catch because no test boots the repository
+> layer. Rolled back within ~6 minutes; API downtime ~6 minutes total.
+> Fixed with explicit `@Query` + `@Param` (commit `d394030`), proven by a
+> foreground smoke-boot of the exact JAR on the production host (port
+> 18099, RabbitMQ listeners disabled) before the real swap. Lesson recorded:
+> every future backend deploy gets the same smoke-boot before the swap.
+> Original verification status below.
+>
+> **Status before deploy: implemented and tested locally
 > (2026-12-07).** Backend suite green (706+ tests, 0 failures — incl. 18 new
 > processor tests, 6 scheduler tests, 4 consumer tests, 2 audit-fix
 > regression tests); gateway suite green (incl. 6 registry tests, 5 new
