@@ -1383,3 +1383,22 @@ request rates in Phase 0 and extrapolate.
 | D3 | Drop the "Command Acknowledged" notification. One push per command, sent after the device confirms (or the failure push). | Phase 0A |
 | D6 | No push notification for "External Power Cut", at any time. | Phase 0A |
 | D7 | "External Power Cut" is also removed from the in-app notification list. The alarm stays visible to administrators as an alert record. | Phase 0A |
+
+---
+
+## Production deployment record — Phase 2 (2026-12-07)
+
+**Preconditions verified before deploy:** DLQ replayed (45/45 messages, 40 commands completed with real device data, 614 → 574 open), V58-equivalent backfill executed manually via psql (`UPDATE 574` rows closed as TIMEOUT, silent), zero open commands remaining, zero per-machine duplicates. DLQ purged after verification.
+
+**Deploy sequence (adapted for server memory constraint — 951 MB total RAM cannot run two JVMs):**
+1. Smoke-boot with live service running was impossible (no free memory; smoke instance froze and risked OOM-killing production). **New process for this server: stop the backend first, verify-boot the new jar in the freed memory on port 18099 with consumers disabled, then swap.** Costs ~2 extra minutes of API downtime but never crash-loops production.
+2. Verify-boot succeeded: `Started YantraGoApiApplication in 34.115 seconds`, **V59 migration applied successfully** (guard passed — zero duplicates).
+3. Backend swapped and started: active, zero errors, API healthy (401 on secured endpoint, 400 on invalid login body), heartbeats flowing.
+4. Gateway swapped and restarted: active, TCP ports 5001/5002 listening.
+5. **Direct index verification**: duplicate open-command insert inside a rolled-back transaction was rejected with exactly `uq_machine_commands_one_open` — the constraint the backend maps to a clean 409. The one-open-command rule is now enforced by the database in production.
+
+**Incident notes:** two failed smoke attempts preceded the deploy (env-file parsing, memory starvation) — neither touched the live service. Total API downtime during deploy ~5 minutes (deliberate stop-verify-start window); devices unaffected beyond a brief gateway restart.
+
+**Operational note: `pkill -f`/`pgrep -f` patterns in ssh remote commands must use bracket-escaping (e.g. `verify-p2[.]jar`) — an unescaped pattern matches the ssh session's own bash process and kills the session mid-command. This cost time during the deploy.**
+
+**Remaining:** push all commits to GitHub (note: push to main triggers deploy-production.yml — redeploys the same code, causing unnecessary downtime; consider skipping or accepting), mobile app release with Phase 2 409 handling.
