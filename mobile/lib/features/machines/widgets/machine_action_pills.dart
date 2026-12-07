@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/theme/app_semantic_colors.dart';
 import 'package:yantrago/core/theme/app_spacing.dart';
 import 'package:yantrago/features/commands/providers/command_provider.dart';
-import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
 
@@ -95,20 +94,9 @@ class _MachineActionPillsState extends ConsumerState<MachineActionPills> {
       context,
     ).extension<AppSemanticColors>();
 
-    // When this machine's command reaches ACK or a terminal state, the
-    // device has applied (or definitively rejected) it — refresh the
-    // machine so the pill shows the newly confirmed fencingState.
-    ref.listen(commandProvider, (prev, next) {
-      final cmd = next.lastCommand;
-      final machineId = widget.machine?.id;
-      if (cmd == null || machineId == null || cmd.machineId != machineId) {
-        return;
-      }
-      if (cmd.status == prev?.lastCommand?.status) return;
-      if (cmd.isAcked || cmd.isTerminal) {
-        ref.invalidate(machineDetailProvider(machineId));
-      }
-    });
+    // No command-status listener here: refreshing is decided in exactly
+    // one place — the terminal-completion funnel in CommandNotifier
+    // (Phase 3), which fires once no matter which channel reported.
     final machine = widget.machine;
     final machineOn = widget.machineOn;
     final bool? fenceOn = machine == null

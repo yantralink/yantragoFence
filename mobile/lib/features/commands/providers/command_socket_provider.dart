@@ -11,7 +11,7 @@ import 'package:yantrago/core/auth/token_manager.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/commands/providers/command_provider.dart';
-import 'package:yantrago/features/machines/providers/machine_provider.dart';
+import 'package:yantrago/features/commands/providers/command_socket_connections.dart';
 import 'package:yantrago/models/command_status_update.dart';
 
 /// Real-time command status socket controller.
@@ -88,14 +88,17 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
         },
         onDisconnect: (frame) {
           state = const CommandSocketState.disconnected();
+          _markConnected(false);
           _scheduleReconnect();
         },
         onStompError: (frame) {
           state = CommandSocketState.error('STOMP error: ${frame.body}');
+          _markConnected(false);
           _scheduleReconnect();
         },
         onWebSocketError: (error) {
           state = CommandSocketState.error('WebSocket error: $error');
+          _markConnected(false);
           _scheduleReconnect();
         },
       ),
@@ -105,6 +108,7 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
 
   void _onConnect() {
     state = const CommandSocketState.connected();
+    _markConnected(true);
 
     // Subscribe to the machine-specific command status topic
     _client?.subscribe(
@@ -116,6 +120,24 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
     _ref.invalidate(commandHistoryProvider);
   }
 
+  /// Maintains the shared registry of connected command sockets — the
+  /// command poll loop reads it to drop to a slow safety-net cadence
+  /// while the live channel is up (Phase 3).
+  void _markConnected(bool connected) {
+    try {
+      final notifier = _ref.read(connectedCommandSocketsProvider.notifier);
+      final current = _ref.read(connectedCommandSocketsProvider);
+      if (connected) {
+        notifier.state = {...current, machineId};
+      } else if (current.contains(machineId)) {
+        notifier.state = {...current}..remove(machineId);
+      }
+    } on StateError {
+      // The container is being torn down — the registry dies with it, so
+      // skipping the update is correct. Disposal order is not guaranteed.
+    }
+  }
+
   @visibleForTesting
   void handleCommandStatusFrame(StompFrame frame) {
     try {
@@ -123,12 +145,10 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
       final json = jsonDecode(frame.body!) as Map<String, dynamic>;
       final update = CommandStatusUpdate.fromJson(json);
       if (update.machineId != machineId) return;
+      // Apply the status only — refreshing is decided in exactly one
+      // place: the terminal-completion funnel in CommandNotifier
+      // (Phase 3), which fires once no matter which channel reported.
       _ref.read(commandProvider.notifier).applyStatusUpdate(update);
-      _ref.invalidate(commandHistoryProvider);
-      if (update.status == 'DONE') {
-        _ref.invalidate(machineDetailProvider(machineId));
-        _ref.invalidate(machineListProvider);
-      }
     } catch (e) {
       // Never surface raw exceptions to the UI — log and swallow.
       // SEC-08: Don't log exception details — may contain command data.
@@ -150,11 +170,13 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
     _client?.deactivate();
     _client = null;
     state = const CommandSocketState.disconnected();
+    _markConnected(false);
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _markConnected(false);
     _reconnectTimer?.cancel();
     _client?.deactivate();
     super.dispose();

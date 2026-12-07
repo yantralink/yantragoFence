@@ -168,7 +168,13 @@ List<Override> _overrides({
     else
       machineAddressProvider('m1').overrideWith((ref) async => null),
     commandProvider.overrideWith(
-      (ref) => commandNotifier ?? _FakeCommandNotifier(pending),
+      (ref) =>
+          commandNotifier ??
+          _FakeCommandNotifier(
+            pending,
+            onCommandTerminal: (machineId, status) =>
+                refreshAfterCommandTerminal(ref, machineId, status),
+          ),
     ),
     // Stub the schedule card so it never hits the network.
     machineScheduleProvider('m1').overrideWith((ref) async => null),
@@ -180,7 +186,7 @@ List<Override> _overrides({
 }
 
 class _FakeCommandNotifier extends CommandNotifier {
-  _FakeCommandNotifier(bool pending) : super(Dio()) {
+  _FakeCommandNotifier(bool pending, {super.onCommandTerminal}) : super(Dio()) {
     state = CommandState(pending: pending);
   }
   @override

@@ -1420,3 +1420,49 @@ future writer that forgot. Without the callback, a missing key now fails loudly
 on the not-null constraint instead of corrupting silently. Regression guard
 added: `entity_hasNoPrePersistCallback` fails if anyone reintroduces a
 key-mutating lifecycle callback.
+
+---
+
+## Phase 3 implementation record (2026-12-07) — complete, awaiting approval
+
+Implemented per spec. Notable decisions beyond the literal spec text:
+
+- **Untracked terminal frames** (scheduled commands, commands sent from
+  another device): the spec's own acceptance test ("status flips without
+  refresh") requires these to refresh the machine — the socket frame is the
+  only completion signal the app ever gets for them. `applyStatusUpdate`
+  therefore fires the terminal callback for terminal updates even when the
+  command is not the tracked one. Duplicate redelivery of an untracked
+  terminal frame can refresh twice (rare, harmless — invalidation is cheap
+  and idempotent); tracked commands keep the strict exactly-once guarantee.
+- **Refresh wiring extracted** as `refreshAfterCommandTerminal` so the
+  provider definition and tests share one implementation and cannot drift.
+- **Socket connection registry** (`connectedCommandSocketsProvider`) in its
+  own file to avoid a circular import between the two providers. The
+  controller tolerates container-teardown ordering when updating it.
+- **Test schedule** is constructor-configurable (backoffSteps /
+  steadyPollDelay / connectedPollDelay / jitter) — the schedule shape is
+  unit-tested directly through `pollDelayFor` instead of slow fake clocks.
+
+Verification: dart format on changed files; flutter analyze clean at 64
+info-level lints (baseline 65, no errors/warnings); full flutter test
+525/525 green including the page regression test (verified failing before
+the wiring fix).
+
+### Phase 3 pre-commit gap audit (2026-12-07)
+
+One real gap found and fixed: the spec's removal list missed a fourth
+duplicate-invalidation site — the FCM push handler in `app.dart`
+(`setOnCommandEvent`) invalidated history/detail/list on top of calling
+`applyStatusUpdate`, double-refreshing every push-delivered completion.
+Now applies the status only, like the socket provider. Side note: a push
+event with a null commandId no longer triggers any refresh (previously it
+refreshed history) — the backend always includes the id for command
+pushes, and the funnel cannot key without it.
+
+Verified clean: interceptor chain preserves 429 responses to the poll
+loop; no leftover references to the removed API; multi-machine and
+back-to-back send edges resolve correctly through the untracked-terminal
+path; worst-case poll count in the window is 11 (spec: at most 12); the
+app-resume invalidations in `app.dart` are a legitimate separate concern
+(foreground catch-up), not command-completion duplicates.

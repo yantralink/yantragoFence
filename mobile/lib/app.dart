@@ -70,7 +70,14 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
     pushService.setOnCommandEvent((CommandPushEvent event) {
       final commandId = event.commandId;
       if (commandId != null) {
-        ref.read(commandProvider.notifier).applyStatusUpdate(
+        // Apply the status only — refreshing is decided in exactly one
+        // place: the terminal-completion funnel in CommandNotifier
+        // (Phase 3), which fires once no matter which channel reported.
+        // Terminal push events for untracked commands (scheduled, sent
+        // from another device) are covered by the funnel as well.
+        ref
+            .read(commandProvider.notifier)
+            .applyStatusUpdate(
               CommandStatusUpdate(
                 commandId: commandId,
                 machineId: event.machineId,
@@ -79,11 +86,6 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
                     ref.read(commandProvider).lastCommand?.attemptCount ?? 0,
               ),
             );
-      }
-      ref.invalidate(commandHistoryProvider);
-      if (event.commandStatus == 'DONE') {
-        ref.invalidate(machineDetailProvider(event.machineId));
-        ref.invalidate(machineListProvider);
       }
     });
 
@@ -132,7 +134,9 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
       final user = ref.read(currentUserProvider);
       if (user == null) return;
       final fresh = await ref.read(authServiceProvider).getCurrentUser();
-      await ref.read(localeSyncProvider.notifier).serverLocaleRefreshed(
+      await ref
+          .read(localeSyncProvider.notifier)
+          .serverLocaleRefreshed(
             userId: fresh.id,
             organizationId: fresh.organizationId,
             serverPreferredLocale: fresh.preferredLocale,

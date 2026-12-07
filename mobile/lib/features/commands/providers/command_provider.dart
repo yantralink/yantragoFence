@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/core/network/api_client.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
+import 'package:yantrago/features/commands/providers/command_socket_connections.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/models/command.dart';
 import 'package:yantrago/models/command_status_update.dart';
@@ -25,22 +27,53 @@ class CommandInProgressException implements Exception {
 class CommandNotifier extends StateNotifier<CommandState> {
   final Dio _dio;
 
-  /// Called with the machine id once a sent command is confirmed DONE by
-  /// the status check, so the machine's ON/OFF state can be re-fetched.
-  final void Function(String machineId)? onMachineStateConfirmed;
+  /// Called exactly once with (machineId, terminalStatus) the first time
+  /// the tracked command becomes terminal — no matter which channel
+  /// reported it (live socket or polling). The wiring decides what to
+  /// refresh: DONE also changes machine state, FAILED/TIMEOUT do not.
+  final void Function(String machineId, String terminalStatus)?
+  onCommandTerminal;
 
-  /// Gap between status checks while a sent command is still in flight.
-  final Duration statusPollInterval;
+  /// True while the live command socket for the machine is connected —
+  /// polling then backs off to a slow safety-net cadence because the
+  /// socket is expected to deliver the status. Injected so the notifier
+  /// never reads providers itself.
+  final bool Function(String machineId)? isLiveChannelConnected;
 
-  /// Status checks per command — with the default interval this follows a
-  /// command for about a minute.
-  static const int _maxStatusPolls = 30;
+  /// Jitter source in [0,1) for the poll schedule — spread so thousands
+  /// of apps do not ask in the same instant. Tests pass a fixed value.
+  final double Function() jitter;
+
+  /// How long a command is followed before the busy state is cleared.
+  /// Server timeout (60 s) + sweep interval (10 s) + 15 s margin — the
+  /// app must still be watching when TIMEOUT becomes visible.
+  final Duration followWindow;
+
+  /// Growing poll delays before the steady cadence: 2, 3, 5, 8 seconds.
+  final List<Duration> backoffSteps;
+
+  /// Poll cadence once the backoff steps are exhausted.
+  final Duration steadyPollDelay;
+
+  /// Poll cadence while the live channel is connected (safety net only).
+  final Duration connectedPollDelay;
 
   CommandNotifier(
     this._dio, {
-    this.onMachineStateConfirmed,
-    this.statusPollInterval = const Duration(seconds: 2),
-  }) : super(const CommandState());
+    this.onCommandTerminal,
+    this.isLiveChannelConnected,
+    double Function()? jitter,
+    this.followWindow = const Duration(seconds: 85),
+    this.backoffSteps = const [
+      Duration(seconds: 2),
+      Duration(seconds: 3),
+      Duration(seconds: 5),
+      Duration(seconds: 8),
+    ],
+    this.steadyPollDelay = const Duration(seconds: 10),
+    this.connectedPollDelay = const Duration(seconds: 10),
+  }) : jitter = jitter ?? Random().nextDouble,
+       super(const CommandState());
 
   /// Sends a command (FENCING_ON / FENCING_OFF) to a machine.
   ///
@@ -84,8 +117,13 @@ class CommandNotifier extends StateNotifier<CommandState> {
   /// machine list before the device replies. Stops as soon as another
   /// channel has already delivered the terminal status.
   Future<void> _followUntilTerminal(Command command) async {
-    for (var poll = 0; poll < _maxStatusPolls; poll++) {
-      await Future<void>.delayed(statusPollInterval);
+    var elapsed = Duration.zero;
+    var step = 0;
+    while (elapsed < followWindow) {
+      final delay = _pollDelay(step, command.machineId);
+      await Future<void>.delayed(delay);
+      elapsed += delay;
+      step++;
       if (!mounted) return;
       final last = state.lastCommand;
       if (last == null || last.id != command.id || last.isTerminal) return;
@@ -107,18 +145,73 @@ class CommandNotifier extends StateNotifier<CommandState> {
             error: data['lastError'] as String?,
           ),
         );
-        if (status == 'DONE') onMachineStateConfirmed?.call(command.machineId);
-      } on DioException {
-        // Transient failure — the next check retries.
+      } on DioException catch (e) {
+        // Rate limited: honor Retry-After before the next poll instead of
+        // hammering the server. Any other failure is transient — the next
+        // check retries.
+        if (e.response?.statusCode == 429) {
+          final retryAfterSeconds = int.tryParse(
+            e.response?.headers.value('retry-after') ?? '',
+          );
+          if (retryAfterSeconds != null && retryAfterSeconds > 0) {
+            final wait = Duration(seconds: retryAfterSeconds);
+            await Future<void>.delayed(wait);
+            elapsed += wait;
+          }
+        }
       }
+    }
+    // The follow window ended without a terminal status from any channel.
+    // Clear the busy state so the button is not stuck forever — the
+    // backend still owns the command's real outcome and Phase 2 refuses
+    // a duplicate while it is genuinely open.
+    if (!mounted) return;
+    final last = state.lastCommand;
+    if (last != null && last.id == command.id && !last.isTerminal) {
+      clearPending();
     }
   }
 
-  /// Applies a real-time status update from the command WebSocket.
+  /// Delay before poll [step]: growing backoff 2, 3, 5, 8, then 10 s
+  /// repeating, each with ±20% random spread. While the live channel is
+  /// connected the socket is expected to deliver the status, so polling
+  /// drops to a flat 10 s safety net.
+  @visibleForTesting
+  Duration pollDelayFor(int step, String machineId) =>
+      _pollDelay(step, machineId);
+
+  Duration _pollDelay(int step, String machineId) {
+    final connected = isLiveChannelConnected?.call(machineId) ?? false;
+    final base = connected
+        ? connectedPollDelay
+        : step < backoffSteps.length
+        ? backoffSteps[step]
+        : steadyPollDelay;
+    final factor = 1 + (jitter() * 0.4 - 0.2);
+    return Duration(microseconds: (base.inMicroseconds * factor).round());
+  }
+
+  /// Applies a status update from any channel (live socket or polling).
   /// Only updates if it matches the last sent command.
+  ///
+  /// Fires [onCommandTerminal] exactly once — the first time the command
+  /// becomes terminal — so a completion reported by both the socket and
+  /// the poll refreshes the machine a single time (Phase 3).
   void applyStatusUpdate(CommandStatusUpdate update) {
     final last = state.lastCommand;
-    if (last == null || last.id != update.commandId) return;
+    if (last == null || last.id != update.commandId) {
+      // Not the command this app sent — e.g. fired by a schedule or sent
+      // from another device. A terminal frame is then the ONLY completion
+      // signal the app ever gets for it, so it still refreshes (Phase 3).
+      // Non-terminal updates carry no completion information and are dropped.
+      if (update.status == 'DONE' ||
+          update.status == 'FAILED' ||
+          update.status == 'TIMEOUT') {
+        onCommandTerminal?.call(update.machineId, update.status);
+      }
+      return;
+    }
+    final wasTerminal = last.isTerminal;
     final updated = last.copyWith(
       status: update.status,
       attemptCount: update.attemptCount,
@@ -131,6 +224,9 @@ class CommandNotifier extends StateNotifier<CommandState> {
           : null,
     );
     state = CommandState(lastCommand: updated, pending: !updated.isTerminal);
+    if (!wasTerminal && updated.isTerminal) {
+      onCommandTerminal?.call(updated.machineId, updated.status);
+    }
   }
 
   /// Seeds the last command for testing — no network call.
@@ -155,16 +251,28 @@ class CommandState {
   const CommandState({this.lastCommand, this.pending = false});
 }
 
+/// What a terminal command refreshes, in the single place that decides it
+/// (Phase 3): history always changes — it records the command's outcome.
+/// The machine itself only changed when the command actually completed;
+/// FAILED/TIMEOUT leaves the machine state untouched. Shared by the
+/// provider wiring and tests so they cannot drift apart.
+void refreshAfterCommandTerminal(Ref ref, String machineId, String status) {
+  ref.invalidate(commandHistoryProvider);
+  if (status == 'DONE') {
+    ref.invalidate(machineDetailProvider(machineId));
+    ref.invalidate(machineListProvider);
+  }
+}
+
 final commandProvider = StateNotifierProvider<CommandNotifier, CommandState>((
   ref,
 ) {
   return CommandNotifier(
     ref.watch(apiClientProvider),
-    onMachineStateConfirmed: (machineId) {
-      ref.invalidate(commandHistoryProvider);
-      ref.invalidate(machineDetailProvider(machineId));
-      ref.invalidate(machineListProvider);
-    },
+    onCommandTerminal: (machineId, status) =>
+        refreshAfterCommandTerminal(ref, machineId, status),
+    isLiveChannelConnected: (machineId) =>
+        ref.read(connectedCommandSocketsProvider).contains(machineId),
   );
 });
 
