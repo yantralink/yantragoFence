@@ -101,6 +101,9 @@ and an implementation prompt that can be given to the coding agent as-is.
 
 ## Phase 0A — One push per command
 
+> **Status: implemented and tested locally (backend test suite green, 2026-12-06).
+> Not yet committed, not yet deployed.**
+
 **Goal:** each ON/OFF press produces exactly one notification: the success
 message after the device confirms, or the failure message. The
 "External Power Cut" alarm produces no notification at all. Decided by the

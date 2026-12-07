@@ -27,7 +27,7 @@ import java.util.UUID;
  * When rate limited, the inbox item is still created (so the user sees it
  * when they open the app) but push delivery is suppressed for that user.
  *
- * Command notifications (COMMAND_ACK, MACHINE_ON, MACHINE_OFF, COMMAND_FAILED)
+ * Command notifications (MACHINE_ON, MACHINE_OFF, COMMAND_FAILED)
  * are excluded from the per-type rate limit because they are user-initiated —
  * each command press should produce a push, regardless of how many were sent
  * in the last hour. The per-minute limit still applies to prevent true abuse.
@@ -45,7 +45,7 @@ public class NotificationStormProtection {
 
     // Alert types that are user-initiated and should bypass per-type rate limiting
     private static final Set<String> COMMAND_ALERT_TYPES = Set.of(
-            "COMMAND_ACK", "MACHINE_ON", "MACHINE_OFF", "COMMAND_FAILED"
+            "MACHINE_ON", "MACHINE_OFF", "COMMAND_FAILED"
     );
 
     // Redis key prefixes

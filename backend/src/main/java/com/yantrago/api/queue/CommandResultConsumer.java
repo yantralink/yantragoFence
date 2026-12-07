@@ -114,7 +114,11 @@ public class CommandResultConsumer {
 
     /**
      * Writes an AlertTransitionMessage to the event_outbox for command lifecycle
-     * transitions that should generate notifications (ACK, DONE, FAILED, TIMEOUT).
+     * transitions that should generate notifications (DONE, FAILED, TIMEOUT).
+     *
+     * Phase 0A: ACK produces no notification — it arrives a fraction of a second
+     * before DONE and tells the user nothing extra. The acknowledgement itself
+     * stays in machine_commands/command_attempts (AGENTS.md rule 6).
      *
      * The existing notification pipeline (OutboxPublisher → NotificationEventConsumer)
      * will pick up the outbox event and create inbox items for the assigned
@@ -128,20 +132,17 @@ public class CommandResultConsumer {
         String notificationMessage;
 
         switch (status) {
-            case "ACK":
-                alertType = "COMMAND_ACK";
-                severity = "INFO";
-                incidentState = "ACK";
-                notificationMessage = String.format("Command %s acknowledged by device",
-                        command.getCommandType());
-                break;
             case "DONE":
                 if ("ON".equals(command.getCommandType())) {
                     alertType = "MACHINE_ON";
                 } else if ("OFF".equals(command.getCommandType())) {
                     alertType = "MACHINE_OFF";
                 } else {
-                    alertType = "COMMAND_ACK";
+                    // Phase 0A: unknown command type completes with no
+                    // notification — COMMAND_ACK is no longer emitted at all.
+                    log.info("DONE for unknown command type {} — no notification (commandId={})",
+                            command.getCommandType(), command.getId());
+                    return;
                 }
                 severity = "INFO";
                 incidentState = "DONE";

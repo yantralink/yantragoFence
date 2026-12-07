@@ -287,6 +287,22 @@ class NotificationEventConsumerTest {
     }
 
     @Test
+    @DisplayName("handleAlertTransition: EXTERNAL_POWER_CUT disabled (Phase 0A) — no inbox item and no push")
+    void handleAlertTransition_externalPowerCutDisabled_noInboxNoPush() {
+        AlertTransitionMessage msg = createMessage(eventId, "OPEN");
+        msg.setAlertType("EXTERNAL_POWER_CUT");
+        when(featureSwitches.isEventFamilyEnabled("EXTERNAL_POWER_CUT")).thenReturn(false);
+
+        consumer.handleAlertTransition(msg);
+
+        verify(recipientResolutionService, never()).resolveRecipientSnapshots(any(), any());
+        verify(inboxRepository, never()).save(any());
+        verify(pushDeliveryService, never()).enqueuePushDelivery(
+                any(), any(), any(), any(), any(), any());
+        verify(notificationMetrics).recordEventFamilySkipped("EXTERNAL_POWER_CUT");
+    }
+
+    @Test
     @DisplayName("handleAlertTransition: no recipients — records no-recipient metric")
     void handleAlertTransition_noRecipients_recordsMetric() {
         AlertTransitionMessage msg = createMessage(eventId, "OPEN");

@@ -182,19 +182,16 @@ public class NotificationPreferenceService {
                 new EventCatalogDto("EXTERNAL_POWER_LOW", "External Power Low",
                         "Triggered when the BR05 device reports external power voltage is low (alarm code 0x0E).",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
-                new EventCatalogDto("EXTERNAL_POWER_CUT", "External Power Cut",
-                        "Triggered when external power protection is activated — imminent shutdown (alarm code 0x0F).",
-                        List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 new EventCatalogDto("LOW_POWER_SHUTDOWN", "Low Power Shutdown",
                         "Triggered when the device is shutting down due to low battery (alarm code 0x15).",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 new EventCatalogDto("INTERNAL_BATTERY_LOW", "Internal Battery Low",
                         "Triggered when the internal backup battery is low (alarm code 0x19).",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
-                // Command lifecycle notifications for relay ON/OFF
-                new EventCatalogDto("COMMAND_ACK", "Command Acknowledged",
-                        "Triggered when the device acknowledges a relay ON/OFF command.",
-                        List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
+                // Command lifecycle notifications for relay ON/OFF.
+                // COMMAND_ACK and EXTERNAL_POWER_CUT are deliberately absent:
+                // neither produces a user notification any more (Phase 0A), so
+                // the settings screen must not offer switches for them.
                 new EventCatalogDto("MACHINE_ON", "Machine Turned On",
                         "Triggered when a relay ON command completes successfully.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),

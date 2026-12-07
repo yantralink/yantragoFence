@@ -149,15 +149,27 @@ class CommandResultConsumerTest {
     }
 
     @Test
-    @DisplayName("ACK transition should write outbox with COMMAND_ACK alert type")
-    void ackTransition_shouldWriteCOMMAND_ACK() throws Exception {
+    @DisplayName("ACK transition should NOT generate a notification (Phase 0A: one notification per command)")
+    void ackTransition_shouldNotGenerateNotification() {
         CommandResponse response = commandResponse("ON", "ACK");
         when(commandService.transitionCommand(eq(commandId), eq("ACK"), any(), any()))
                 .thenReturn(response);
 
         consumer.handleCommandResult(resultMessage("ACK", null, 1));
 
-        verify(jdbcTemplate, atLeastOnce()).update(anyString(), any(), any(), any(), any(), any(), any());
+        verify(jdbcTemplate, never()).update(anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("DONE for unknown command type should NOT generate a notification (no COMMAND_ACK fallback)")
+    void doneTransition_unknownCommandType_shouldNotGenerateNotification() {
+        CommandResponse response = commandResponse("REBOOT", "DONE");
+        when(commandService.transitionCommand(eq(commandId), eq("DONE"), any(), any()))
+                .thenReturn(response);
+
+        consumer.handleCommandResult(resultMessage("DONE", null, 1));
+
+        verify(jdbcTemplate, never()).update(anyString(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -247,8 +259,8 @@ class CommandResultConsumerTest {
     @Test
     @DisplayName("Should NOT rethrow when broadcast fails (secondary operation)")
     void shouldNotRethrowWhenBroadcastFails() {
-        CommandResponse response = commandResponse("ON", "ACK");
-        when(commandService.transitionCommand(eq(commandId), eq("ACK"), any(), any()))
+        CommandResponse response = commandResponse("ON", "DONE");
+        when(commandService.transitionCommand(eq(commandId), eq("DONE"), any(), any()))
                 .thenReturn(response);
         doThrow(new RuntimeException("WebSocket connection failed"))
                 .when(commandBroadcastService).broadcastCommandStatus(
@@ -256,7 +268,7 @@ class CommandResultConsumerTest {
 
         // Should NOT throw — broadcast is secondary
         assertDoesNotThrow(() ->
-                consumer.handleCommandResult(resultMessage("ACK", null, 1)));
+                consumer.handleCommandResult(resultMessage("DONE", null, 1)));
 
         // Notification should still be attempted despite broadcast failure
         verify(jdbcTemplate, atLeastOnce()).update(anyString(), any(), any(), any(), any(), any(), any());
@@ -265,8 +277,8 @@ class CommandResultConsumerTest {
     @Test
     @DisplayName("Should NOT rethrow when notification generation fails (secondary operation)")
     void shouldNotRethrowWhenNotificationFails() {
-        CommandResponse response = commandResponse("ON", "ACK");
-        when(commandService.transitionCommand(eq(commandId), eq("ACK"), any(), any()))
+        CommandResponse response = commandResponse("ON", "DONE");
+        when(commandService.transitionCommand(eq(commandId), eq("DONE"), any(), any()))
                 .thenReturn(response);
         // Make jdbcTemplate.update throw to simulate outbox insert failure
         when(jdbcTemplate.update(anyString(), any(), any(), any(), any(), any(), any()))
@@ -274,7 +286,7 @@ class CommandResultConsumerTest {
 
         // Should NOT throw — notification is secondary
         assertDoesNotThrow(() ->
-                consumer.handleCommandResult(resultMessage("ACK", null, 1)));
+                consumer.handleCommandResult(resultMessage("DONE", null, 1)));
 
         // Broadcast should still have been called
         verify(commandBroadcastService).broadcastCommandStatus(

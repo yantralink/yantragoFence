@@ -26,6 +26,10 @@ import java.util.Set;
  * - notification.event-families.enabled: comma-separated list of enabled event families
  *   (e.g. "LOW_BATTERY,VOLTAGE_DROP,GSM_SIGNAL_LOW,DEVICE_OFFLINE,SIM_EXPIRY")
  *   An empty/all list means all families are enabled.
+ * - notification.event-families.disabled: comma-separated deny-list.
+ *   A type on the deny-list is disabled regardless of the allow-list. Used for
+ *   EXTERNAL_POWER_CUT (Phase 0A): the alarm is still stored as an alert record
+ *   for administrators, but users get no inbox item and no push.
  *
  * Per AGENTS.md rule 12: production feature with logging.
  */
@@ -37,12 +41,14 @@ public class NotificationFeatureSwitches {
     private final boolean pushEnabled;
     private final Set<String> enabledEventFamilies;
     private final boolean allFamiliesEnabled;
+    private final Set<String> disabledEventFamilies;
 
     // All known event families.
     // Phase 6: added alarm-code-driven types (EXTERNAL_POWER_LOW, EXTERNAL_POWER_CUT,
     // LOW_POWER_SHUTDOWN, INTERNAL_BATTERY_LOW) from BR05 alarm codes 0x0E/0x0F/0x15/0x19.
-    // Command notifications: MACHINE_ON, MACHINE_OFF, COMMAND_ACK, COMMAND_FAILED
-    // for relay ON/OFF command lifecycle events.
+    // Command notifications: MACHINE_ON, MACHINE_OFF, COMMAND_FAILED
+    // for relay ON/OFF command lifecycle events. COMMAND_ACK is no longer
+    // produced (Phase 0A: one notification per command).
     // Phase 9: added MACHINE_MOVING for speed-based theft detection.
     // Phase 10: added GEOFENCE_BREACH for geo-fence breach detection.
     // ACC_ON: ignition on/off state pair from BR05 alarm codes 0xFE (on) / 0xFF (off).
@@ -58,7 +64,7 @@ public class NotificationFeatureSwitches {
             "DEVICE_OFFLINE", "SIM_EXPIRY",
             "EXTERNAL_POWER_LOW", "EXTERNAL_POWER_CUT",
             "LOW_POWER_SHUTDOWN", "INTERNAL_BATTERY_LOW",
-            "MACHINE_ON", "MACHINE_OFF", "COMMAND_ACK", "COMMAND_FAILED",
+            "MACHINE_ON", "MACHINE_OFF", "COMMAND_FAILED",
             "MACHINE_MOVING", "GEOFENCE_BREACH",
             "ACC_ON",
             "MACHINE_CHARGING", "FENCE_FAULT",
@@ -68,7 +74,8 @@ public class NotificationFeatureSwitches {
 
     public NotificationFeatureSwitches(
             @Value("${notification.push.enabled:false}") boolean pushEnabled,
-            @Value("${notification.event-families.enabled:}") String enabledFamilies) {
+            @Value("${notification.event-families.enabled:}") String enabledFamilies,
+            @Value("${notification.event-families.disabled:}") String disabledFamilies) {
         this.pushEnabled = pushEnabled;
 
         if (enabledFamilies == null || enabledFamilies.isBlank() || "*".equals(enabledFamilies.trim())) {
@@ -80,9 +87,17 @@ public class NotificationFeatureSwitches {
                     enabledFamilies.toUpperCase().split("\\s*,\\s*")));
         }
 
-        log.info("Notification feature switches: pushEnabled={} allFamiliesEnabled={} enabledFamilies={}",
+        if (disabledFamilies == null || disabledFamilies.isBlank()) {
+            this.disabledEventFamilies = Collections.emptySet();
+        } else {
+            this.disabledEventFamilies = new HashSet<>(Arrays.asList(
+                    disabledFamilies.toUpperCase().split("\\s*,\\s*")));
+        }
+
+        log.info("Notification feature switches: pushEnabled={} allFamiliesEnabled={} enabledFamilies={} disabledFamilies={}",
                 pushEnabled, allFamiliesEnabled,
-                allFamiliesEnabled ? "ALL" : enabledEventFamilies);
+                allFamiliesEnabled ? "ALL" : enabledEventFamilies,
+                disabledEventFamilies.isEmpty() ? "NONE" : disabledEventFamilies);
     }
 
     /**
@@ -100,6 +115,9 @@ public class NotificationFeatureSwitches {
      */
     public boolean isEventFamilyEnabled(String alertType) {
         if (alertType == null) return true;
+        // The deny-list wins over the allow-list: a disabled type stays
+        // disabled even if someone enables it explicitly or uses "*".
+        if (disabledEventFamilies.contains(alertType.toUpperCase())) return false;
         if (allFamiliesEnabled) return true;
         return enabledEventFamilies.contains(alertType.toUpperCase());
     }
