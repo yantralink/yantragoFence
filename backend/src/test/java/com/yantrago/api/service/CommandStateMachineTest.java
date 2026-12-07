@@ -111,10 +111,26 @@ class CommandStateMachineTest {
     }
 
     @Test
-    @DisplayName("PENDING → TIMEOUT is NOT valid")
-    void pendingToTimeoutIsInvalid() {
-        assertThrows(IllegalStateException.class, () ->
+    @DisplayName("PENDING → TIMEOUT is valid (Phase 1: a command can time out before dispatch completes)")
+    void pendingToTimeoutIsValid() {
+        assertDoesNotThrow(() ->
                 stateMachine.validateTransition(CommandState.PENDING, CommandState.TIMEOUT));
+    }
+
+    @Test
+    @DisplayName("Terminal verdicts are accepted from every open state (Phase 1: out-of-order race tolerance)")
+    void terminalVerdictsAcceptedFromAnyOpenState() {
+        // Phase 0 cause A: the DONE result overtakes SENT processing; rejecting
+        // it dead-lettered 32 real completions. DONE/FAILED/TIMEOUT are
+        // authoritative device evidence regardless of progress ordering.
+        for (CommandState open : new CommandState[]{CommandState.PENDING, CommandState.QUEUED,
+                CommandState.SENT, CommandState.ACK}) {
+            for (CommandState terminal : new CommandState[]{CommandState.DONE,
+                    CommandState.FAILED, CommandState.TIMEOUT}) {
+                assertTrue(stateMachine.canTransition(open, terminal),
+                        open + " → " + terminal + " should be valid");
+            }
+        }
     }
 
     // --- Invalid transitions ---

@@ -1,9 +1,11 @@
 package com.yantrago.api.repository;
 
 import com.yantrago.api.model.MachineCommand;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,6 +13,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CommandRepository extends JpaRepository<MachineCommand, UUID> {
+
+    /**
+     * Loads a command under a pessimistic write lock. The result consumer and
+     * the timeout scheduler can touch the same command at the same moment;
+     * the lock plus a status re-check inside the transaction decides which
+     * one wins — exactly one applies its change (Phase 1).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<MachineCommand> findByIdForUpdate(UUID id);
+
+    /**
+     * Open commands in a creation-time window, oldest first — the timeout
+     * scheduler's sweep query. The upper bound excludes commands older than
+     * 24 hours so a long outage cannot trigger a storm of stale notifications.
+     */
+    List<MachineCommand> findByStatusInAndCreatedAtBetweenOrderByCreatedAtAsc(
+            List<String> statuses, LocalDateTime from, LocalDateTime to, Pageable pageable);
 
     Page<MachineCommand> findByOrganizationId(UUID organizationId, Pageable pageable);
 

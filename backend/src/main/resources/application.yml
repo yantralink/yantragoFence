@@ -147,6 +147,10 @@ alert:
     lease-seconds: ${ALERT_EXPIRY_LEASE_SECONDS:30}
 
 # Automatic fence ON/OFF scheduling (docs/SCHEDULED_FENCE_ONOFF_IMPLEMENTATION.md)
+command:
+  timeout-seconds: ${COMMAND_TIMEOUT_SECONDS:60}              # max wait for a device reply before TIMEOUT (P0: max observed reply 31.1s in 30 days)
+  timeout-check-interval-ms: ${COMMAND_TIMEOUT_CHECK_INTERVAL_MS:10000}  # sweep interval for expired commands
+
 schedule:
   execution:
     enabled: ${SCHEDULE_EXECUTION_ENABLED:true}          # kill switch — disables the engine without deploy

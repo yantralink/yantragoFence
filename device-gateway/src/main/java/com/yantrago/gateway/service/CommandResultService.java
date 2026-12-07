@@ -67,13 +67,52 @@ public class CommandResultService implements VehicleCommandService {
         String status = success ? CommandResultMessage.STATUS_ACK : CommandResultMessage.STATUS_FAILED;
         String error = success ? null : "Device reported command failure: " + resultText;
 
-        // Look up the pending commandId by IMEI
-        UUID commandId = pendingCommandRegistry.remove(imei);
-        if (commandId == null) {
+        // Peek at the pending entry first: a reply that is not credited must
+        // not consume it, because the command it actually belongs to may
+        // still be waiting for its own reply.
+        PendingCommandRegistry.PendingEntry entry = pendingCommandRegistry.get(imei);
+        if (entry == null) {
             log.warn("No pending command for imei={} — reply ignored (success={} resultText={})",
                     imei, success, resultText);
             return;
         }
+
+        // Phase 1 direction guard: the reply text reveals which direction the
+        // device switched ("cut off fuel" = OFF, "restore fuel" = ON). If it
+        // contradicts the pending command's type, this is a late reply to an
+        // earlier (already timed-out) command — crediting it would complete
+        // the newer command before the device even received it (P13).
+        // Fencing-protocol devices report through the same path but with
+        // different reply texts; when they join production their texts need
+        // mapping in directionOfReply below.
+        String direction = directionOfReply(resultText);
+        if (direction != null && entry.commandType() != null && !direction.equals(entry.commandType())) {
+            log.warn("Direction mismatch for imei={}: reply is {} but pending command {} is {} — " +
+                            "late reply to an earlier command dropped, pending entry kept",
+                    imei, direction, entry.commandId(), entry.commandType());
+            return;
+        }
+
+        // Expiry: an expired entry means the backend already timed the
+        // command out — the reply must not be credited (P13). The entry is
+        // still removed below so it can't shadow a newer command.
+        if (pendingCommandRegistry.isExpired(entry)) {
+            log.warn("Pending command expired for imei={} commandId={} — reply not credited (resultText={})",
+                    imei, entry.commandId(), resultText);
+            pendingCommandRegistry.removeIfSame(imei, entry);
+            return;
+        }
+
+        // Credit the reply. The remove must be atomic against concurrent
+        // dispatch: if a newer command overwrote the entry since the peek
+        // above, this reply belongs to the old command and crediting it to
+        // the new one would complete a command the device never saw (P13).
+        if (!pendingCommandRegistry.removeIfSame(imei, entry)) {
+            log.warn("Pending entry for imei={} changed during reply processing — reply not credited " +
+                            "(resultText={})", imei, resultText);
+            return;
+        }
+        UUID commandId = entry.commandId();
 
         // Publish the ACK/FAILED result to the backend via RabbitMQ
         publishResult(commandId, status, error, fencingState);
@@ -88,6 +127,32 @@ public class CommandResultService implements VehicleCommandService {
             publishResult(commandId, CommandResultMessage.STATUS_DONE, null, fencingState);
             log.info("Command completed: imei={} commandId={} status=DONE", imei, commandId);
         }
+    }
+
+    /**
+     * Reads which command direction a reply answers, from the BR05 reply
+     * text. Unlike confirmedStateFromReply this also matches failure and
+     * deferred replies — a failed cut is still the answer to an OFF command.
+     * Used by the direction guard to keep a late reply to an old command
+     * from completing the currently pending one (P13).
+     *
+     * Concox BR05 texts only. Fencing-protocol devices use different texts;
+     * production today is Concox-only — when fencing devices join, their
+     * reply texts need mapping here.
+     */
+    private static String directionOfReply(String resultText) {
+        if (resultText == null) {
+            return null;
+        }
+        String text = resultText.toLowerCase(Locale.ROOT);
+        if (text.contains("cut off the fuel supply") || text.contains("fuel supply cut off")) {
+            return "OFF";
+        }
+        if (text.contains("restore fuel supply") || text.contains("fuel supply to resume")
+                || text.contains("fuel supply is on")) {
+            return "ON";
+        }
+        return null;
     }
 
     /**

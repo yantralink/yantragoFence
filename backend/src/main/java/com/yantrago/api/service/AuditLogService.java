@@ -145,6 +145,13 @@ public class AuditLogService {
                                  UUID organizationId, UUID userId,
                                  String ipAddress, String userAgent, String details) {
         AuditLog auditLog = new AuditLog();
+        // The composite key (id, created_at) must be fully assigned before
+        // persist — mutating @Id fields in @PrePersist makes Hibernate fail
+        // the flush with "identifier of an instance of AuditLog was altered"
+        // and the audit row is lost (P16). Both parts are therefore set here,
+        // never in a lifecycle callback.
+        auditLog.setId(UUID.randomUUID());
+        auditLog.setCreatedAt(LocalDateTime.now());
         auditLog.setOrganizationId(organizationId);
         auditLog.setUserId(userId);
         auditLog.setAction(action);
@@ -153,7 +160,6 @@ public class AuditLogService {
         auditLog.setIpAddress(ipAddress);
         auditLog.setUserAgent(userAgent);
         auditLog.setDetails(details);
-        auditLog.setCreatedAt(LocalDateTime.now());
 
         auditLogRepository.save(auditLog);
         log.debug("Recorded audit log: action={} resourceType={} resourceId={} user={}",

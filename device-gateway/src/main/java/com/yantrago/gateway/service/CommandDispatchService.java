@@ -96,8 +96,11 @@ public class CommandDispatchService {
         boolean sent = connectionRegistry.sendCommand(imei, commandPacket);
 
         if (sent) {
-            // Register pending command so the ACK can be correlated back
-            pendingCommandRegistry.register(imei, commandId);
+            // Register pending command so the ACK can be correlated back.
+            // The type is stored normalized (FENCING_ON/OFF → ON/OFF) for the
+            // direction guard in CommandResultService.
+            String normalizedType = commandType.endsWith("ON") ? "ON" : "OFF";
+            pendingCommandRegistry.register(imei, commandId, normalizedType);
             // Publish SENT status — ACK will come later when device replies
             commandResultProducer.publishCommandResult(new CommandResultMessage(
                     commandId, CommandResultMessage.STATUS_SENT, 1, null, Instant.now()

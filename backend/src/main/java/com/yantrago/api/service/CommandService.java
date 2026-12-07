@@ -3,16 +3,12 @@ package com.yantrago.api.service;
 import com.yantrago.api.dto.command.CommandRequest;
 import com.yantrago.api.dto.command.CommandResponse;
 import com.yantrago.api.dto.command.CommandStatusDto;
-import com.yantrago.api.model.CommandAttempt;
 import com.yantrago.api.model.Device;
-import com.yantrago.api.model.DeviceState;
 import com.yantrago.api.model.Machine;
 import com.yantrago.api.model.MachineCommand;
 import com.yantrago.api.queue.CommandProducer;
-import com.yantrago.api.repository.CommandAttemptRepository;
 import com.yantrago.api.repository.CommandRepository;
 import com.yantrago.api.repository.DeviceRepository;
-import com.yantrago.api.repository.DeviceStateRepository;
 import com.yantrago.api.repository.MachineRepository;
 import com.yantrago.api.security.MachineAccessPolicy;
 import com.yantrago.api.security.PermissionEvaluator;
@@ -26,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -48,11 +43,8 @@ public class CommandService {
     public static final String SOURCE_SCHEDULE = "SCHEDULE";
 
     private final CommandRepository commandRepository;
-    private final CommandAttemptRepository commandAttemptRepository;
     private final MachineRepository machineRepository;
     private final DeviceRepository deviceRepository;
-    private final DeviceStateRepository deviceStateRepository;
-    private final CommandStateMachine stateMachine;
     private final OwnerContextService ownerContextService;
     private final TenantGuard tenantGuard;
     private final MachineAccessPolicy machineAccessPolicy;
@@ -60,22 +52,16 @@ public class CommandService {
     private final CommandProducer commandProducer;
 
     public CommandService(CommandRepository commandRepository,
-                          CommandAttemptRepository commandAttemptRepository,
                           MachineRepository machineRepository,
                           DeviceRepository deviceRepository,
-                          DeviceStateRepository deviceStateRepository,
-                          CommandStateMachine stateMachine,
                           OwnerContextService ownerContextService,
                           TenantGuard tenantGuard,
                           MachineAccessPolicy machineAccessPolicy,
                           PermissionEvaluator permissionEvaluator,
                           CommandProducer commandProducer) {
         this.commandRepository = commandRepository;
-        this.commandAttemptRepository = commandAttemptRepository;
         this.machineRepository = machineRepository;
         this.deviceRepository = deviceRepository;
-        this.deviceStateRepository = deviceStateRepository;
-        this.stateMachine = stateMachine;
         this.ownerContextService = ownerContextService;
         this.tenantGuard = tenantGuard;
         this.machineAccessPolicy = machineAccessPolicy;
@@ -212,121 +198,10 @@ public class CommandService {
                 .map(this::toResponse);
     }
 
-    /**
-     * Transitions a command to a new state.
-     * Called by the RabbitMQ consumer when ack/timeout/failure is received from the gateway.
-     */
-    @Transactional
-    public CommandResponse transitionCommand(UUID commandId, String targetState, String error) {
-        return transitionCommand(commandId, targetState, error, null);
-    }
-
-    @Transactional
-    public CommandResponse transitionCommand(UUID commandId, String targetState,
-                                             String error, String fencingState) {
-        MachineCommand command = commandRepository.findById(commandId)
-                .orElseThrow(() -> new IllegalArgumentException("Command not found: " + commandId));
-
-        CommandStateMachine.CommandState current = stateMachine.fromString(command.getStatus());
-        CommandStateMachine.CommandState target = stateMachine.fromString(targetState);
-
-        stateMachine.validateTransition(current, target);
-
-        command.setStatus(target.name());
-        if (error != null) {
-            command.setLastError(error);
-        }
-        if (stateMachine.isTerminal(target)) {
-            command.setCompletedAt(LocalDateTime.now());
-        }
-
-        command = commandRepository.save(command);
-        updateConfirmedRelayState(command, target, fencingState);
-        log.info("Command {} transitioned: {} → {}", commandId, current, target);
-        return toResponse(command);
-    }
-
-    /**
-     * Records a new attempt for a command and increments the attempt count.
-     * Called when a command is sent to the gateway.
-     *
-     * Per AGENTS.md rule 6: every attempt must be auditable in command_attempts.
-     */
-    @Transactional
-    public void recordAttempt(UUID commandId, int attemptNumber, String status, String error) {
-        MachineCommand command = commandRepository.findById(commandId)
-                .orElseThrow(() -> new IllegalArgumentException("Command not found: " + commandId));
-
-        if (error != null) {
-            command.setLastError(error);
-        }
-        commandRepository.save(command);
-
-        LocalDateTime now = LocalDateTime.now();
-
-        // Upsert: if the attempt already exists (e.g. SENT was recorded, now ACK arrives),
-        // update it. Otherwise, insert a new attempt row.
-        CommandAttempt attempt = commandAttemptRepository
-                .findByCommandIdAndAttemptNumber(commandId, attemptNumber)
-                .orElse(null);
-
-        if (attempt == null) {
-            // New attempt — increment attempt count
-            command.setAttemptCount(command.getAttemptCount() + 1);
-            commandRepository.save(command);
-
-            attempt = new CommandAttempt();
-            attempt.setCommandId(commandId);
-            attempt.setAttemptNumber(attemptNumber);
-            attempt.setStatus(status);
-            attempt.setError(error);
-            if ("SENT".equals(status) || "QUEUED".equals(status)) {
-                attempt.setSentAt(now);
-            }
-            if ("ACK".equals(status) || "DONE".equals(status)) {
-                attempt.setAckedAt(now);
-            }
-            if ("FAILED".equals(status) || "TIMEOUT".equals(status)) {
-                attempt.setAckedAt(now);
-            }
-            commandAttemptRepository.save(attempt);
-            log.info("Recorded attempt {} for command {} status={}", attemptNumber, commandId, status);
-        } else {
-            // Existing attempt — update status and timestamps
-            attempt.setStatus(status);
-            if (error != null) {
-                attempt.setError(error);
-            }
-            if ("ACK".equals(status) || "DONE".equals(status)) {
-                attempt.setAckedAt(now);
-            }
-            if ("FAILED".equals(status) || "TIMEOUT".equals(status)) {
-                attempt.setAckedAt(now);
-            }
-            commandAttemptRepository.save(attempt);
-            log.info("Updated attempt {} for command {} status={}", attemptNumber, commandId, status);
-        }
-    }
-
-
-    private void updateConfirmedRelayState(MachineCommand command,
-                                           CommandStateMachine.CommandState target,
-                                           String fencingState) {
-        if (target != CommandStateMachine.CommandState.DONE ||
-                command.getDeviceId() == null || fencingState == null) {
-            return;
-        }
-
-        DeviceState state = deviceStateRepository.findById(command.getDeviceId())
-                .orElseGet(DeviceState::new);
-        state.setDeviceId(command.getDeviceId());
-        state.setOrganizationId(command.getOrganizationId());
-        state.setOnline(true);
-        state.setRelayState("ON".equals(fencingState) || "OFF".equals(fencingState)
-                ? fencingState : "UNKNOWN");
-        state.setLastSeenAt(LocalDateTime.now());
-        deviceStateRepository.save(state);
-    }
+    // Command result handling (transitions, attempt recording, relay state)
+    // lives in CommandResultProcessor — the single owner of the result path,
+    // shared by the RabbitMQ consumer and the timeout scheduler under the
+    // command row lock. ScheduleExecutionService drives its own reconciliation.
 
     private CommandResponse toResponse(MachineCommand c) {
         return new CommandResponse(

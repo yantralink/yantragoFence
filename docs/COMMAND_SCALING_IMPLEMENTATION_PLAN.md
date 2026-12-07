@@ -61,6 +61,8 @@ Read from the code and the production server. Nothing here was load-tested.
 | P13 | A late reply to an earlier command is credited to the currently pending one (correlation is by IMEI only) | `PendingCommandRegistry` + `CommandResultService` | 1 |
 | P14 | The app's follow window (timeout + 15 s) barely covers worst-case timeout detection (timeout + sweep interval) | `CommandNotifier` | 3 |
 | P15 | `clearPending()` is dead code — the described safety timeout does not exist | `CommandNotifier` | 3 |
+| P16 | Audit log writes fail ~78×/day: composite key `(id, created_at)` is set in `@PrePersist`, which Hibernate forbids — audit entries silently lost, and it historically killed command results (P0 findings §3.1) | `AuditLog.onCreate`, `AuditLogService.persistAuditLog` | 1 (decision D10) |
+| P17 | `/actuator/health` permanently DOWN: push health indicator counts all-time failed jobs (130 dead-token `NotRegistered` rows) instead of recent ones — cannot signal real problems | `NotificationHealthIndicators.PushDeliveryHealthIndicator` | 1 (small) |
 
 ### Not yet verified (Phase 0 answers these)
 
@@ -96,6 +98,152 @@ device connects.
 
 Each phase section has: goal, changes, tests, acceptance criteria, rollout,
 and an implementation prompt that can be given to the coding agent as-is.
+
+---
+
+## 3. Phase 0 findings (measured 2026-12-07)
+
+Read-only diagnosis on production. No code, data or configuration was changed.
+
+### 3.1 Why the 614 commands are stuck
+
+All 614 open rows (`ACK` 392, `SENT` 131, `PENDING` 91) are `USER` source
+with empty `last_error`, spread over 9 machines. Distribution by month:
+
+| Status | 2026-09 | 2026-10 | 2026-11 | 2026-12 |
+|---|---|---|---|---|
+| ACK | 361 | 0 | 31 | 0 |
+| PENDING | 91 | 0 | 0 | 0 |
+| SENT | 72 | 26 | 30 | 3 |
+
+**All 614 were created before the 2026-12-06 fix** (commit `750a6f6`, deployed
+12:00 UTC). Since that deploy: **63 commands created, 63 reached a terminal
+status (DONE)** — zero new stuck rows. The disease is already cured; only the
+historical residue remains for the Phase 1 backfill (decision D1).
+
+Two distinct root causes identified:
+
+**Cause A — `SENT → DONE` race (killed 32 commands).** The state machine
+rejects `SENT → DONE` as invalid (DONE may only follow ACK). But the gateway
+publishes SENT when the bytes hit the socket and DONE when the reply arrives
+— and RabbitMQ does not guarantee the backend processes them in that order.
+When DONE is consumed first, `validateTransition` throws
+`IllegalStateException`, the listener container rejects the message, and it
+lands in the DLQ. 32 occurrences in the last 30 days of logs; none since the
+December fix (which publishes ACK before DONE, narrowing the race window but
+not eliminating it — Phase 4 must handle out-of-order results explicitly).
+The September PENDING/ACK concentration matches the rollout of the result
+pipeline itself (`3185be1` ACK publish fix Sept 15, `3d9b9fc` DONE publish
+Sept 23): September commands never had a working DONE path at all.
+
+**Cause B — audit log persistence bug (killed 12 commands, still live).**
+`AuditLog` uses a composite key `(id, created_at)` where `created_at` is set
+in `@PrePersist`. Hibernate captures the entity key *before* `@PrePersist`
+runs, so when the key materializes the persistence context sees a *different*
+key and throws `JpaSystemException: identifier of an instance of
+AuditLog was altered`. When this happened inside the command-result
+transaction, the whole result processing rolled back and the message was
+rejected to the DLQ. **This bug is still firing today: 78 occurrences on
+2026-12-07, silently dropping audit entries** (25 COMMAND_ISSUE, 7
+TOKEN_REFRESH, 5 LOGIN, 2 LOGOUT lost in one day). It no longer kills
+commands because audit persistence is now decoupled, but it violates rule 6
+(every command must be auditable). Needs its own fix — simplest is setting
+`id` and `createdAt` in the constructor/factory instead of `@PrePersist`, or
+dropping the composite key. **Added as problem P16.**
+
+### 3.2 Dead-letter queue contents
+
+45 messages in `yantrago.command.result.dlq`, all `rejected` from
+`yantrago.command.result.queue` (consumer exception, not TTL). Composition:
+42 DONE, 2 ACK, 1 SENT. Deaths cluster Sept 15–24 (pipeline bring-up) and
+Nov 2–30 (the two causes above); **zero new deaths since Nov 30**. The
+corresponding machine_commands rows: 41 are still stuck in ACK, 2 TIMEOUT,
+1 PENDING — confirming these messages are the missing completions.
+Replaying them after Phase 1 (which makes the consumer tolerant) would move
+41 of the 614 stuck rows to DONE with real device-confirmed data — a better
+backfill than blanket-closing everything. **This changes the D9
+recommendation: replay, don't discard.**
+
+### 3.3 Reply timing baseline (decides the Phase 1 timeout)
+
+489 commands in 30 days of gateway logs; 458 matched ACK replies:
+
+| Metric | Value |
+|---|---|
+| median | **0.9 s** |
+| p90 | 1.7 s |
+| p95 | **2.3 s** |
+| p99 | 18.8 s |
+| max | 31.1 s |
+| under 5 s | 97% |
+| over 60 s | **0%** |
+
+**A 60-second timeout is correct, possibly generous.** No reply in 30 days
+took longer than 31.1 s. 60 s covers ~2× the observed maximum; going lower
+(e.g. 45 s) would still cover every observed reply. Recommend keeping 60 s
+as planned — the cost of waiting is small, the cost of a false timeout is a
+user retrying against a machine that actually switched.
+
+### 3.4 Concurrent commands per machine (Phase 2 input)
+
+4,447 command pairs on the same machine within 60 seconds of each other;
+1,203 within 10 seconds. These are mostly users double-pressing or pressing
+ON right after OFF. **Yes, concurrent open commands are common in
+production** — Phase 2 (one command per machine) is justified by real
+behavior, not theory.
+
+### 3.5 Telemetry cost
+
+Per-message processing time is not measurable: neither consumer logs timing
+and no metrics exist (gap — worth adding a timer in Phase 4). Volume is
+trivially small today: ~390 device events/day, ~1 per minute average, peak
+4/minute — processing cost is irrelevant at 16 devices and only matters at
+10K scale, where Phase 7 measures it for real.
+
+### 3.6 Admin web
+
+`useSendCommand()` exists in `admin-web/src/hooks/use-machines.ts` but is
+**never imported by any page** — dead code. Admin web does not send commands
+in practice. All command traffic is the mobile app.
+
+### 3.7 "External Power Cut" correlation
+
+13 EPC inbox items all-time. 6 followed an OFF command within 90 seconds
+(typically 14–21 s after — consistent with the relay-cut side effect).
+**7 occurred with no close preceding OFF** — i.e. about half are *not*
+explained by the relay. Those are either real power interruptions or
+device-side noise. This doesn't change the Phase 0A decision (already
+shipped: no user notification), but it means the alarm still carries
+information for admins; keeping it in the admin alerts page was correct.
+
+### 3.8 Push failure noise (health check)
+
+All 130 failed push jobs are `NotRegistered` — dead FCM tokens (app
+uninstalled, token rotated, old phones). Zero failures after the Dec 7
+deploy. This is normal wear, but because the health indicator counts
+**all-time** failures (threshold 100), `/actuator/health` is stuck at DOWN
+and cannot signal real new problems. Fix: count only recent failures
+(e.g. last hour) and/or prune old FAILED rows. **Added as problem P17.**
+Also confirmed: health-details require authorization (401 unauthenticated)
+— no information leak.
+
+### 3.9 Bonus measurements (for Phases 3/6/7)
+
+- **WebSocket churn is the loudest signal in nginx**: 6,711 of 8,773
+  requests yesterday (76%) were `/ws` handshakes — apps reconnect
+  constantly. REST polling is modest (199 machine-detail, 141 telemetry,
+  94 list calls/day across ~22 users). Per-user REST load is small; the
+  connection lifecycle is what needs sizing at 10K users (G4).
+- Only 31 days of logs retained — the timing baseline can't reach further
+  back, which was sufficient.
+
+### Items that could not be determined
+
+- Exact per-message processing time in telemetry consumers (no timing
+  instrumentation exists). Mitigation: volume is 4 orders of magnitude
+  below anything that matters; Phase 4 adds a timer, Phase 7 measures.
+- Why 3 SENT rows exist in the first days of December before the fix —
+  consistent with the pre-fix race window, no separate cause found.
 
 ---
 
@@ -241,6 +389,10 @@ changed and what was verified, then stop and wait for approval.
 
 ## Phase 0 — Diagnosis and baseline
 
+> **Status: COMPLETE 2026-12-07. Findings in section 3. Key results: disease already cured by the
+> Dec 6 fix (63/63 commands terminal since deploy); two root causes found (SENT→DONE race, audit-log
+> bug — the latter still live); 60s timeout confirmed (max reply 31.1s); DLQ replay recommended.**
+
 **Goal:** know why commands are stuck today and record numbers to compare
 against later. No code or data changes.
 
@@ -301,6 +453,70 @@ could not be determined. Then stop and wait for approval.
 
 ## Phase 1 — Command timeout
 
+> **Status: implemented and tested locally, NOT yet committed/deployed
+> (2026-12-07).** Backend suite green (706+ tests, 0 failures — incl. 18 new
+> processor tests, 6 scheduler tests, 4 consumer tests, 2 audit-fix
+> regression tests); gateway suite green (incl. 6 registry tests, 5 new
+> direction-guard tests). V58 backfill NOT written — pending explicit owner
+> approval with exact SQL and row count (see "Existing stuck commands").
+>
+> **Deliberate deviations from the original design text below:**
+> 1. Terminal verdicts (DONE/FAILED/TIMEOUT) are accepted from **every** open
+>    state, not only the ones the strict chain allows. Phase 0 cause A showed
+>    the SENT → DONE race cannot be prevented at the publisher, so the backend
+>    must tolerate out-of-order results — otherwise the DLQ keeps filling with
+>    real completions. Progress updates (QUEUED/SENT/ACK) keep strict forward
+>    ordering; stale ones are dropped as no-ops in the processor.
+> 2. The direction guard drops a contradicting reply **without consuming**
+>    the pending entry, so the pending command's own reply can still arrive
+>    (the plan said "logged and dropped" — the entry-keeping detail is the
+>    only way the pending command can still complete normally).
+> 3. Audit-log fix (D10) implemented here as approved: composite key parts
+>    (id, created_at) are assigned in `AuditLogService.persistAuditLog`
+>    before `save()`, never in `@PrePersist`.
+>
+> **Schedule-interplay verification (P1-8):** no code change needed.
+> `ScheduleExecutionService.sweep` treats TIMEOUT as terminal
+> (`TERMINAL_COMMAND_STATES` includes it) and its own inline `timeoutCommand`
+> reconciler remains as the backstop for results lost entirely. With Phase 1
+> the generic 60s sweep fires first: the command reaches TIMEOUT through the
+> shared processor, the schedule callback `onScheduledCommandResult` records
+> the error and leaves the run DISPATCHED, and the existing retry pass
+> re-dispatches or finishes FAILED exactly as before. A run cannot be timed
+> out twice because the command row lock inside the processor serializes
+> both closers, and the loser sees a terminal state and drops the result.
+
+> **Pre-verification gap audit (2026-12-07) — three gaps found and fixed,
+> suites green again after the fixes:**
+> 1. **Registry-expiry timing race (real bug).** Registry entries expired at
+>    exactly the timeout measured from gateway dispatch, but the backend
+>    closes commands at creation + timeout plus up to one sweep interval
+>    (10s) — a reply arriving in that window would have been dropped at the
+>    gateway while the command was still open backend-side: a false TIMEOUT
+>    for a machine that complied. Fix: the registry expiry is now a separate,
+>    deliberately generous setting (command.pending-entry-expiry-seconds,
+>    default 120). The backend remains the authoritative decider of lateness
+>    — it drops stale results gracefully under the row lock, so gateway-side
+>    expiry only needs to be a backstop, never tighter than the backend's
+>    worst-case close.
+> 2. **Non-atomic peek-then-remove in the gateway reply path (real race).**
+>    The direction guard peeked at the entry and the credit step removed it
+>    in two separate map operations; a concurrent dispatch overwriting the
+>    entry in between would have been credited with the old command's reply
+>    — the exact P13 bug the guard exists to prevent. Fix: atomic
+>    compare-and-remove (removeIfSame); a stale peek means the reply is not
+>    credited. New registry test covers the race.
+> 3. **V57/V58 Flyway ordering trap.** The index migration was numbered V58
+>    while V57 was reserved for the not-yet-approved backfill. Since Flyway
+>    applies migrations strictly in version order (no out-of-order), writing
+>    V57 later would have failed validation on every environment that already
+>    applied V58. Fix: the index migration is renumbered to V57 (nothing was
+>    deployed yet); the backfill, once approved, will be written as V58.
+> Also removed per the no-dead-code rule: CommandService.transitionCommand,
+> recordAttempt and updateConfirmedRelayState (logic moved into
+> CommandResultProcessor; zero production callers remained) plus their
+> tests, and the now-unused constructor dependencies.
+
 **Goal:** every command reaches a terminal status. An unanswered command
 becomes `TIMEOUT` after a fixed time, with the same audit trail, live update
 and notification as any other result.
@@ -359,7 +575,7 @@ The 614 old open commands must not go through the new job: each would send
 a "command timed out" notification to a user for a command that is months
 old.
 
-- Migration `V57__close_stale_commands.sql`: set status `TIMEOUT`,
+- Migration `V58__close_stale_commands.sql`: set status `TIMEOUT`,
   `completed_at = now()`, `last_error = 'Closed by timeout backfill'` for
   open commands older than one hour. No notifications.
 - This is a production data change and **needs explicit approval** before
@@ -369,8 +585,8 @@ old.
 
 ### Database
 
-- `V57__close_stale_commands.sql` (above).
-- `V58__open_commands_index.sql`: partial index for the job's query:
+- `V58__close_stale_commands.sql` (above).
+- `V57__open_commands_index.sql`: partial index for the job's query:
   `CREATE INDEX idx_machine_commands_open ON machine_commands(created_at) WHERE status IN ('PENDING','QUEUED','SENT','ACK');`
 
 ### Files
@@ -452,8 +668,8 @@ Build:
    older than the timeout and younger than 24 hours, oldest first, and
    closes each through the processor in its own transaction with error
    text "No response from device within <n> seconds".
-5. Flyway V58: partial index on machine_commands(created_at) for open
-   statuses. Do NOT write V57 (backfill of old stuck commands) until the
+5. Flyway V57: partial index on machine_commands(created_at) for open
+   statuses. Do NOT write V58 (backfill of old stuck commands) until the
    user has approved the data change; ask first and show the exact SQL and
    the row count it will touch.
 6. PendingCommandRegistry: keep registration time and command type with
@@ -1091,12 +1307,13 @@ request rates in Phase 0 and extrapolate.
 
 | # | Decision | Needed before |
 |---|---|---|
-| D1 | Approve closing the old stuck commands (data change, no notifications) | Phase 1 migration `V57` |
-| D2 | Command timeout value (proposed 60 s, confirmed by Phase 0 timing) | Phase 1 |
+| D1 | Approve closing the old stuck commands (data change, no notifications) | Phase 1 migration `V58` |
+| D2 | Command timeout value (proposed 60 s, confirmed by Phase 0 timing: max observed reply 31.1 s in 30 days) | Phase 1 |
 | D4 | Staging sized for the 10,000-device test | Phase 7 |
 | D5 | Date for switching production to the Netty engine | Phase 6c |
 | D8 | Delete the 12 existing "External Power Cut" items from users' notification lists (default: leave them) | optional, after Phase 0A |
-| D9 | Discard or replay the 45 dead-lettered command-result messages, per group, once Phase 0 identifies them | after Phase 1 |
+| D9 | ~~Discard or replay the 45 dead-lettered messages~~ **Phase 0 finding changes the recommendation: replay them** — 42 are real device-confirmed completions that would move 41 of the 614 stuck commands to DONE with genuine data instead of assumption (§3.2) | after Phase 1 |
+| D10 | Fix the audit-log persistence bug (P16) — it is still dropping COMMAND_ISSUE/LOGIN audit entries daily; small fix, big compliance value | Phase 1 (recommended: fold in, it touches the same result path) |
 
 ### Decisions already made
 

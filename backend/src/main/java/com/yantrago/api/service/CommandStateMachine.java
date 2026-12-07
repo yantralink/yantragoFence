@@ -16,7 +16,7 @@ import java.util.Set;
  * Per AGENTS.md rule 6: all commands must be auditable via machine_commands + command_attempts.
  *
  * Valid transitions:
- *   PENDING → QUEUED, SENT, FAILED
+ *   PENDING → QUEUED, SENT, FAILED, TIMEOUT
  *   QUEUED  → SENT, FAILED, TIMEOUT
  *   SENT    → ACK, FAILED, TIMEOUT
  *   ACK     → DONE, FAILED, TIMEOUT
@@ -37,9 +37,20 @@ public class CommandStateMachine {
 
     static {
         TRANSITIONS = new EnumMap<>(CommandState.class);
-        TRANSITIONS.put(CommandState.PENDING, EnumSet.of(CommandState.QUEUED, CommandState.SENT, CommandState.ACK, CommandState.FAILED));
-        TRANSITIONS.put(CommandState.QUEUED, EnumSet.of(CommandState.SENT, CommandState.FAILED, CommandState.TIMEOUT));
-        TRANSITIONS.put(CommandState.SENT, EnumSet.of(CommandState.ACK, CommandState.FAILED, CommandState.TIMEOUT));
+        // Terminal verdicts (DONE/FAILED/TIMEOUT) are accepted from every
+        // non-terminal state: RabbitMQ does not guarantee the backend
+        // processes SENT/ACK/DONE in publish order, and a device verdict is
+        // authoritative evidence regardless of which progress updates
+        // arrived before it (P2, Phase 0 finding — the SENT → DONE race
+        // dead-lettered 32 real completions). Progress updates (QUEUED/SENT/
+        // ACK) keep strict forward ordering; stale ones are dropped by the
+        // result processor, not by the state machine.
+        TRANSITIONS.put(CommandState.PENDING, EnumSet.of(CommandState.QUEUED, CommandState.SENT, CommandState.ACK,
+                CommandState.DONE, CommandState.FAILED, CommandState.TIMEOUT));
+        TRANSITIONS.put(CommandState.QUEUED, EnumSet.of(CommandState.SENT, CommandState.ACK,
+                CommandState.DONE, CommandState.FAILED, CommandState.TIMEOUT));
+        TRANSITIONS.put(CommandState.SENT, EnumSet.of(CommandState.ACK,
+                CommandState.DONE, CommandState.FAILED, CommandState.TIMEOUT));
         TRANSITIONS.put(CommandState.ACK, EnumSet.of(CommandState.DONE, CommandState.FAILED, CommandState.TIMEOUT));
         TRANSITIONS.put(CommandState.DONE, EnumSet.noneOf(CommandState.class));
         TRANSITIONS.put(CommandState.FAILED, EnumSet.noneOf(CommandState.class));

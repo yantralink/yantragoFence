@@ -217,7 +217,7 @@ public class ScheduleExecutionService {
      * One sweep of the retry + reconciliation pass. Called each scheduler tick.
      *
      * Intentionally NOT @Transactional: per-run work commits independently,
-     * and inner @Transactional calls (dispatch/transitionCommand) would poison
+     * and inner @Transactional calls would poison
      * a shared tx rollback-only when they throw.
      *
      * 1. Stale undispatched ON runs → MISSED (never fired late — safety).
@@ -350,7 +350,7 @@ public class ScheduleExecutionService {
     }
 
     /**
-     * Times out a stuck command inline (no @Transactional transitionCommand
+     * Times out a stuck command inline (no @Transactional service
      * call — a thrown exception there would mark the surrounding tx
      * rollback-only). Records a terminal attempt so the audit trail shows
      * the reconciliation.

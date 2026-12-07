@@ -26,6 +26,16 @@ spring:
       simple:
         default-requeue-rejected: false   # rejected messages are dead-lettered (not requeued forever)
 
+# Pending-entry expiry — how long a dispatched command's entry lives in the
+# registry. Must be generous: the backend closes commands at the timeout (60s)
+# plus up to one sweep interval (10s) measured from command creation, and the
+# backend is the authoritative decider of lateness (stale results are dropped
+# there under the row lock). Expiring entries too eagerly here would drop
+# replies the backend would still have accepted — a false TIMEOUT. P13 only
+# needs this as a backstop for commands the backend has already closed.
+command:
+  pending-entry-expiry-seconds: ${COMMAND_PENDING_ENTRY_EXPIRY_SECONDS:120}
+
 # TCP server ports
 tcp:
   server:

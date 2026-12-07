@@ -42,6 +42,14 @@ class CommandResultServiceTest {
                 deviceMappingCacheService, telemetryForwardService);
     }
 
+    private PendingCommandRegistry.PendingEntry pendingEntry(String commandType) {
+        PendingCommandRegistry.PendingEntry entry = new PendingCommandRegistry.PendingEntry(
+                commandId, commandType, Instant.now());
+        when(pendingCommandRegistry.get(imei)).thenReturn(entry);
+        when(pendingCommandRegistry.removeIfSame(imei, entry)).thenReturn(true);
+        return entry;
+    }
+
     @Test
     void heartbeatReportsBothRelayStatesWithoutCompletingACommand() {
         UUID deviceId = UUID.randomUUID();
@@ -66,7 +74,7 @@ class CommandResultServiceTest {
     @Test
     @DisplayName("processCommandReply should publish ACK then DONE on success")
     void processCommandReply_shouldPublishAckThenDoneOnSuccess() {
-        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+        pendingEntry(null);
 
         commandResultService.processCommandReply(imei, true, "OK", "ON");
 
@@ -84,7 +92,7 @@ class CommandResultServiceTest {
 
     private String publishedDoneState(String replyText) {
         reset(commandResultProducer);
-        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+        pendingEntry(null);
 
         commandResultService.processCommandReply(imei, true, replyText, null);
 
@@ -121,7 +129,7 @@ class CommandResultServiceTest {
     @Test
     @DisplayName("A handler-reported state wins over the reply text")
     void processCommandReply_shouldKeepHandlerReportedState() {
-        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+        pendingEntry(null);
 
         commandResultService.processCommandReply(imei, true, "Restore fuel supply: Success!", "OFF");
 
@@ -133,7 +141,7 @@ class CommandResultServiceTest {
     @Test
     @DisplayName("processCommandReply should publish only FAILED on failure")
     void processCommandReply_shouldPublishFailedOnFailure() {
-        when(pendingCommandRegistry.remove(imei)).thenReturn(commandId);
+        pendingEntry(null);
 
         commandResultService.processCommandReply(imei, false, "Device error", "OFF");
 
@@ -146,9 +154,98 @@ class CommandResultServiceTest {
     @Test
     @DisplayName("processCommandReply should ignore reply when no pending command")
     void processCommandReply_shouldIgnoreWhenNoPendingCommand() {
-        when(pendingCommandRegistry.remove(imei)).thenReturn(null);
+        when(pendingCommandRegistry.get(imei)).thenReturn(null);
 
         commandResultService.processCommandReply(imei, true, "OK", "ON");
+
+        verify(commandResultProducer, never()).publishCommandResult(any());
+    }
+
+    // ---------- Phase 1: direction guard ----------
+
+    @Test
+    @DisplayName("Direction guard: reply matching the pending command direction is processed normally")
+    void processCommandReply_shouldProcessWhenDirectionMatches() {
+        pendingEntry("OFF");
+
+        commandResultService.processCommandReply(imei, true,
+                "Cut off the fuel supply: Success! Speed:0 km/h.", null);
+
+        ArgumentCaptor<CommandResultMessage> captor = ArgumentCaptor.forClass(CommandResultMessage.class);
+        verify(commandResultProducer, times(2)).publishCommandResult(captor.capture());
+        CommandResultMessage done = captor.getAllValues().get(1);
+        assertEquals(CommandResultMessage.STATUS_DONE, done.getStatus());
+        assertEquals(commandId, done.getCommandId());
+        assertEquals("OFF", done.getFencingState());
+        verify(pendingCommandRegistry).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("Direction guard: contradicting reply is dropped and the pending entry is kept")
+    void processCommandReply_shouldDropWhenDirectionContradicts() {
+        // An ON command is pending, but the reply is an OFF-direction answer —
+        // a late reply to an earlier (timed-out) OFF command (P13).
+        pendingEntry("ON");
+
+        commandResultService.processCommandReply(imei, true,
+                "Cut off the fuel supply: Success! Speed:0 km/h.", null);
+
+        verify(commandResultProducer, never()).publishCommandResult(any());
+        // The pending entry must survive: the ON command's own reply can still arrive.
+        verify(pendingCommandRegistry, never()).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("Direction guard: contradicting ON-direction reply to a pending OFF command is dropped")
+    void processCommandReply_shouldDropOnDirectionReplyWhenOffIsPending() {
+        pendingEntry("OFF");
+
+        commandResultService.processCommandReply(imei, true,
+                "Restore fuel supply: Success!", null);
+
+        verify(commandResultProducer, never()).publishCommandResult(any());
+        verify(pendingCommandRegistry, never()).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("Direction guard: direction-neutral reply text is credited regardless of type")
+    void processCommandReply_shouldProcessWhenDirectionUnknown() {
+        // "OK" carries no direction information — the guard cannot
+        // contradict, so the reply is processed even for an ON command.
+        pendingEntry("ON");
+
+        commandResultService.processCommandReply(imei, true, "OK", null);
+
+        verify(commandResultProducer, times(2)).publishCommandResult(any());
+        verify(pendingCommandRegistry).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("Direction guard: deferred OFF-direction reply matches a pending OFF command")
+    void processCommandReply_shouldProcessDeferredReplyMatchingDirection() {
+        // A deferred execution still answers the OFF command — direction
+        // matches, so it is processed even though no state is confirmed yet.
+        pendingEntry("OFF");
+
+        commandResultService.processCommandReply(imei, true,
+                "GPS not fixed, Cut off the fuel supply operation delay execution!", null);
+
+        verify(commandResultProducer, times(2)).publishCommandResult(any());
+        verify(pendingCommandRegistry).removeIfSame(eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("Direction guard: an expired entry is not credited")
+    void processCommandReply_shouldNotCreditExpiredEntry() {
+        // The entry is older than the command timeout — the backend already
+        // closed the command as TIMEOUT, so the reply must not be credited.
+        PendingCommandRegistry.PendingEntry entry = new PendingCommandRegistry.PendingEntry(
+                commandId, "ON", Instant.now());
+        when(pendingCommandRegistry.get(imei)).thenReturn(entry);
+        when(pendingCommandRegistry.isExpired(entry)).thenReturn(true);
+        when(pendingCommandRegistry.removeIfSame(imei, entry)).thenReturn(true);
+
+        commandResultService.processCommandReply(imei, true, "Restore fuel supply: Success!", null);
 
         verify(commandResultProducer, never()).publishCommandResult(any());
     }
