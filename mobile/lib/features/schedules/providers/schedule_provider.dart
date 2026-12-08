@@ -9,22 +9,33 @@ import 'package:yantrago/features/schedules/models/machine_schedule.dart';
 /// Returns null when no schedule is configured (backend responds 204 with an
 /// empty body). Watches [currentUserProvider] so it re-fetches on auth change.
 /// Per AGENTS.md rule 7: organization_id comes from JWT, never the request body.
-final machineScheduleProvider =
-    FutureProvider.family<MachineSchedule?, String>((ref, machineId) async {
-  final user = ref.watch(currentUserProvider);
-  if (user == null) return null;
+final machineScheduleProvider = FutureProvider.family<MachineSchedule?, String>(
+  (ref, machineId) async {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return null;
 
-  final dio = ref.watch(apiClientProvider);
-  final response = await dio.get('/api/v1/machines/$machineId/schedule');
-  final data = response.data;
-  if (data == null || (data is Map && data.isEmpty)) return null;
-  return MachineSchedule.fromJson(Map<String, dynamic>.from(data as Map));
-});
+    final dio = ref.watch(apiClientProvider);
+    final response = await dio.get('/api/v1/machines/$machineId/schedule');
+    final data = response.data;
+    // 204 No Content arrives as an empty string (no JSON content-type, so
+    // Dio decodes the zero-length body as utf8 '') — not as null. Missing
+    // this case threw on the cast below and trapped first-time users in the
+    // error retry card instead of the schedule setup CTA.
+    if (data == null ||
+        (data is String && data.isEmpty) ||
+        (data is Map && data.isEmpty)) {
+      return null;
+    }
+    return MachineSchedule.fromJson(Map<String, dynamic>.from(data as Map));
+  },
+);
 
 /// Recent schedule execution runs — GET /api/v1/machines/{id}/schedule/runs.
 /// Newest first (backend orders by scheduled_slot desc).
-final scheduleRunsProvider =
-    FutureProvider.family<List<ScheduleRun>, String>((ref, machineId) async {
+final scheduleRunsProvider = FutureProvider.family<List<ScheduleRun>, String>((
+  ref,
+  machineId,
+) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return const [];
 
@@ -48,13 +59,17 @@ class ScheduleActions {
   final Dio _dio;
   const ScheduleActions(this._dio);
 
-  Future<MachineSchedule> upsert(String machineId, MachineSchedule draft) async {
+  Future<MachineSchedule> upsert(
+    String machineId,
+    MachineSchedule draft,
+  ) async {
     final response = await _dio.put(
       '/api/v1/machines/$machineId/schedule',
       data: draft.toUpsertJson(),
     );
     return MachineSchedule.fromJson(
-        Map<String, dynamic>.from(response.data as Map));
+      Map<String, dynamic>.from(response.data as Map),
+    );
   }
 
   Future<MachineSchedule> setEnabled(String machineId, bool enabled) async {
@@ -63,12 +78,14 @@ class ScheduleActions {
       data: {'enabled': enabled},
     );
     return MachineSchedule.fromJson(
-        Map<String, dynamic>.from(response.data as Map));
+      Map<String, dynamic>.from(response.data as Map),
+    );
   }
 
   Future<void> delete(String machineId) =>
       _dio.delete('/api/v1/machines/$machineId/schedule');
 }
 
-final scheduleActionsProvider =
-    Provider<ScheduleActions>((ref) => ScheduleActions(ref.watch(apiClientProvider)));
+final scheduleActionsProvider = Provider<ScheduleActions>(
+  (ref) => ScheduleActions(ref.watch(apiClientProvider)),
+);
