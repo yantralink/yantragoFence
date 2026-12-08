@@ -32,24 +32,16 @@
   var SATELLITE_ATTRIBUTION =
     'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 
-  // Inline-SVG machine marker (excavator) inside a white circular badge —
-  // replaces the default Leaflet pin to match the approved map mockup.
+  // Text marker inside a white circular badge — replaces the default
+  // Leaflet pin to match the approved map mockup.
   var MACHINE_MARKER_HTML =
-    '<div style="width:36px;height:36px;border-radius:50%;' +
+    '<div style="width:48px;height:48px;box-sizing:border-box;border-radius:50%;' +
     'background:#ffffff;border:2px solid #22C55E;' +
     'box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;' +
     'align-items:center;justify-content:center;">' +
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="26" height="26">' +
-    '<path d="M28 8 L38 17 L35 21 L25 13 Z" fill="#F5A623"/>' +
-    '<path d="M36 16 L43 24 L40 27 L33 20 Z" fill="#D98E1B"/>' +
-    '<path d="M41 24 q5 2 4 7 l-7 -2 Z" fill="#B87714"/>' +
-    '<rect x="6" y="15" width="10" height="9" rx="1" fill="#F5A623"/>' +
-    '<rect x="16" y="19" width="13" height="5" fill="#2B5F8A"/>' +
-    '<rect x="4" y="26" width="27" height="8" rx="4" fill="#37474F"/>' +
-    '<circle cx="10" cy="30" r="2.4" fill="#90A4AE"/>' +
-    '<circle cx="17" cy="30" r="2.4" fill="#90A4AE"/>' +
-    '<circle cx="24" cy="30" r="2.4" fill="#90A4AE"/>' +
-    '</svg></div>';
+    '<span style="color:#15803D;font-family:Arial,sans-serif;' +
+    'font-size:14px;font-weight:800;line-height:1;letter-spacing:0.5px;">MSF</span>' +
+    '</div>';
 
   var map = null;
   var marker = null;
@@ -139,9 +131,9 @@
     return L.divIcon({
       className: 'machine-div-icon',
       html: MACHINE_MARKER_HTML,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
-      popupAnchor: [0, -18]
+      iconSize: [48, 48],
+      iconAnchor: [24, 24],
+      popupAnchor: [0, -24]
     });
   }
 
