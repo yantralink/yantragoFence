@@ -35,13 +35,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final user = ref.watch(profileProvider);
     final l10n = context.l10n;
     final colors = ProfileTheme.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // No AppBar on this screen — the farm-field band carries the title,
     // so set status-bar icon contrast here.
-    final overlayStyle = isDark
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark;
+    const overlayStyle = SystemUiOverlayStyle.dark;
 
     if (user == null) {
       return AnnotatedRegion<SystemUiOverlayStyle>(

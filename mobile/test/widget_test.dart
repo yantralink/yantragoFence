@@ -53,4 +53,28 @@ void main() {
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(_secureStorageChannel, null);
   });
+
+  testWidgets('App stays on the light theme when the device is in dark mode',
+      (WidgetTester tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      _secureStorageChannel,
+      _mockSecureStorage,
+    );
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+    await tester.pumpWidget(const ProviderScope(child: YantraGoApp()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final MaterialApp app = tester.widget(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.light);
+    expect(app.darkTheme?.brightness, Brightness.light);
+    final BuildContext context = tester.element(find.byType(Scaffold).first);
+    expect(Theme.of(context).brightness, Brightness.light);
+
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(_secureStorageChannel, null);
+  });
 }

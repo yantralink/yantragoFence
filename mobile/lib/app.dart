@@ -160,7 +160,8 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
       title: 'YantraGO', // always-en: brand name
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      darkTheme: AppTheme.lightTheme,
+      themeMode: ThemeMode.light,
       locale: locale,
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
         AppLocalizations.delegate,

@@ -29,11 +29,10 @@ class MachineListPage extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final l10n = context.l10n;
     final colors = MachineListTheme.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // No AppBar on this screen, so set status-bar icon contrast here.
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: colors.pageBackground,
         body: SafeArea(
