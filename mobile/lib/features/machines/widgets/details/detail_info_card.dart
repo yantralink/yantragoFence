@@ -95,10 +95,11 @@ class DetailInfoCard extends StatelessWidget {
                     child: Text(
                       value!,
                       textAlign: valueEmphasized ? TextAlign.center : null,
-                      style: MachineDetailText.cardValue(base).copyWith(
-                        color: valueColor,
-                        fontWeight: valueEmphasized ? FontWeight.w800 : null,
-                      ),
+                      style:
+                          (valueEmphasized
+                                  ? MachineDetailText.cardValueEmphasized(base)
+                                  : MachineDetailText.cardValue(base))
+                              .copyWith(color: valueColor),
                       // Two lines at most: rows stay height-consistent through
                       // IntrinsicHeight, and a long honest value (e.g. English
                       // "Not available" at narrow widths) wraps instead of

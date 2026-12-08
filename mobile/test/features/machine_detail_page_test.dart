@@ -726,10 +726,11 @@ void main() {
     expect(find.text('No voltage report'), findsNothing);
   });
 
-  testWidgets('battery zone labels follow the documented thresholds', (
+  testWidgets('battery card shows only the percentage, no zone descriptions', (
     tester,
   ) async {
-    // 10.8 V → 10% boundary zone, below critical threshold area.
+    // UI refinement: the battery card carries the percentage alone —
+    // Battery Level / Battery Low / Battery Full descriptions removed.
     await _pump(
       tester,
       _overrides(
@@ -738,7 +739,9 @@ void main() {
       ),
     );
     expect(find.text('100%'), findsOneWidget);
-    expect(find.text('Battery Full'), findsOneWidget);
+    expect(find.text('Battery Full'), findsNothing);
+    expect(find.text('Battery Level'), findsNothing);
+    expect(find.text('Battery Low'), findsNothing);
   });
 
   testWidgets('ON/OFF buttons are present and tappable', (tester) async {

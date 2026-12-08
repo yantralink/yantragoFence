@@ -73,6 +73,17 @@ class MachineDetailText {
   static TextStyle cardValue(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 16, fontWeight: FontWeight.w600);
 
+  /// Emphasized information card value — 20sp extra-bold, used where the
+  /// value is the card's only state indicator (machine status, battery,
+  /// signal, voltage) and is centered in the card body. Two-line values
+  /// at this size still fit the uniform grid row height, which is driven
+  /// by the taller bulb cards.
+  static TextStyle cardValueEmphasized(TextStyle? base) =>
+      (base ?? const TextStyle()).copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+      );
+
   /// Supporting detail — 13sp medium, compacted for the no-scroll layout.
   static TextStyle supporting(TextStyle? base) => (base ?? const TextStyle())
       .copyWith(fontSize: 13, fontWeight: FontWeight.w500);

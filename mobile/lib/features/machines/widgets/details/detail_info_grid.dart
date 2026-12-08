@@ -127,7 +127,9 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         valueColor: style.strong,
         valueEmphasized: true,
       ),
-      // 2. Battery — approximate percentage from the backend.
+      // 2. Battery — approximate percentage from the backend. The
+      // percentage is the card's only content: zone descriptions were
+      // removed per the UI refinement so the value reads on its own.
       DetailInfoCard(
         iconAsset: batteryPct != null && batteryPct < kExternalBatteryLowPct
             ? MachineDetailAssets.batteryLow
@@ -138,14 +140,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         label: l10n.metricLabelBattery,
         value: batteryPct == null ? l10n.valueNotAvailable : '$batteryPct%',
         valueColor: colors.textPrimary,
-        detail: batteryPct == null
-            ? null
-            : switch (externalBatteryZone(batteryPct)) {
-                BatteryZone.critical => l10n.batteryCriticalLow,
-                BatteryZone.low => l10n.batteryLow,
-                BatteryZone.normal => l10n.batteryLevel,
-                BatteryZone.full => l10n.batteryFull,
-              },
+        valueEmphasized: true,
       ),
       // 3. Charging status — encoded battery level, else honest.
       DetailInfoCard(
@@ -205,6 +200,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
             ? l10n.valueNotAvailable
             : '${telemetry.voltage!.toStringAsFixed(2)} V',
         valueColor: colors.textPrimary,
+        valueEmphasized: true,
         detail: telemetry.voltage == null ? l10n.metricNoReport : null,
       ),
     ];
@@ -258,6 +254,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         label: l10n.metricLabelDeviceSignal,
         value: l10n.valueNotAvailable,
         valueColor: colors.textPrimary,
+        valueEmphasized: true,
         detail: l10n.metricNoReport,
       );
     }
@@ -276,6 +273,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
       label: l10n.metricLabelDeviceSignal,
       value: '$signal/4',
       valueColor: colors.textPrimary,
+      valueEmphasized: true,
     );
   }
 }
