@@ -51,6 +51,7 @@ public class CustomerService {
     private final SessionRevocationService sessionRevocationService;
     private final UserErasureService userErasureService;
     private final AuditLogService auditLogService;
+    private final NotificationPreferenceSeeder notificationPreferenceSeeder;
 
     public CustomerService(CustomerRepository customerRepository,
                            MachineRepository machineRepository,
@@ -63,7 +64,8 @@ public class CustomerService {
                            JdbcTemplate jdbcTemplate,
                            SessionRevocationService sessionRevocationService,
                            UserErasureService userErasureService,
-                           AuditLogService auditLogService) {
+                           AuditLogService auditLogService,
+                           NotificationPreferenceSeeder notificationPreferenceSeeder) {
         this.customerRepository = customerRepository;
         this.machineRepository = machineRepository;
         this.machineAssignmentRepository = machineAssignmentRepository;
@@ -76,6 +78,7 @@ public class CustomerService {
         this.sessionRevocationService = sessionRevocationService;
         this.userErasureService = userErasureService;
         this.auditLogService = auditLogService;
+        this.notificationPreferenceSeeder = notificationPreferenceSeeder;
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +133,10 @@ public class CustomerService {
             jdbcTemplate.update("INSERT INTO user_roles (user_id, role_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
                     savedUser.getId(), role.getId());
         });
+
+        // Seed default notification preferences — matches UserService.createUser so
+        // customer logins get the same rows as staff accounts (audit consistency).
+        notificationPreferenceSeeder.seedDefaults(savedUser.getId(), orgId);
 
         // Create customer record linked to user
         Customer customer = new Customer();

@@ -56,7 +56,7 @@ class UserServiceRevocationTest {
         auditLogService = mock(AuditLogService.class);
         userService = new UserService(userRepository, roleRepository, ownerContextService,
                 tenantGuard, passwordEncoder, jdbcTemplate, sessionRevocationService,
-                userErasureService, auditLogService);
+                userErasureService, auditLogService, mock(NotificationPreferenceSeeder.class));
 
         lenient().when(jdbcTemplate.queryForList(anyString(), eq(String.class), any()))
                 .thenReturn(java.util.List.of());
