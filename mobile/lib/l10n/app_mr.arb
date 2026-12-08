@@ -984,29 +984,95 @@
   "@preferencesEmptyMessage": {
     "description": "Empty state message on the notification preferences page."
   },
-  "channelsSection": "चॅनेल",
-  "@channelsSection": {
-    "description": "Section header above the notification channel list."
+  "notificationTypesSection": "सूचनांचे प्रकार",
+  "@notificationTypesSection": {
+    "description": "Section header above the per-type notification settings list."
   },
-  "allAlertTypes": "सर्व अलर्ट प्रकार",
-  "@allAlertTypes": {
-    "description": "Subtitle for a preference that applies to every alert type."
+  "notificationTypesInfo": "एखादा प्रकार बंद केल्यास त्याची पुश सूचना बंद होईल. सूचना तुमच्या सूचना यादीत दिसत राहतील.",
+  "@notificationTypesInfo": {
+    "description": "Helper text explaining that turning off a type stops its push notification but in-app alerts still appear."
   },
-  "channelPush": "पुश सूचना",
-  "@channelPush": {
-    "description": "Display label for the PUSH notification channel."
+  "preferenceUpdateFailed": "प्राधान्य अपडेट होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा.",
+  "@preferenceUpdateFailed": {"description": "Snackbar shown when saving a notification preference fails."},
+  "notifTypeLowBattery": "बॅटरी कमी",
+  "@notifTypeLowBattery": {
+    "description": "Label for the low battery notification type."
   },
-  "channelEmail": "ईमेल",
-  "@channelEmail": {
-    "description": "Display label for the EMAIL notification channel."
+  "notifTypeVoltageDrop": "व्होल्टेज कमी झाले",
+  "@notifTypeVoltageDrop": {
+    "description": "Label for the voltage drop notification type."
   },
-  "channelSms": "SMS",
-  "@channelSms": {
-    "description": "Display label for the SMS notification channel."
+  "notifTypeGsmSignalLow": "कमकुवत GSM सिग्नल",
+  "@notifTypeGsmSignalLow": {
+    "description": "Label for the low GSM signal notification type."
   },
-  "channelWhatsapp": "WhatsApp",
-  "@channelWhatsapp": {
-    "description": "Display label for the WHATSAPP notification channel."
+  "notifTypeDeviceOffline": "डिव्हाइस ऑफलाइन",
+  "@notifTypeDeviceOffline": {
+    "description": "Label for the device offline notification type."
+  },
+  "notifTypeSimExpiry": "सिम मुदत संपली",
+  "@notifTypeSimExpiry": {
+    "description": "Label for the SIM expiry notification type."
+  },
+  "notifTypeExternalPowerLow": "बाह्य पॉवर कमी",
+  "@notifTypeExternalPowerLow": {
+    "description": "Label for the external power low notification type."
+  },
+  "notifTypeLowPowerShutdown": "कमी बॅटरीमुळे बंद",
+  "@notifTypeLowPowerShutdown": {
+    "description": "Label for the low power shutdown notification type."
+  },
+  "notifTypeInternalBatteryLow": "अंतर्गत बॅटरी कमी",
+  "@notifTypeInternalBatteryLow": {
+    "description": "Label for the internal battery low notification type."
+  },
+  "notifTypeMachineOn": "मशीन चालू झाली",
+  "@notifTypeMachineOn": {
+    "description": "Label for the machine turned on notification type."
+  },
+  "notifTypeMachineOff": "मशीन बंद झाली",
+  "@notifTypeMachineOff": {
+    "description": "Label for the machine turned off notification type."
+  },
+  "notifTypeCommandFailed": "कमांड अयशस्वी",
+  "@notifTypeCommandFailed": {
+    "description": "Label for the command failed notification type."
+  },
+  "notifTypeMachineMoving": "मशीन सरकत आहे",
+  "@notifTypeMachineMoving": {
+    "description": "Label for the machine moving notification type."
+  },
+  "notifTypeGeofenceBreach": "जियो-फेंस उल्लंघन",
+  "@notifTypeGeofenceBreach": {
+    "description": "Label for the geo-fence breach notification type."
+  },
+  "notifTypeAccOn": "इग्निशन चालू / बंद",
+  "@notifTypeAccOn": {
+    "description": "Label for the ignition on/off notification type."
+  },
+  "notifTypeMachineCharging": "मशीन चार्ज होत आहे",
+  "@notifTypeMachineCharging": {
+    "description": "Label for the machine charging notification type."
+  },
+  "notifTypeFenceFault": "फेंस बिघडवली",
+  "@notifTypeFenceFault": {
+    "description": "Label for the fence fault notification type."
+  },
+  "notifTypeScheduledOn": "शेड्यूलनुसार चालू",
+  "@notifTypeScheduledOn": {
+    "description": "Label for the scheduled turn on notification type."
+  },
+  "notifTypeScheduledOff": "शेड्यूलनुसार बंद",
+  "@notifTypeScheduledOff": {
+    "description": "Label for the scheduled turn off notification type."
+  },
+  "notifTypeScheduledFailed": "शेड्यूल कमांड अयशस्वी",
+  "@notifTypeScheduledFailed": {
+    "description": "Label for the scheduled command failed notification type."
+  },
+  "notifTypeScheduledMissed": "शेड्यूल कमांड चूकला",
+  "@notifTypeScheduledMissed": {
+    "description": "Label for the scheduled command missed notification type."
   },
   "profileTitle": "प्रोफाइल",
   "@profileTitle": {

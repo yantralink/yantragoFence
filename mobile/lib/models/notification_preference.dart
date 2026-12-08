@@ -11,6 +11,7 @@ class NotificationPreference {
   final String channel;
   final String? alertType;
   final bool isEnabled;
+  final bool pushEnabled;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -21,6 +22,7 @@ class NotificationPreference {
     required this.channel,
     this.alertType,
     required this.isEnabled,
+    this.pushEnabled = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -33,6 +35,7 @@ class NotificationPreference {
       channel: json['channel'] as String,
       alertType: json['alertType'] as String?,
       isEnabled: json['isEnabled'] as bool? ?? true,
+      pushEnabled: json['pushEnabled'] as bool? ?? true,
       createdAt: AppDateUtils.parseStrict(json['createdAt'] as String),
       updatedAt: AppDateUtils.parseStrict(json['updatedAt'] as String),
     );

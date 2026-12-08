@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/core/network/api_client.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
+import 'package:yantrago/models/event_catalog_entry.dart';
 import 'package:yantrago/models/notification_inbox.dart';
 import 'package:yantrago/models/notification_preference.dart';
 
@@ -35,10 +36,7 @@ class NotificationFilter {
   }
 
   Map<String, dynamic> toQueryParams() {
-    final params = <String, dynamic>{
-      'page': page,
-      'size': size,
-    };
+    final params = <String, dynamic>{'page': page, 'size': size};
     if (unreadOnly) params['unreadOnly'] = 'true';
     if (alertType != null) params['alertType'] = alertType;
     return params;
@@ -52,8 +50,9 @@ class NotificationFilterNotifier extends StateNotifier<NotificationFilter> {
   void setUnreadOnly(bool value) =>
       state = state.copyWith(unreadOnly: value, page: 0);
 
-  void setAlertType(String? value) =>
-      state = value == null ? state.copyWith(clearAlertType: true, page: 0) : state.copyWith(alertType: value, page: 0);
+  void setAlertType(String? value) => state = value == null
+      ? state.copyWith(clearAlertType: true, page: 0)
+      : state.copyWith(alertType: value, page: 0);
 
   void nextPage() => state = state.copyWith(page: state.page + 1);
   void previousPage() =>
@@ -63,13 +62,14 @@ class NotificationFilterNotifier extends StateNotifier<NotificationFilter> {
 
 final notificationFilterProvider =
     StateNotifierProvider<NotificationFilterNotifier, NotificationFilter>(
-  (ref) => NotificationFilterNotifier(),
-);
+      (ref) => NotificationFilterNotifier(),
+    );
 
 /// Paginated inbox list provider.
 /// Re-fetches when the authenticated user changes or filter changes.
-final notificationInboxProvider =
-    FutureProvider<NotificationInboxPage>((ref) async {
+final notificationInboxProvider = FutureProvider<NotificationInboxPage>((
+  ref,
+) async {
   // Re-fetch when the authenticated user changes (clears state on account switch)
   final user = ref.watch(currentUserProvider);
   if (user == null) return NotificationInboxPage.empty();
@@ -94,10 +94,12 @@ final notificationInboxProvider =
   // Avoid duplicate list items across pagination and live refresh
   final deduped = _deduplicateById(items);
 
-  final totalElements =
-      data is Map<String, dynamic> ? data['totalElements'] as int? : deduped.length;
-  final totalPages =
-      data is Map<String, dynamic> ? data['totalPages'] as int? : 1;
+  final totalElements = data is Map<String, dynamic>
+      ? data['totalElements'] as int?
+      : deduped.length;
+  final totalPages = data is Map<String, dynamic>
+      ? data['totalPages'] as int?
+      : 1;
 
   return NotificationInboxPage(
     items: deduped,
@@ -115,8 +117,7 @@ final unreadCountProvider = FutureProvider<int>((ref) async {
   if (user == null) return 0;
 
   final dio = ref.watch(apiClientProvider);
-  final response =
-      await dio.get(AppConfig.notificationsUnreadCountEndpoint);
+  final response = await dio.get(AppConfig.notificationsUnreadCountEndpoint);
   final data = response.data;
   if (data is Map<String, dynamic>) {
     return data['unreadCount'] as int? ?? 0;
@@ -127,14 +128,15 @@ final unreadCountProvider = FutureProvider<int>((ref) async {
 /// Notification detail provider — fetches a single inbox item.
 final notificationDetailProvider =
     FutureProvider.family<NotificationInbox?, String>((ref, id) async {
-  final user = ref.watch(currentUserProvider);
-  if (user == null) return null;
+      final user = ref.watch(currentUserProvider);
+      if (user == null) return null;
 
-  final dio = ref.watch(apiClientProvider);
-  final response =
-      await dio.get('${AppConfig.notificationsInboxEndpoint}/$id');
-  return NotificationInbox.fromJson(response.data as Map<String, dynamic>);
-});
+      final dio = ref.watch(apiClientProvider);
+      final response = await dio.get(
+        '${AppConfig.notificationsInboxEndpoint}/$id',
+      );
+      return NotificationInbox.fromJson(response.data as Map<String, dynamic>);
+    });
 
 /// Mark-read notifier — marks a single notification as read (optimistic).
 class MarkReadNotifier extends StateNotifier<AsyncValue<void>> {
@@ -142,7 +144,7 @@ class MarkReadNotifier extends StateNotifier<AsyncValue<void>> {
   final String _notificationId;
 
   MarkReadNotifier(this._ref, this._notificationId)
-      : super(const AsyncData(null));
+    : super(const AsyncData(null));
 
   Future<void> markRead() async {
     state = const AsyncLoading();
@@ -161,10 +163,10 @@ class MarkReadNotifier extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final markReadProvider = StateNotifierProvider.family<
-    MarkReadNotifier, AsyncValue<void>, String>(
-  (ref, id) => MarkReadNotifier(ref, id),
-);
+final markReadProvider =
+    StateNotifierProvider.family<MarkReadNotifier, AsyncValue<void>, String>(
+      (ref, id) => MarkReadNotifier(ref, id),
+    );
 
 /// Mark-all-read notifier.
 class MarkAllReadNotifier extends StateNotifier<AsyncValue<int>> {
@@ -176,8 +178,9 @@ class MarkAllReadNotifier extends StateNotifier<AsyncValue<int>> {
     state = const AsyncLoading();
     try {
       final dio = _ref.read(apiClientProvider);
-      final response =
-          await dio.post('${AppConfig.notificationsInboxEndpoint}/read-all');
+      final response = await dio.post(
+        '${AppConfig.notificationsInboxEndpoint}/read-all',
+      );
       final count = response.data is Map<String, dynamic>
           ? response.data['markedRead'] as int
           : 0;
@@ -192,8 +195,8 @@ class MarkAllReadNotifier extends StateNotifier<AsyncValue<int>> {
 
 final markAllReadProvider =
     StateNotifierProvider<MarkAllReadNotifier, AsyncValue<int>>(
-  (ref) => MarkAllReadNotifier(ref),
-);
+      (ref) => MarkAllReadNotifier(ref),
+    );
 
 /// Acknowledge notifier — explicit user action separate from mark-read.
 /// Per notification plan Phase 4: authorized acknowledgement.
@@ -202,7 +205,7 @@ class AcknowledgeNotifier extends StateNotifier<AsyncValue<void>> {
   final String _notificationId;
 
   AcknowledgeNotifier(this._ref, this._notificationId)
-      : super(const AsyncData(null));
+    : super(const AsyncData(null));
 
   Future<void> acknowledge() async {
     state = const AsyncLoading();
@@ -222,27 +225,100 @@ class AcknowledgeNotifier extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final acknowledgeProvider = StateNotifierProvider.family<
-    AcknowledgeNotifier, AsyncValue<void>, String>(
-  (ref, id) => AcknowledgeNotifier(ref, id),
-);
+final acknowledgeProvider =
+    StateNotifierProvider.family<AcknowledgeNotifier, AsyncValue<void>, String>(
+      (ref, id) => AcknowledgeNotifier(ref, id),
+    );
 
 /// Notification preferences list provider.
 final notificationPreferencesProvider =
     FutureProvider<List<NotificationPreference>>((ref) async {
-  final user = ref.watch(currentUserProvider);
-  if (user == null) return [];
+      final user = ref.watch(currentUserProvider);
+      if (user == null) return [];
 
-  final dio = ref.watch(apiClientProvider);
-  final response =
-      await dio.get(AppConfig.notificationsPreferencesEndpoint);
-  final List<dynamic> list = response.data is Map<String, dynamic>
-      ? response.data['content'] as List
-      : response.data as List;
-  return list
-      .map((p) => NotificationPreference.fromJson(p as Map<String, dynamic>))
+      final dio = ref.watch(apiClientProvider);
+      final response = await dio.get(
+        AppConfig.notificationsPreferencesEndpoint,
+      );
+      final List<dynamic> list = response.data is Map<String, dynamic>
+          ? response.data['content'] as List
+          : response.data as List;
+      return list
+          .map(
+            (p) => NotificationPreference.fromJson(p as Map<String, dynamic>),
+          )
+          .toList();
+    });
+
+/// Notification event catalog provider — every configurable notification
+/// type supported by the backend. The catalog is the source of truth for
+/// what the settings screen renders; preference rows only store overrides.
+final notificationEventCatalogProvider =
+    FutureProvider<List<EventCatalogEntry>>((ref) async {
+      final user = ref.watch(currentUserProvider);
+      if (user == null) return [];
+
+      final dio = ref.watch(apiClientProvider);
+      final response = await dio.get(
+        '${AppConfig.notificationsPreferencesEndpoint}/catalog',
+      );
+      final List<dynamic> list = response.data is Map<String, dynamic>
+          ? response.data['content'] as List
+          : response.data as List;
+      return list
+          .map((e) => EventCatalogEntry.fromJson(e as Map<String, dynamic>))
+          .toList();
+    });
+
+/// One row of the notification-type settings screen: a catalog entry plus
+/// the effective push-enabled state for the current user.
+class NotificationTypePreferenceItem {
+  final EventCatalogEntry entry;
+  final bool pushEnabled;
+
+  const NotificationTypePreferenceItem({
+    required this.entry,
+    required this.pushEnabled,
+  });
+}
+
+/// Merges the event catalog with the user's stored preferences.
+///
+/// A missing preference row means enabled — this matches the backend
+/// default in NotificationPreferenceService.isPushEnabled, so users who
+/// have no rows yet (e.g. customer-created accounts) still see every
+/// notification type with a working toggle.
+List<NotificationTypePreferenceItem> mergeTypePreferences(
+  List<EventCatalogEntry> catalog,
+  List<NotificationPreference> preferences,
+) {
+  final byType = <String, NotificationPreference>{};
+  for (final p in preferences) {
+    if (p.channel == 'PUSH' && p.alertType != null && p.alertType!.isNotEmpty) {
+      byType[p.alertType!] = p;
+    }
+  }
+  return catalog
+      .map(
+        (entry) => NotificationTypePreferenceItem(
+          entry: entry,
+          pushEnabled: byType[entry.eventType]?.pushEnabled ?? true,
+        ),
+      )
       .toList();
-});
+}
+
+/// Settings-screen items: one per catalog entry, with effective state.
+/// Watches [notificationPreferencesProvider] so toggling a preference
+/// refreshes this list automatically.
+final notificationTypePreferencesProvider =
+    FutureProvider<List<NotificationTypePreferenceItem>>((ref) async {
+      final catalog = await ref.watch(notificationEventCatalogProvider.future);
+      final preferences = await ref.watch(
+        notificationPreferencesProvider.future,
+      );
+      return mergeTypePreferences(catalog, preferences);
+    });
 
 /// Set preference notifier.
 class SetPreferenceNotifier extends StateNotifier<AsyncValue<void>> {
@@ -269,10 +345,7 @@ class SetPreferenceNotifier extends StateNotifier<AsyncValue<void>> {
       if (pushEnabled != null) {
         data['pushEnabled'] = pushEnabled;
       }
-      await dio.put(
-        AppConfig.notificationsPreferencesEndpoint,
-        data: data,
-      );
+      await dio.put(AppConfig.notificationsPreferencesEndpoint, data: data);
       _ref.invalidate(notificationPreferencesProvider);
       state = const AsyncData(null);
     } catch (e, st) {
@@ -283,8 +356,8 @@ class SetPreferenceNotifier extends StateNotifier<AsyncValue<void>> {
 
 final setPreferenceProvider =
     StateNotifierProvider<SetPreferenceNotifier, AsyncValue<void>>(
-  (ref) => SetPreferenceNotifier(ref),
-);
+      (ref) => SetPreferenceNotifier(ref),
+    );
 
 /// Deduplicate inbox items by ID to avoid duplicate list items across
 /// pagination and live refresh.
@@ -314,12 +387,12 @@ class NotificationInboxPage {
   });
 
   factory NotificationInboxPage.empty() => const NotificationInboxPage(
-        items: [],
-        page: 0,
-        size: 20,
-        totalElements: 0,
-        totalPages: 0,
-      );
+    items: [],
+    page: 0,
+    size: 20,
+    totalElements: 0,
+    totalPages: 0,
+  );
 
   bool get hasNext => page < totalPages - 1;
   bool get hasPrevious => page > 0;
