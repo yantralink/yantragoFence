@@ -13,7 +13,6 @@ import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_weather_provider.dart';
-import 'package:yantrago/features/machines/providers/telemetry_socket_provider.dart';
 import 'package:yantrago/features/machines/providers/theft_protection_provider.dart';
 import 'package:yantrago/features/machines/widgets/machine_map_canvas.dart';
 import 'package:yantrago/features/machines/widgets/map_consent_views.dart';
@@ -92,7 +91,6 @@ class _MachineLocationMapPageState
     final forecastAsync = ref.watch(
       machineWeatherForecastProvider(widget.machineId),
     );
-    final machine = ref.watch(machineDetailProvider(widget.machineId));
     final protection = ref.watch(
       theftProtectionNotifierProvider(widget.machineId),
     );
@@ -100,10 +98,6 @@ class _MachineLocationMapPageState
     // REST loading/error cycles — watching inside a when() branch would
     // dispose and recreate them on every invalidation.
     final liveLoc = ref.watch(locationSocketProvider(widget.machineId));
-    final m = machine.valueOrNull;
-    final liveIgnition = m == null
-        ? null
-        : ref.watch(telemetrySocketProvider(m.id))?.ignitionOn;
     final l10n = context.l10n;
 
     return location.when(
@@ -150,11 +144,6 @@ class _MachineLocationMapPageState
 
         final bool isMoving =
             (effectiveLoc.speed ?? 0) > _movingSpeedThresholdKmh;
-        // Live ACC override from the telemetry socket — same override the
-        // machine detail page applies to its Machine Running chip.
-        final bool? machineOn = m == null
-            ? null
-            : (liveIgnition ?? m.ignitionOn ?? m.isOnline);
 
         return Column(
           children: <Widget>[
@@ -180,8 +169,6 @@ class _MachineLocationMapPageState
               child: SingleChildScrollView(
                 child: MapInfoPanel(
                   machineId: widget.machineId,
-                  machine: m,
-                  machineOn: machineOn,
                   address:
                       address.valueOrNull?.displayName ??
                       '${effectiveLoc.latitude.toStringAsFixed(6)}, '

@@ -1,31 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:yantrago/core/theme/app_spacing.dart';
 import 'package:yantrago/features/machines/widgets/environmental_strip.dart';
-import 'package:yantrago/features/machines/widgets/machine_action_pills.dart';
 import 'package:yantrago/features/machines/widgets/map_location_card.dart';
 import 'package:yantrago/features/machines/widgets/theft_protection_card.dart';
 import 'package:yantrago/features/machines/widgets/weather_forecast_card.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/daily_forecast.dart';
-import 'package:yantrago/models/machine.dart';
 import 'package:yantrago/models/weather.dart';
 
 /// Below-map info panel for the machine location map screen —
-/// environmental strip, machine/fence status pills + Set Schedule,
-/// location card, and the Theft Protection card.
+/// environmental strip, weather forecast, location card, and the
+/// Theft Protection card.
+///
+/// The machine/fence status pills and Set Schedule action were removed
+/// per the Location screen UI refinement: machine control lives on the
+/// Machine Details screen, and duplication here crowded the panel.
 class MapInfoPanel extends StatelessWidget {
   final String machineId;
 
-  /// Machine whose fencing state drives the Fence pill — null hides it.
-  final Machine? machine;
-
-  /// Ignition/power state — null hides the Machine pill.
-  final bool? machineOn;
   final String address;
   final String updatedLabel;
   final double latitude;
   final double longitude;
+
   /// Real weather for the strip — null renders the unavailable state.
   final Weather? weather;
   final bool weatherLoading;
@@ -42,8 +39,6 @@ class MapInfoPanel extends StatelessWidget {
   const MapInfoPanel({
     super.key,
     required this.machineId,
-    required this.machine,
-    required this.machineOn,
     required this.address,
     required this.updatedLabel,
     required this.latitude,
@@ -63,9 +58,7 @@ class MapInfoPanel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border(
-          top: BorderSide(color: colors.outlineVariant),
-        ),
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -80,35 +73,27 @@ class MapInfoPanel extends StatelessWidget {
           // weather and above machine controls. Expansion is local
           // card state; it never triggers a fetch.
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
-                AppSpacing.xs, AppSpacing.lg, AppSpacing.xs),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
             child: WeatherForecastCard(
               status: forecastLoading
                   ? WeatherForecastStatus.loading
                   : forecastDays.isEmpty
-                      ? WeatherForecastStatus.unavailable
-                      : WeatherForecastStatus.ready,
+                  ? WeatherForecastStatus.unavailable
+                  : WeatherForecastStatus.ready,
               days: forecastDays,
             ),
           ),
+          // The forecast card's bottom padding (xs) plus this gap gives
+          // the same sm separation the other card pairs use, so spacing
+          // stays consistent after the action pills were removed.
+          const SizedBox(height: AppSpacing.xs),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
-                AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
-            child: MachineActionPills(
-              machine: machine,
-              machineOn: machineOn,
-              machineOnLabel: l10n.mapMachineOn,
-              machineOffLabel: l10n.mapMachineOff,
-              fenceOnLabel: l10n.mapFenceOn,
-              fenceOffLabel: l10n.mapFenceOff,
-              scheduleLabel: l10n.setSchedule,
-              onScheduleTap: () => context
-                  .push('/app/machines/$machineId/schedule'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: MapLocationCard(
               locationLabel: l10n.locationLabel,
               address: address,
@@ -119,8 +104,7 @@ class MapInfoPanel extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: TheftProtectionCard(machineId: machineId),
           ),
           const SizedBox(height: AppSpacing.sm),
