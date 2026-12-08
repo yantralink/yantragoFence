@@ -43,11 +43,13 @@ void main() {
         'windSpeedKph': 11.9,
         'windDirectionDegrees': 315,
         'windGustsKph': 18.4,
+        'cloudCoverPercent': 0,
         'observedAt': '2026-10-31T16:00:00Z',
       });
       expect(w.temperatureCelsius, 24.3);
       expect(w.precipitationMm, 0.5);
       expect(w.conditionCode, 800);
+      expect(w.cloudCoverPercent, 0);
       expect(w.isDay, isTrue);
       expect(w.windCompass, 'NW');
       expect(w.observedTime?.year, 2026);
@@ -103,6 +105,42 @@ void main() {
       expect(weatherForecastConditionLabel(l10n, 801), 'Partly Cloudy');
     });
 
+    test('daytime haze with mostly clear sky becomes hazy sunshine', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      const w = Weather(
+        conditionCode: 721,
+        conditionIcon: '50d',
+        cloudCoverPercent: 0,
+      );
+
+      expect(isHazySunshine(w), isTrue);
+      expect(currentWeatherConditionLabel(l10n, w), 'Hazy sunshine');
+      expect(
+        currentWeatherConditionIcon(w),
+        const IconData(0xf00d, fontFamily: 'WeatherIcons'),
+      );
+    });
+
+    test('haze stays haze at night, in cloud, or without cloud data', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      const night = Weather(
+        conditionCode: 721,
+        conditionIcon: '50n',
+        cloudCoverPercent: 0,
+      );
+      const cloudy = Weather(
+        conditionCode: 721,
+        conditionIcon: '50d',
+        cloudCoverPercent: 60,
+      );
+      const unknownClouds = Weather(conditionCode: 721, conditionIcon: '50d');
+
+      for (final w in [night, cloudy, unknownClouds]) {
+        expect(isHazySunshine(w), isFalse);
+        expect(currentWeatherConditionLabel(l10n, w), 'Haze');
+      }
+    });
+
     test('day/night icon variants', () {
       expect(
         weatherConditionIcon(800, isDay: true),
@@ -125,6 +163,25 @@ void main() {
       expect(find.text('Clear'), findsOneWidget);
       expect(find.text('24°C'), findsOneWidget);
       expect(find.textContaining('11.9 km/h'), findsOneWidget);
+    });
+
+    testWidgets('haze with clear daytime sky renders hazy sunshine', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const EnvironmentalStrip(
+          weather: Weather(
+            temperatureCelsius: 28,
+            conditionCode: 721,
+            conditionIcon: '50d',
+            cloudCoverPercent: 0,
+          ),
+          isLoading: false,
+        ),
+      );
+      expect(find.text('Hazy sunshine'), findsOneWidget);
+      expect(find.text('28°C'), findsOneWidget);
     });
 
     testWidgets('loading state shows progress, never blank', (tester) async {

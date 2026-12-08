@@ -21,6 +21,10 @@ class Weather {
   final int? windDirectionDegrees;
   final double? windGustsKph;
 
+  /// Cloud cover percentage (0–100), used to contextualize atmosphere
+  /// conditions such as haze on an otherwise clear day.
+  final int? cloudCoverPercent;
+
   /// Provider observation time (ISO-8601 instant).
   final String? observedAt;
 
@@ -35,6 +39,7 @@ class Weather {
     this.windSpeedKph,
     this.windDirectionDegrees,
     this.windGustsKph,
+    this.cloudCoverPercent,
     this.observedAt,
   });
 
@@ -66,6 +71,7 @@ class Weather {
       windSpeedKph: (json['windSpeedKph'] as num?)?.toDouble(),
       windDirectionDegrees: (json['windDirectionDegrees'] as num?)?.toInt(),
       windGustsKph: (json['windGustsKph'] as num?)?.toDouble(),
+      cloudCoverPercent: (json['cloudCoverPercent'] as num?)?.toInt(),
       observedAt: json['observedAt'] as String?,
     );
   }
@@ -96,6 +102,36 @@ String _atmosphereLabel(AppLocalizations l10n, int code) => switch (code) {
   781 => l10n.weatherTornado,
   _ => l10n.weatherFog,
 };
+
+/// OpenWeatherMap reports Haze as the primary condition whenever haze
+/// reduces visibility, even with little or no cloud cover. During the
+/// day that reads as "foggy" although the sun is out, so current
+/// conditions use this friendlier presentation when the provider also
+/// reports mostly clear sky. Unknown cloud cover keeps the honest Haze
+/// label rather than guessing.
+const int _hazySunshineMaxCloudCoverPercent = 25;
+
+bool isHazySunshine(Weather weather) {
+  final cloudCover = weather.cloudCoverPercent;
+  return weather.conditionCode == 721 &&
+      weather.isDay &&
+      cloudCover != null &&
+      cloudCover <= _hazySunshineMaxCloudCoverPercent;
+}
+
+/// Localized label for current conditions, including the hazy-sunshine
+/// presentation. Forecast rows use [weatherForecastConditionLabel]
+/// because forecast slots do not carry cloud cover.
+String currentWeatherConditionLabel(AppLocalizations l10n, Weather weather) {
+  if (isHazySunshine(weather)) return l10n.weatherHazySunshine;
+  return weatherConditionLabel(l10n, weather.conditionCode);
+}
+
+/// Icon matching [currentWeatherConditionLabel].
+IconData currentWeatherConditionIcon(Weather weather) {
+  if (isHazySunshine(weather)) return _wiSunnyD;
+  return weatherConditionIcon(weather.conditionCode, isDay: weather.isDay);
+}
 
 /// Forecast-specific label — finer distinctions than the broad
 /// [weatherConditionLabel] groups (801/802 partly cloudy, light-rain

@@ -32,8 +32,7 @@ class WeatherDetailsSheet extends StatelessWidget {
         _Metric(
           icon: Icons.thermostat,
           label: l10n.weatherFeelsLike,
-          value:
-              '${w.apparentTemperatureCelsius!.toStringAsFixed(1)}°C',
+          value: '${w.apparentTemperatureCelsius!.toStringAsFixed(1)}°C',
         ),
       if (w.humidityPercent != null)
         _Metric(
@@ -58,15 +57,18 @@ class WeatherDetailsSheet extends StatelessWidget {
         _Metric(
           icon: Icons.umbrella_outlined,
           label: l10n.weatherPrecipitation,
-          value:
-              '${w.precipitationMm!.toStringAsFixed(1)} mm',
+          value: '${w.precipitationMm!.toStringAsFixed(1)} mm',
         ),
     ];
 
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,8 +76,7 @@ class WeatherDetailsSheet extends StatelessWidget {
             Row(
               children: <Widget>[
                 Icon(
-                  weatherConditionIcon(w.conditionCode,
-                      isDay: w.isDay),
+                  currentWeatherConditionIcon(w),
                   size: 40,
                   color: colors.primary,
                 ),
@@ -86,14 +87,12 @@ class WeatherDetailsSheet extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         w.temperatureCelsius == null
-                            ? weatherConditionLabel(
-                                l10n, w.conditionCode)
+                            ? currentWeatherConditionLabel(l10n, w)
                             : '${w.temperatureCelsius!.toStringAsFixed(1)}°C',
-                        style:
-                            Theme.of(context).textTheme.headlineSmall,
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        '${weatherConditionLabel(l10n, w.conditionCode)} · '
+                        '${currentWeatherConditionLabel(l10n, w)} · '
                         '${l10n.updatedAt(relativeTime(l10n, w.observedTime))}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -122,24 +121,22 @@ class _Metric extends StatelessWidget {
   final String label;
   final String value;
 
-  const _Metric(
-      {required this.icon, required this.label, required this.value});
+  const _Metric({required this.icon, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon,
-            size: 18, color: Theme.of(context).colorScheme.primary),
+        Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: AppSpacing.xs),
-        Text('$label: ',
-            style: Theme.of(context).textTheme.bodySmall),
-        Text(value,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        Text('$label: ', style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }

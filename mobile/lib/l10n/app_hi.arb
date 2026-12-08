@@ -1406,6 +1406,8 @@
   "@weatherSmoke": {"description": "Weather condition label (OWM 711)."},
   "weatherHaze": "धुंध",
   "@weatherHaze": {"description": "Weather condition label (OWM 721)."},
+  "weatherHazySunshine": "धुंधली धूप",
+  "@weatherHazySunshine": {"description": "Current weather label for daytime haze with mostly clear skies."},
   "weatherDust": "धूल",
   "@weatherDust": {"description": "Weather condition label (OWM 731/751/761 dust and sand)."},
   "weatherAsh": "ज्वालामुखी की राख",

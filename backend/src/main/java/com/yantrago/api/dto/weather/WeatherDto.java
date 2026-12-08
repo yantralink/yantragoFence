@@ -20,6 +20,8 @@ package com.yantrago.api.dto.weather;
  * @param windSpeedKph              wind speed converted m/s → km/h
  * @param windDirectionDegrees      wind direction (meteorological degrees)
  * @param windGustsKph              gust speed converted m/s → km/h
+ * @param cloudCoverPercent         cloud cover 0–100, used by clients to
+ *                                  contextualize atmosphere-only conditions
  * @param observedAt                provider observation time, ISO-8601
  */
 public record WeatherDto(
@@ -33,5 +35,6 @@ public record WeatherDto(
         Double windSpeedKph,
         Integer windDirectionDegrees,
         Double windGustsKph,
+        Integer cloudCoverPercent,
         String observedAt) {
 }

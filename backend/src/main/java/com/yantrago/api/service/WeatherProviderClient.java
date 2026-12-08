@@ -253,6 +253,7 @@ public class WeatherProviderClient {
             @JsonProperty("wind") WindBlock wind,
             @JsonProperty("rain") PrecipBlock rain,
             @JsonProperty("snow") PrecipBlock snow,
+            @JsonProperty("clouds") CloudsBlock clouds,
             @JsonProperty("dt") Long dt) {
 
         WeatherDto toWeatherDto() {
@@ -268,6 +269,7 @@ public class WeatherProviderClient {
                     wind == null || wind.speed() == null ? null : wind.speed() * MS_TO_KMH,
                     wind == null ? null : wind.deg(),
                     wind == null || wind.gust() == null ? null : wind.gust() * MS_TO_KMH,
+                    clouds == null ? null : clouds.all(),
                     dt == null ? null : Instant.ofEpochSecond(dt).toString());
         }
 
@@ -319,6 +321,9 @@ public class WeatherProviderClient {
             @JsonProperty("speed") Double speed,
             @JsonProperty("deg") Integer deg,
             @JsonProperty("gust") Double gust) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record CloudsBlock(@JsonProperty("all") Integer all) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record PrecipBlock(@JsonProperty("1h") Double lastHourMm) {}

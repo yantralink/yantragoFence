@@ -34,8 +34,9 @@ class EnvironmentalStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final AppSemanticColors? semantic =
-        Theme.of(context).extension<AppSemanticColors>();
+    final AppSemanticColors? semantic = Theme.of(
+      context,
+    ).extension<AppSemanticColors>();
 
     Widget content;
     if (isLoading && weather == null) {
@@ -66,10 +67,8 @@ class EnvironmentalStrip extends StatelessWidget {
         children: <Widget>[
           Flexible(
             child: _item(
-              icon: weatherConditionIcon(w.conditionCode,
-                  isDay: w.isDay),
-              label:
-                  weatherConditionLabel(l10n, w.conditionCode),
+              icon: currentWeatherConditionIcon(w),
+              label: currentWeatherConditionLabel(l10n, w),
               color: semantic?.tone(StatusTone.success),
               context: context,
             ),
@@ -102,7 +101,9 @@ class EnvironmentalStrip extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg, vertical: AppSpacing.sm + 2),
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm + 2,
+          ),
           child: Center(child: content),
         ),
       ),
@@ -125,10 +126,9 @@ class EnvironmentalStrip extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.copyWith(color: color),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: color),
           ),
         ),
       ],

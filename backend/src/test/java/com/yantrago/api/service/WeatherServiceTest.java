@@ -47,6 +47,7 @@ class WeatherServiceTest {
               "weather": [{"id": 800, "main": "Clear", "icon": "01d"}],
               "wind": {"speed": 3.31, "deg": 315, "gust": 5.11},
               "rain": {"1h": 0.5},
+              "clouds": {"all": 0},
               "dt": 1730390400
             }
             """;
@@ -97,6 +98,7 @@ class WeatherServiceTest {
         assertEquals(3.31 * 3.6, weather.windSpeedKph(), 0.001);
         assertEquals(315, weather.windDirectionDegrees());
         assertEquals(5.11 * 3.6, weather.windGustsKph(), 0.001);
+        assertEquals(0, weather.cloudCoverPercent());
         assertEquals("2024-10-31T16:00:00Z", weather.observedAt());
         server.verify();
     }
