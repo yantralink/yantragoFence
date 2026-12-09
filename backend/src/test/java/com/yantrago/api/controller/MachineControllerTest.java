@@ -6,6 +6,7 @@ import com.yantrago.api.config.WebMvcConfig;
 import com.yantrago.api.dto.machine.CreateMachineRequest;
 import com.yantrago.api.dto.machine.MachineDto;
 import com.yantrago.api.dto.machine.MachineStatusDto;
+import com.yantrago.api.dto.machine.SimRenewalResponse;
 import com.yantrago.api.dto.machine.TelemetryLatestDto;
 import com.yantrago.api.dto.machine.UpdateMachineRequest;
 import com.yantrago.api.security.AuditLogInterceptor;
@@ -32,6 +33,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -169,5 +171,43 @@ class MachineControllerTest {
     void getLatestTelemetry_shouldReturn401_withoutAuth() throws Exception {
         mockMvc.perform(get("/api/v1/machines/{id}/telemetry/latest", machineId))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void renewSimPlan_shouldReturn401_withoutAuth() throws Exception {
+        mockMvc.perform(post("/api/v1/machines/{machineId}/sim-renewals", machineId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":1200,\"validUntil\":\"2030-12-08\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void machineDtoSerialization_includesSimExpiryDate() {
+        MachineDto dto = new MachineDto();
+        dto.setId(machineId);
+        dto.setSimExpiryDate(LocalDate.of(2027, 12, 8));
+
+        com.fasterxml.jackson.databind.JsonNode json = objectMapper.valueToTree(dto);
+
+        org.junit.jupiter.api.Assertions.assertEquals("2027-12-08", json.get("simExpiryDate").asText());
+    }
+
+    @Test
+    void simRenewalResponseSerialization_matchesMachineScopedContract() {
+        SimRenewalResponse response = new SimRenewalResponse(
+                UUID.randomUUID(),
+                machineId,
+                LocalDate.of(2027, 12, 8),
+                LocalDate.of(2028, 12, 8));
+
+        com.fasterxml.jackson.databind.JsonNode json = objectMapper.valueToTree(response);
+
+        org.junit.jupiter.api.Assertions.assertEquals(4, json.size());
+        org.junit.jupiter.api.Assertions.assertTrue(json.has("rechargeId"));
+        org.junit.jupiter.api.Assertions.assertTrue(json.has("machineId"));
+        org.junit.jupiter.api.Assertions.assertTrue(json.has("previousSimExpiryDate"));
+        org.junit.jupiter.api.Assertions.assertTrue(json.has("simExpiryDate"));
+        org.junit.jupiter.api.Assertions.assertFalse(json.has("deviceId"));
+        org.junit.jupiter.api.Assertions.assertFalse(json.has("rechargedAt"));
     }
 }

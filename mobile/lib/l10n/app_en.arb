@@ -860,6 +860,8 @@
   "@fenceStateOff": {"description": "Short confirmed-OFF label in the fence status strip."},
   "lastConnectedLabel": "Last connected",
   "@lastConnectedLabel": {"description": "Machine card label above the last-connected relative time."},
+  "simExpiryLabel": "SIM Expire",
+  "@simExpiryLabel": {"description": "Machine card label above the SIM expiry date."},
   "lastKnownLocationLabel": "Last known location",
   "@lastKnownLocationLabel": {"description": "Machine card label above the last known address; never a live fix."},
   "valueNotAvailable": "Not available",

@@ -59,7 +59,8 @@ class CustomerServiceTest {
                 userRepository, roleRepository, ownerContextService,
                 mock(TenantGuard.class), passwordEncoder, mock(JdbcTemplate.class),
                 mock(SessionRevocationService.class), mock(UserErasureService.class),
-                mock(AuditLogService.class), notificationPreferenceSeeder);
+                mock(AuditLogService.class), notificationPreferenceSeeder,
+                mock(SimValidityService.class));
 
         when(ownerContextService.getOrganizationIdOrNull()).thenReturn(orgId);
         when(customerRepository.findByOrganizationIdAndPhone(any(), any())).thenReturn(Optional.empty());

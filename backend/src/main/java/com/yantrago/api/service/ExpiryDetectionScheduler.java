@@ -8,8 +8,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -25,8 +29,8 @@ import java.util.UUID;
  * (e.g. 7 days, 3 days, 1 day before expiry, and on expiry day).
  *
  * Expiry-cycle identity: one alert per (device, valid_until) cycle.
- * Renewal cancellation: a new recharge resolves any open expiry alert for
- * the same device.
+ * Renewal cancellation: an advanced effective expiry resolves any open expiry
+ * alert for the same device.
  * No-recipient behavior: alerts are created regardless of recipient
  * availability (delivery is Phase 3).
  *
@@ -37,11 +41,14 @@ public class ExpiryDetectionScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(ExpiryDetectionScheduler.class);
     private static final String ALERT_TYPE = "SIM_EXPIRY";
+    private static final ZoneId CUSTOMER_ZONE = ZoneId.of("Asia/Kolkata");
 
     private final JdbcTemplate jdbcTemplate;
     private final CanonicalAlertService canonicalAlertService;
+    private final ExpiryStateSynchronizer expiryStateSynchronizer;
     private final ObjectMapper objectMapper;
     private final TimeProvider timeProvider;
+    private final TransactionTemplate transactionTemplate;
 
     private final int batchSize;
     private final int leaseSeconds;
@@ -49,15 +56,19 @@ public class ExpiryDetectionScheduler {
 
     public ExpiryDetectionScheduler(JdbcTemplate jdbcTemplate,
                                       CanonicalAlertService canonicalAlertService,
+                                      ExpiryStateSynchronizer expiryStateSynchronizer,
                                       ObjectMapper objectMapper,
                                       TimeProvider timeProvider,
+                                      PlatformTransactionManager transactionManager,
                                       @Value("${alert.expiry.batch-size:100}") int batchSize,
                                       @Value("${alert.expiry.lease-seconds:30}") int leaseSeconds,
                                       @Value("${alert.expiry.milestones-days:7,3,1,0}") String milestonesStr) {
         this.jdbcTemplate = jdbcTemplate;
         this.canonicalAlertService = canonicalAlertService;
+        this.expiryStateSynchronizer = expiryStateSynchronizer;
         this.objectMapper = objectMapper;
         this.timeProvider = timeProvider;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.batchSize = batchSize;
         this.leaseSeconds = leaseSeconds;
         this.milestoneDays = Arrays.stream(milestonesStr.split(","))
@@ -74,8 +85,8 @@ public class ExpiryDetectionScheduler {
     public void detectExpiryMilestones() {
         LocalDateTime now = timeProvider.now();
 
-        // First, sync new recharges into expiry_detection_state
-        syncNewRecharges(now);
+        // First, align expiry cycles with the current device expiry dates
+        expiryStateSynchronizer.syncDeviceExpiryStates(now);
 
         // Claim a batch of unresolved expiry states to evaluate
         List<UUID> stateIds = claimExpiryStatesToEvaluate(now);
@@ -87,32 +98,10 @@ public class ExpiryDetectionScheduler {
 
         for (UUID stateId : stateIds) {
             try {
-                evaluateExpiryState(stateId, now);
+                transactionTemplate.executeWithoutResult(status -> evaluateExpiryState(stateId, now));
             } catch (Exception e) {
                 log.error("Expiry detection failed for state={}: {}", stateId, e.getMessage(), e);
             }
-        }
-    }
-
-    /**
-     * Inserts expiry_detection_state rows for recharges that have a valid_until
-     * but no existing state row. This handles new recharges.
-     */
-    private void syncNewRecharges(LocalDateTime now) {
-        int inserted = jdbcTemplate.update(
-                "INSERT INTO expiry_detection_state (organization_id, device_id, machine_id, " +
-                        "recharge_id, valid_until, cycle_key) " +
-                        "SELECT r.organization_id, r.device_id, d.machine_id, r.id, r.valid_until, " +
-                        "d.id::text || ':' || r.valid_until::text " +
-                        "FROM recharges r " +
-                        "JOIN devices d ON d.id = r.device_id " +
-                        "WHERE r.valid_until IS NOT NULL " +
-                        "  AND NOT EXISTS (SELECT 1 FROM expiry_detection_state e " +
-                        "    WHERE e.cycle_key = d.id::text || ':' || r.valid_until::text) " +
-                        "ON CONFLICT (cycle_key) DO NOTHING"
-        );
-        if (inserted > 0) {
-            log.debug("Synced {} new recharge expiry states", inserted);
         }
     }
 
@@ -152,9 +141,13 @@ public class ExpiryDetectionScheduler {
         Map<String, Object> row;
         try {
             row = jdbcTemplate.queryForMap(
-                    "SELECT id, organization_id, device_id, machine_id, recharge_id, " +
-                            "valid_until, milestones_fired, alert_open, alert_id, resolved_at " +
-                            "FROM expiry_detection_state WHERE id = ?",
+                    "SELECT e.id, e.organization_id, e.device_id, e.machine_id, e.recharge_id, " +
+                            "e.valid_until AT TIME ZONE 'UTC' AS valid_until_utc, " +
+                            "e.milestones_fired, e.alert_open, e.alert_id, e.resolved_at, " +
+                            "d.sim_expiry_date " +
+                            "FROM expiry_detection_state e " +
+                            "JOIN devices d ON d.id = e.device_id " +
+                            "WHERE e.id = ?",
                     stateId
             );
         } catch (Exception e) {
@@ -165,39 +158,24 @@ public class ExpiryDetectionScheduler {
         UUID orgId = (UUID) row.get("organization_id");
         UUID deviceId = (UUID) row.get("device_id");
         UUID machineId = (UUID) row.get("machine_id");
-        java.sql.Timestamp validUntilTs = (java.sql.Timestamp) row.get("valid_until");
+        java.sql.Timestamp validUntilTs = (java.sql.Timestamp) row.get("valid_until_utc");
         String milestonesFiredJson = row.get("milestones_fired").toString();
-        boolean alertOpen = (boolean) row.get("alert_open");
+        boolean alertOpen = Boolean.TRUE.equals(row.get("alert_open"));
 
         if (validUntilTs == null) {
             return;
         }
 
-        LocalDateTime validUntil = validUntilTs.toLocalDateTime();
-        long daysUntilExpiry = ChronoUnit.DAYS.between(now.toLocalDate(), validUntil.toLocalDate());
-
-        // Check if a newer recharge exists (renewal cancellation)
-        Integer newerRechargeCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM recharges WHERE device_id = ? AND recharged_at > ?",
-                Integer.class, deviceId, validUntil
-        );
-        if (newerRechargeCount != null && newerRechargeCount > 0) {
-            // Renewal detected — resolve any open expiry alert
-            if (alertOpen) {
-                log.info("Renewal detected for device={} — resolving SIM_EXPIRY", deviceId);
-                if (machineId != null) {
-                    canonicalAlertService.resolveIncident(orgId, machineId, ALERT_TYPE,
-                            "SIM recharged — expiry cancelled");
-                }
-            }
-            jdbcTemplate.update(
-                    "UPDATE expiry_detection_state SET resolved_at = ?, alert_open = FALSE " +
-                            "WHERE id = ?",
-                    now, stateId
-            );
-            log.debug("Expiry state {} resolved due to renewal", stateId);
+        LocalDate expiryDate = customerDate(validUntilTs.toLocalDateTime());
+        LocalDate currentExpiryDate = sqlDateToLocalDate(row.get("sim_expiry_date"));
+        if (!expiryDate.equals(currentExpiryDate)) {
+            expiryStateSynchronizer.resolveStateAsRenewed(stateId, orgId, deviceId, machineId,
+                    alertOpen, currentExpiryDate, now);
             return;
         }
+
+        LocalDate evaluationDate = customerDate(now);
+        long daysUntilExpiry = ChronoUnit.DAYS.between(evaluationDate, expiryDate);
 
         // Parse fired milestones
         List<Integer> firedMilestones = parseMilestones(milestonesFiredJson);
@@ -272,11 +250,26 @@ public class ExpiryDetectionScheduler {
         );
     }
 
+    private LocalDate customerDate(LocalDateTime utcDateTime) {
+        return utcDateTime.atZone(ZoneOffset.UTC)
+                .withZoneSameInstant(CUSTOMER_ZONE)
+                .toLocalDate();
+    }
+
+    private LocalDate sqlDateToLocalDate(Object value) {
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        if (value instanceof LocalDate localDate) {
+            return localDate;
+        }
+        return null;
+    }
+
     @SuppressWarnings("unchecked")
     private List<Integer> parseMilestones(String json) {
         try {
-            List<Integer> list = objectMapper.readValue(json, ArrayList.class);
-            return list;
+            return objectMapper.readValue(json, ArrayList.class);
         } catch (Exception e) {
             return new ArrayList<>();
         }

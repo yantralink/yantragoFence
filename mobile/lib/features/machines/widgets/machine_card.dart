@@ -81,10 +81,10 @@ class MachineCard extends StatelessWidget {
         MachineMetadataRow(
           left: MachineMetadataItem(
             iconAsset: MachineListAssets.clock,
-            label: l10n.lastConnectedLabel,
-            value: machine.lastSeenAt == null
+            label: l10n.simExpiryLabel,
+            value: machine.simExpiryDate == null
                 ? l10n.valueNotAvailable
-                : relativeTime(l10n, machine.lastSeenAt),
+                : AppDateUtils.formatDate(machine.simExpiryDate),
           ),
           right: MachineCardLocation(machine: machine),
         ),

@@ -3,6 +3,8 @@ package com.yantrago.api.service;
 import com.yantrago.api.dto.machine.CreateMachineRequest;
 import com.yantrago.api.dto.machine.MachineDto;
 import com.yantrago.api.dto.machine.MachineStatusDto;
+import com.yantrago.api.dto.machine.SimRenewalRequest;
+import com.yantrago.api.dto.machine.SimRenewalResponse;
 import com.yantrago.api.dto.machine.TelemetryLatestDto;
 import com.yantrago.api.dto.machine.UpdateMachineRequest;
 import com.yantrago.api.model.AlertRule;
@@ -54,6 +56,7 @@ public class MachineService {
     private final TenantGuard tenantGuard;
     private final MachineAccessPolicy machineAccessPolicy;
     private final AlertRuleRepository alertRuleRepository;
+    private final SimValidityService simValidityService;
 
     public MachineService(MachineRepository machineRepository,
                           DeviceRepository deviceRepository,
@@ -63,7 +66,8 @@ public class MachineService {
                           OwnerContextService ownerContextService,
                           TenantGuard tenantGuard,
                           MachineAccessPolicy machineAccessPolicy,
-                          AlertRuleRepository alertRuleRepository) {
+                          AlertRuleRepository alertRuleRepository,
+                          SimValidityService simValidityService) {
         this.machineRepository = machineRepository;
         this.deviceRepository = deviceRepository;
         this.deviceStateRepository = deviceStateRepository;
@@ -73,6 +77,7 @@ public class MachineService {
         this.tenantGuard = tenantGuard;
         this.machineAccessPolicy = machineAccessPolicy;
         this.alertRuleRepository = alertRuleRepository;
+        this.simValidityService = simValidityService;
     }
 
     @Transactional(readOnly = true)
@@ -286,6 +291,7 @@ public class MachineService {
         machine.setCustomerId(customerId);
         machine.setStatus("ACTIVE");
         machine = machineRepository.save(machine);
+        simValidityService.initializeForFirstAssignment(machine, assignment);
 
         // Auto-create a DISABLED MACHINE_MOVING alert rule for this machine.
         // Per Phase 11 design: theft protection is NOT auto-enabled. The customer
@@ -296,6 +302,14 @@ public class MachineService {
         log.info("Assigned machine {} to customer {} (default movement rule created, disabled)",
                 machine.getMachineId(), customerId);
         return toDto(machine);
+    }
+
+    @Transactional
+    public SimRenewalResponse renewSimPlan(UUID machineId, SimRenewalRequest request) {
+        Machine machine = machineRepository.findById(machineId)
+                .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + machineId));
+        tenantGuard.validateTenantAccess(machine.getOrganizationId());
+        return simValidityService.recordRenewal(machine, request);
     }
 
     @Transactional
@@ -421,6 +435,7 @@ public class MachineService {
         deviceRepository.findByMachineId(m.getId()).ifPresent(device -> {
             dto.setImei(device.getImei());
             dto.setSimNumber(device.getSimNumber());
+            dto.setSimExpiryDate(device.getSimExpiryDate());
             dto.setProtocolType(device.getProtocolType());
             dto.setFirmwareVersion(device.getFirmwareVersion());
             // Populate latest telemetry state from device record (V33/V35 columns)

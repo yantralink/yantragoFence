@@ -13,6 +13,7 @@ class Machine {
   final bool isOnline;
   final String? imei;
   final String? simNumber;
+  final DateTime? simExpiryDate;
   final String? protocolType;
   final String? firmwareVersion;
   final String? customerName;
@@ -42,6 +43,7 @@ class Machine {
     required this.isOnline,
     this.imei,
     this.simNumber,
+    this.simExpiryDate,
     this.protocolType,
     this.firmwareVersion,
     this.customerName,
@@ -70,6 +72,9 @@ class Machine {
       isOnline: json['isOnline'] as bool? ?? false,
       imei: json['imei'] as String?,
       simNumber: json['simNumber'] as String?,
+      simExpiryDate: json['simExpiryDate'] == null
+          ? null
+          : DateTime.tryParse(json['simExpiryDate'] as String),
       protocolType: json['protocolType'] as String?,
       firmwareVersion: json['firmwareVersion'] as String?,
       customerName: json['customerName'] as String?,

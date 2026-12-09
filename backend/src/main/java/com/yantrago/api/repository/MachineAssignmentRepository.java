@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface MachineAssignmentRepository extends JpaRepository<MachineAssignment, UUID> {
 
     Optional<MachineAssignment> findByMachineIdAndUnassignedAtIsNull(UUID machineId);
+
+    Optional<MachineAssignment> findFirstByMachineIdOrderByAssignedAtAsc(UUID machineId);
 }

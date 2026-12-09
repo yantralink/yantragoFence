@@ -1533,6 +1533,8 @@
   "@fenceStateOff": {"description": "Short confirmed-OFF label in the fence status strip."},
   "lastConnectedLabel": "अंतिम कनेक्शन",
   "@lastConnectedLabel": {"description": "Machine card label above the last-connected relative time."},
+  "simExpiryLabel": "SIM समाप्ति",
+  "@simExpiryLabel": {"description": "Machine card label above the SIM expiry date."},
   "lastKnownLocationLabel": "अंतिम ज्ञात स्थान",
   "@lastKnownLocationLabel": {"description": "Machine card label above the last known address; never a live fix."},
   "valueNotAvailable": "उपलब्ध नहीं",

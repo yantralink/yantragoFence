@@ -28,15 +28,18 @@ public class RechargeService {
     private final DeviceRepository deviceRepository;
     private final OwnerContextService ownerContextService;
     private final TenantGuard tenantGuard;
+    private final SimValidityService simValidityService;
 
     public RechargeService(RechargeRepository rechargeRepository,
                            DeviceRepository deviceRepository,
                            OwnerContextService ownerContextService,
-                           TenantGuard tenantGuard) {
+                           TenantGuard tenantGuard,
+                           SimValidityService simValidityService) {
         this.rechargeRepository = rechargeRepository;
         this.deviceRepository = deviceRepository;
         this.ownerContextService = ownerContextService;
         this.tenantGuard = tenantGuard;
+        this.simValidityService = simValidityService;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +84,7 @@ public class RechargeService {
         recharge.setValidUntil(validUntil);
 
         recharge = rechargeRepository.save(recharge);
+        simValidityService.refreshFromRecharges(deviceId);
         log.info("Created recharge id={} deviceId={} amount={} {}", recharge.getId(), deviceId, amount, recharge.getCurrency());
         return recharge;
     }

@@ -52,6 +52,7 @@ public class CustomerService {
     private final UserErasureService userErasureService;
     private final AuditLogService auditLogService;
     private final NotificationPreferenceSeeder notificationPreferenceSeeder;
+    private final SimValidityService simValidityService;
 
     public CustomerService(CustomerRepository customerRepository,
                            MachineRepository machineRepository,
@@ -65,7 +66,8 @@ public class CustomerService {
                            SessionRevocationService sessionRevocationService,
                            UserErasureService userErasureService,
                            AuditLogService auditLogService,
-                           NotificationPreferenceSeeder notificationPreferenceSeeder) {
+                           NotificationPreferenceSeeder notificationPreferenceSeeder,
+                           SimValidityService simValidityService) {
         this.customerRepository = customerRepository;
         this.machineRepository = machineRepository;
         this.machineAssignmentRepository = machineAssignmentRepository;
@@ -79,6 +81,7 @@ public class CustomerService {
         this.userErasureService = userErasureService;
         this.auditLogService = auditLogService;
         this.notificationPreferenceSeeder = notificationPreferenceSeeder;
+        this.simValidityService = simValidityService;
     }
 
     @Transactional(readOnly = true)
@@ -319,6 +322,7 @@ public class CustomerService {
         machine.setCustomerId(customerId);
         machine.setStatus("ACTIVE");
         machineRepository.save(machine);
+        simValidityService.initializeForFirstAssignment(machine, assignment);
         log.info("Assigned machine {} to customer {}", machine.getMachineId(), customerId);
     }
 

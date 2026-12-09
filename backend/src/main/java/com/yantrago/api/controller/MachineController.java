@@ -3,6 +3,8 @@ package com.yantrago.api.controller;
 import com.yantrago.api.dto.machine.CreateMachineRequest;
 import com.yantrago.api.dto.machine.MachineDto;
 import com.yantrago.api.dto.machine.MachineStatusDto;
+import com.yantrago.api.dto.machine.SimRenewalRequest;
+import com.yantrago.api.dto.machine.SimRenewalResponse;
 import com.yantrago.api.dto.machine.TelemetryLatestDto;
 import com.yantrago.api.dto.machine.UpdateMachineRequest;
 import com.yantrago.api.service.MachineService;
@@ -107,5 +109,12 @@ public class MachineController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','ORG_ADMIN')")
     public ResponseEntity<MachineDto> unassignFromCustomer(@PathVariable UUID id) {
         return ResponseEntity.ok(machineService.unassignMachineFromCustomer(id));
+    }
+
+    @PostMapping("/{machineId}/sim-renewals")
+    @PreAuthorize("hasAuthority('recharge:write') or hasRole('SUPER_ADMIN')")
+    public ResponseEntity<SimRenewalResponse> renewSimPlan(@PathVariable UUID machineId,
+                                                           @Valid @RequestBody SimRenewalRequest request) {
+        return ResponseEntity.ok(machineService.renewSimPlan(machineId, request));
     }
 }

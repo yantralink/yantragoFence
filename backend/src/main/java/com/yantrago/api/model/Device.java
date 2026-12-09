@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -37,6 +38,9 @@ public class Device extends BaseEntity {
 
     @Column(name = "last_seen_at")
     private LocalDateTime lastSeenAt;
+
+    @Column(name = "sim_expiry_date")
+    private LocalDate simExpiryDate;
 
     // Latest telemetry state from heartbeat/alarm packets (V33 migration).
     // Time-series history remains in battery_readings, voltage_readings, gsm_readings.
@@ -77,6 +81,8 @@ public class Device extends BaseEntity {
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
     public LocalDateTime getLastSeenAt() { return lastSeenAt; }
     public void setLastSeenAt(LocalDateTime lastSeenAt) { this.lastSeenAt = lastSeenAt; }
+    public LocalDate getSimExpiryDate() { return simExpiryDate; }
+    public void setSimExpiryDate(LocalDate simExpiryDate) { this.simExpiryDate = simExpiryDate; }
     public Double getBatteryPct() { return batteryPct; }
     public void setBatteryPct(Double batteryPct) { this.batteryPct = batteryPct; }
     public Boolean getCharging() { return charging; }

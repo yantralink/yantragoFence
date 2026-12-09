@@ -36,6 +36,8 @@ Machine _machine({
   String? imei,
   DateTime? lastSeenAt,
   bool hasLastSeen = true,
+  DateTime? simExpiryDate,
+  bool hasSimExpiry = true,
 }) => Machine(
   id: 'm1',
   machineId: machineId,
@@ -46,6 +48,7 @@ Machine _machine({
   fencingState: fencingState,
   createdAt: DateTime(2026),
   lastSeenAt: hasLastSeen ? lastSeenAt ?? DateTime.now() : null,
+  simExpiryDate: hasSimExpiry ? simExpiryDate ?? DateTime(2027, 12, 8) : null,
 );
 
 Future<void> _pump(
@@ -127,7 +130,9 @@ void main() {
     expect(find.text('MACHINE OFF'), findsOneWidget);
     expect(find.text('Fence OFF · confirmed'), findsOneWidget);
     expect(find.text('Fence Status'), findsOneWidget);
-    expect(find.text('Last connected'), findsOneWidget);
+    expect(find.text('SIM Expire'), findsOneWidget);
+    expect(find.text('08 Dec 2027'), findsOneWidget);
+    expect(find.text('Last connected'), findsNothing);
     expect(find.text('Last known location'), findsOneWidget);
     await tester.tap(find.text(_address.displayName));
     expect(taps, 1);
@@ -198,7 +203,7 @@ void main() {
   testWidgets('missing fields fall back instead of fabricating values', (
     tester,
   ) async {
-    // No machine ID, no last-seen timestamp: the card keeps its structure
+    // No machine ID or SIM expiry: the card keeps its structure
     // and shows neutral placeholders, never guessed values.
     await _pump(
       tester,
@@ -206,6 +211,7 @@ void main() {
         machineId: '',
         imei: '987654321012345',
         hasLastSeen: false,
+        hasSimExpiry: false,
       ),
     );
     expect(find.text('YG000009'), findsNothing);
@@ -213,6 +219,12 @@ void main() {
     expect(find.text('Not available'), findsWidgets);
     expect(find.text('MACHINE OFF'), findsOneWidget);
     expect(find.text('View Machine Details'), findsOneWidget);
+  });
+
+  testWidgets('null SIM expiry shows neutral placeholder', (tester) async {
+    await _pump(tester, machine: _machine(hasSimExpiry: false));
+    expect(find.text('SIM Expire'), findsOneWidget);
+    expect(find.text('Not available'), findsWidgets);
   });
 
   testWidgets('empty name and ID render the card without errors', (
@@ -227,22 +239,23 @@ void main() {
     expect(find.text('Fence Status'), findsOneWidget);
   });
 
-  testWidgets('offline machine keeps its confirmed pill and stale time', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      machine: _machine(
-        online: false,
-        fencingState: 'OFF',
-        lastSeenAt: DateTime.now().subtract(const Duration(days: 8)),
-      ),
-    );
-    expect(find.text('MACHINE OFF'), findsOneWidget);
-    expect(find.text('Fence OFF · confirmed'), findsOneWidget);
-    expect(find.text('8 d ago'), findsOneWidget);
-    expect(find.text('just now'), findsNothing);
-  });
+  testWidgets(
+    'offline machine keeps its confirmed pill without list last-connected time',
+    (tester) async {
+      await _pump(
+        tester,
+        machine: _machine(
+          online: false,
+          fencingState: 'OFF',
+          lastSeenAt: DateTime.now().subtract(const Duration(days: 8)),
+        ),
+      );
+      expect(find.text('MACHINE OFF'), findsOneWidget);
+      expect(find.text('Fence OFF · confirmed'), findsOneWidget);
+      expect(find.text('8 d ago'), findsNothing);
+      expect(find.text('Last connected'), findsNothing);
+    },
+  );
 
   testWidgets('unknown machine never claims ON or OFF anywhere', (
     tester,
@@ -298,6 +311,14 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.byType(FilledButton), findsOneWidget);
+        expect(
+          find.text(switch (lang) {
+            'hi' => 'SIM समाप्ति',
+            'mr' => 'SIM समाप्ती',
+            _ => 'SIM Expire',
+          }),
+          findsOneWidget,
+        );
         final card = tester.getRect(find.byType(MachineCard));
         expect(card.width, lessThanOrEqualTo(320));
       });

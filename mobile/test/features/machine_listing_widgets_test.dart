@@ -88,8 +88,8 @@ class _Gallery extends StatelessWidget {
                 const MachineMetadataRow(
                   left: MachineMetadataItem(
                     iconAsset: MachineListAssets.clock,
-                    label: 'Last connected',
-                    value: '2 hours ago',
+                    label: 'SIM Expire',
+                    value: '08 Dec 2027',
                   ),
                   right: MachineMetadataItem(
                     iconAsset: MachineListAssets.locationPin,
@@ -382,6 +382,7 @@ void main() {
           fencingState: state,
           createdAt: DateTime(2026),
           lastSeenAt: DateTime.now().subtract(Duration(hours: hoursAgo)),
+          simExpiryDate: DateTime(2027, 12, 8),
         );
     await tester.pumpWidget(
       ProviderScope(

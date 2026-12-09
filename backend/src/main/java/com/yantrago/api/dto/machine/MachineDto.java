@@ -1,5 +1,6 @@
 package com.yantrago.api.dto.machine;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ public class MachineDto {
     // Device fields (from joined devices table)
     private String imei;
     private String simNumber;
+    private LocalDate simExpiryDate;
     private String protocolType;
     private String firmwareVersion;
     // Latest telemetry state (from devices table — V33/V35 migrations)
@@ -81,6 +83,8 @@ public class MachineDto {
     public void setImei(String imei) { this.imei = imei; }
     public String getSimNumber() { return simNumber; }
     public void setSimNumber(String simNumber) { this.simNumber = simNumber; }
+    public LocalDate getSimExpiryDate() { return simExpiryDate; }
+    public void setSimExpiryDate(LocalDate simExpiryDate) { this.simExpiryDate = simExpiryDate; }
     public String getProtocolType() { return protocolType; }
     public void setProtocolType(String protocolType) { this.protocolType = protocolType; }
     public String getFirmwareVersion() { return firmwareVersion; }
