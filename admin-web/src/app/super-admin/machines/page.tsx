@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/ui/card';
+import RenewSimPlanDialog, { RenewSimPlanValues } from '@/components/machines/renew-sim-plan-dialog';
 
 interface Machine {
   id: string;
@@ -17,6 +18,7 @@ interface Machine {
   isOnline: boolean;
   imei?: string;
   simNumber?: string;
+  simExpiryDate?: string;
   protocolType?: string;
   firmwareVersion?: string;
   organizationName?: string;
@@ -42,7 +44,9 @@ export default function SuperAdminMachinesPage() {
   const [firmwareVersion, setFirmwareVersion] = useState('');
   const [assignOrgId, setAssignOrgId] = useState('');
   const [assignMachineId, setAssignMachineId] = useState('');
+  const [renewalMachine, setRenewalMachine] = useState<Machine | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const { data: machines, isLoading } = useQuery<Machine[]>({
     queryKey: ['machines'],
@@ -92,6 +96,32 @@ export default function SuperAdminMachinesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['machines'] }),
     onError: (err: any) => setError(err?.response?.data?.message || 'Failed to assign organization'),
   });
+
+  const renewSimPlanMutation = useMutation({
+    mutationFn: async (params: { machineId: string; values: RenewSimPlanValues }) => {
+      const { data } = await apiClient.post(`/machines/${params.machineId}/sim-renewals`, params.values);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['machines'] });
+      setRenewalMachine(null);
+      setSuccessMessage('SIM plan renewed successfully.');
+      setError(null);
+    },
+    onError: (err: any) => {
+      setSuccessMessage(null);
+      setError(err?.response?.data?.message || 'Failed to renew SIM plan');
+    },
+  });
+
+  const formatDateOnly = (value?: string) => {
+    if (!value) return '—';
+    return new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(`${value}T00:00:00`));
+  };
 
   const resetForm = () => {
     setShowForm(false);
@@ -153,6 +183,13 @@ export default function SuperAdminMachinesPage() {
           + New Machine
         </button>
       </div>
+
+      {error && !showForm && (
+        <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">{error}</div>
+      )}
+      {successMessage && (
+        <div className="rounded-md bg-green-50 p-3 text-sm text-green-700">{successMessage}</div>
+      )}
 
       {showForm && (
         <Card title={editingId ? 'Edit Machine' : 'Create Machine'}>
@@ -278,6 +315,7 @@ export default function SuperAdminMachinesPage() {
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">IMEI</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Organization</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">SIM Expire</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                 </tr>
@@ -290,9 +328,18 @@ export default function SuperAdminMachinesPage() {
                     <td className="px-4 py-2 text-sm text-gray-500">{m.imei || '—'}</td>
                     <td className="px-4 py-2 text-sm text-gray-500">{m.organizationName || (m.organizationId ? 'Assigned' : 'Unassigned')}</td>
                     <td className="px-4 py-2 text-sm text-gray-500">{m.customerName || '—'}</td>
+                    <td className="px-4 py-2 text-sm text-gray-900">{formatDateOnly(m.simExpiryDate)}</td>
                     <td className={`px-4 py-2 text-sm ${statusColor(m.status)}`}>{m.status}</td>
                     <td className="px-4 py-2 text-sm">
                       <div className="flex gap-2">
+                        {m.simExpiryDate && (
+                          <button
+                            onClick={() => { setRenewalMachine(m); setError(null); setSuccessMessage(null); }}
+                            className="text-primary hover:text-primary-dark"
+                          >
+                            Renew Plan
+                          </button>
+                        )}
                         <button onClick={() => handleEdit(m)} className="text-blue-600 hover:text-blue-800">Edit</button>
                         <button onClick={() => handleDelete(m)} className="text-red-600 hover:text-red-800">Delete</button>
                       </div>
@@ -306,6 +353,17 @@ export default function SuperAdminMachinesPage() {
           <p className="text-sm text-gray-500">No machines yet. Create one to get started.</p>
         )}
       </Card>
+
+      {renewalMachine && (
+        <RenewSimPlanDialog
+          machine={renewalMachine}
+          isPending={renewSimPlanMutation.isPending}
+          onClose={() => setRenewalMachine(null)}
+          onSubmit={async (values) => {
+            await renewSimPlanMutation.mutateAsync({ machineId: renewalMachine.id, values });
+          }}
+        />
+      )}
     </div>
   );
 }

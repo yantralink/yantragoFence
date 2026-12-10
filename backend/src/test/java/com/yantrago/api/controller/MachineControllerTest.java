@@ -20,6 +20,10 @@ import com.yantrago.api.security.TenantGuard;
 import com.yantrago.api.service.JwtService;
 import com.yantrago.api.service.MachineService;
 import com.yantrago.api.service.OwnerContextService;
+import com.yantrago.api.model.Organization;
+import com.yantrago.api.model.User;
+import com.yantrago.api.repository.OrganizationRepository;
+import com.yantrago.api.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -73,6 +77,15 @@ class MachineControllerTest {
 
     @MockBean
     private MachineService machineService;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @MockBean
+    private UserRepository userRepository;
+
+    @MockBean
+    private OrganizationRepository organizationRepository;
 
     private final UUID orgId = UUID.randomUUID();
     private final UUID machineId = UUID.randomUUID();
@@ -179,6 +192,59 @@ class MachineControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":1200,\"validUntil\":\"2030-12-08\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void renewSimPlan_returns403_forOrgAdminEvenWithRechargeWrite() throws Exception {
+        UUID userId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+        user.setEmail("orgadmin@example.com");
+        user.setFullName("Org Admin");
+        user.setOrganizationId(orgId);
+        user.setIsActive(true);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(user));
+        Organization org = new Organization();
+        org.setId(orgId);
+        org.setIsActive(true);
+        when(organizationRepository.findById(orgId)).thenReturn(java.util.Optional.of(org));
+
+        String token = "Bearer " + jwtService.generateAccessToken(
+                userId, "orgadmin@example.com", orgId, "ORG_ADMIN", "recharge:write");
+
+        mockMvc.perform(post("/api/v1/machines/{machineId}/sim-renewals", machineId)
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":1200,\"validUntil\":\"2030-12-08\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void renewSimPlan_returns200_forSuperAdmin() throws Exception {
+        UUID userId = UUID.randomUUID();
+        User user = new User();
+        user.setId(userId);
+        user.setEmail("super@example.com");
+        user.setFullName("Super Admin");
+        user.setOrganizationId(null);
+        user.setIsActive(true);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(user));
+
+        SimRenewalResponse response = new SimRenewalResponse(
+                UUID.randomUUID(), machineId,
+                LocalDate.of(2027, 12, 8), LocalDate.of(2028, 12, 8));
+        when(machineService.renewSimPlan(eq(machineId), any())).thenReturn(response);
+
+        String token = "Bearer " + jwtService.generateAccessToken(
+                userId, "super@example.com", null, "SUPER_ADMIN", "");
+
+        mockMvc.perform(post("/api/v1/machines/{machineId}/sim-renewals", machineId)
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":1200,\"validUntil\":\"2030-12-08\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.machineId").value(machineId.toString()))
+                .andExpect(jsonPath("$.simExpiryDate").value("2028-12-08"));
     }
 
     @Test

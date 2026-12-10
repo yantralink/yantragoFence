@@ -112,7 +112,7 @@ public class MachineController {
     }
 
     @PostMapping("/{machineId}/sim-renewals")
-    @PreAuthorize("hasAuthority('recharge:write') or hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<SimRenewalResponse> renewSimPlan(@PathVariable UUID machineId,
                                                            @Valid @RequestBody SimRenewalRequest request) {
         return ResponseEntity.ok(machineService.renewSimPlan(machineId, request));

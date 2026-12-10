@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/ui/card';
-import RenewSimPlanDialog, { RenewSimPlanValues } from '@/components/machines/renew-sim-plan-dialog';
 
 interface Machine {
   id: string;
@@ -31,9 +30,7 @@ export default function MachinesPage() {
   const queryClient = useQueryClient();
   const [assignMachineId, setAssignMachineId] = useState('');
   const [assignCustomerId, setAssignCustomerId] = useState('');
-  const [renewalMachine, setRenewalMachine] = useState<Machine | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const { data: machines, isLoading } = useQuery<Machine[]>({
     queryKey: ['machines'],
@@ -73,23 +70,6 @@ export default function MachinesPage() {
     onError: (err: any) => setError(err?.response?.data?.message || 'Failed to unassign machine'),
   });
 
-  const renewSimPlanMutation = useMutation({
-    mutationFn: async (params: { machineId: string; values: RenewSimPlanValues }) => {
-      const { data } = await apiClient.post(`/machines/${params.machineId}/sim-renewals`, params.values);
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['machines'] });
-      setRenewalMachine(null);
-      setSuccessMessage('SIM plan renewed successfully.');
-      setError(null);
-    },
-    onError: (err: any) => {
-      setSuccessMessage(null);
-      setError(err?.response?.data?.message || 'Failed to renew SIM plan');
-    },
-  });
-
   const statusColor = (status: string) => {
     switch (status) {
       case 'ACTIVE': return 'text-green-600';
@@ -115,9 +95,6 @@ export default function MachinesPage() {
 
       {error && (
         <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">{error}</div>
-      )}
-      {successMessage && (
-        <div className="rounded-md bg-green-50 p-3 text-sm text-green-700">{successMessage}</div>
       )}
 
       {/* Assign machine to customer */}
@@ -182,16 +159,6 @@ export default function MachinesPage() {
                     <td className={`px-4 py-2 text-sm ${statusColor(m.status)}`}>{m.status}</td>
                     <td className="px-4 py-2 text-sm">
                       <div className="flex gap-3">
-                        <button
-                          onClick={() => {
-                            setRenewalMachine(m);
-                            setError(null);
-                            setSuccessMessage(null);
-                          }}
-                          className="text-primary hover:text-primary-dark"
-                        >
-                          Renew Plan
-                        </button>
                         {m.customerId && (
                           <button
                             onClick={() => { if (confirm('Unassign this machine from the customer?')) unassignMutation.mutate(m.id); }}
@@ -212,16 +179,6 @@ export default function MachinesPage() {
         )}
       </Card>
 
-      {renewalMachine && (
-        <RenewSimPlanDialog
-          machine={renewalMachine}
-          isPending={renewSimPlanMutation.isPending}
-          onClose={() => setRenewalMachine(null)}
-          onSubmit={async (values) => {
-            await renewSimPlanMutation.mutateAsync({ machineId: renewalMachine.id, values });
-          }}
-        />
-      )}
     </div>
   );
 }
