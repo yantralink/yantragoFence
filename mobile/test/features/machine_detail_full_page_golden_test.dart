@@ -37,7 +37,7 @@ Machine _machine({required String fencingState}) {
     isOnline: false,
     protocolType: 'CONCOX_V5',
     createdAt: DateTime(2026, 1, 1),
-    batteryPct: 80,
+    batteryPct: 60,
     charging: false,
     gsmSignal: 4,
     voltage: 0,
@@ -93,7 +93,7 @@ void main() {
           ).overrideWith((ref) async => _machine(fencingState: fencingState)),
           machineTelemetryProvider('m1').overrideWith(
             (ref) async => Telemetry(
-              battery: 80,
+              battery: 60,
               charging: false,
               gsmSignal: 4,
               voltage: 0,

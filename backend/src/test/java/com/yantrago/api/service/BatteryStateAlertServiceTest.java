@@ -16,7 +16,7 @@ import static org.mockito.Mockito.*;
  * Tests for BatteryStateAlertService — the battery-state transition detector.
  *
  * Semantics (matching the app's bulb tiles):
- *   {0, 20, 40, 60}% = FAULT    -> opens FENCE_FAULT (WARNING)
+ *   {0, 20, 40}% = FAULT    -> opens FENCE_FAULT (WARNING)
  *   other values     = NORMAL   -> resolves the fault incident silently
  *   null previous    -> first reading: establishes baseline, no notification
  *
@@ -154,14 +154,45 @@ class BatteryStateAlertServiceTest {
     }
 
     @Test
-    @DisplayName("60 -> 100 silently resolves both incidents (fault cleared at 100%)")
+    @DisplayName("40 -> 100 silently resolves both incidents (fault cleared at 100%)")
     void faultToHundred_resolvesBothSilently() {
-        service.evaluate(orgId, machineId, 60.0, 100.0, observedAt);
+        service.evaluate(orgId, machineId, 40.0, 100.0, observedAt);
 
         verify(canonicalAlertService).resolveIncidentSilently(
                 eq(orgId), eq(machineId), eq("FENCE_FAULT"), anyString());
         verify(canonicalAlertService, never()).processAlertEvent(
                 any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    // ===== 60% is a normal (charging) level, never a fault =====
+
+    @Test
+    @DisplayName("80 -> 60 produces nothing — 60% is Normal now (charging is not a backend state)")
+    void normalToSixty_isSilent() {
+        service.evaluate(orgId, machineId, 80.0, 60.0, observedAt);
+
+        verifyNoInteractions(canonicalAlertService);
+    }
+
+    @Test
+    @DisplayName("20 -> 60 silently resolves the fault — entering 60% clears it")
+    void faultToSixty_resolvesSilently() {
+        service.evaluate(orgId, machineId, 20.0, 60.0, observedAt);
+
+        verify(canonicalAlertService).resolveIncidentSilently(
+                eq(orgId), eq(machineId), eq("FENCE_FAULT"), anyString());
+        verify(canonicalAlertService, never()).processAlertEvent(
+                any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("60 -> 40 opens FENCE_FAULT — leaving charging into a fault level")
+    void sixtyToFault_opensFault() {
+        service.evaluate(orgId, machineId, 60.0, 40.0, observedAt);
+
+        verify(canonicalAlertService).processAlertEvent(
+                eq(machineId), eq("FENCE_FAULT"), eq("WARNING"),
+                anyString(), eq(observedAt), eq(40.0), eq("PERCENT"), any());
     }
 
     // ===== Unbound device =====

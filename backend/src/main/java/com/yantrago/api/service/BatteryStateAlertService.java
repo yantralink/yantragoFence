@@ -13,7 +13,7 @@ import java.util.UUID;
  *
  * The internal battery percentage encodes the machine states, matching the
  * app's Charging Status / Fence Fault tiles:
- *   {0, 20, 40, 60} = FAULT    -> FENCE_FAULT incident, WARNING
+ *   {0, 20, 40} = FAULT    -> FENCE_FAULT incident, WARNING
  *   other values    = NORMAL   -> resolves the fault incident silently
  *   null            -> ignored entirely (GPS frames carry no battery;
  *                      devices.battery_pct keeps the last real value
@@ -45,7 +45,7 @@ public class BatteryStateAlertService {
     public static final String ALERT_TYPE_FAULT = "FENCE_FAULT";
 
     /** Internal battery percentages that mean fence fault (red bulb ON). */
-    private static final Set<Double> FAULT_PCTS = Set.of(0.0, 20.0, 40.0, 60.0);
+    private static final Set<Double> FAULT_PCTS = Set.of(0.0, 20.0, 40.0);
     private static final String UNIT_PERCENT = "PERCENT";
 
     enum BatteryState { FAULT, NORMAL }

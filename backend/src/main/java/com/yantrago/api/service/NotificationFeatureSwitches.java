@@ -54,7 +54,7 @@ public class NotificationFeatureSwitches {
     // ACC_ON: ignition on/off state pair from BR05 alarm codes 0xFE (on) / 0xFF (off).
     // A single ACC_ON alert type is used — OPEN = ignition on, RESOLVED = ignition off.
     // Battery-state types (BatteryStateAlertService): FENCE_FAULT = internal
-    // battery 0/20/40/60% (red bulb). MACHINE_CHARGING (internal battery 0/80%,
+    // battery 0/20/40% (red bulb). MACHINE_CHARGING (internal battery 0/60%,
     // green bulb) is no longer raised. OPEN transitions only — resolutions are
     // silent by design.
     // Scheduled fence ON/OFF (ScheduleExecutionService): EXECUTED = device

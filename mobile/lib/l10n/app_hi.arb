@@ -822,11 +822,11 @@
   },
   "alertMachineCharging": "मशीन चार्जिंग",
   "@alertMachineCharging": {
-    "description": "Alert type label for the battery charging state (internal battery 0% or 80%)."
+    "description": "Alert type label for the battery charging state (internal battery 0% or 60%)."
   },
   "alertFenceFault": "फेंस फॉल्ट",
   "@alertFenceFault": {
-    "description": "Alert type label for the fence fault state (internal battery 0%, 20%, 40% or 60%)."
+    "description": "Alert type label for the fence fault state (internal battery 0%, 20% or 40%)."
   },
   "loadingNotifications": "सूचनाएँ लोड हो रही हैं…",
   "@loadingNotifications": {

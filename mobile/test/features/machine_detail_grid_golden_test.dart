@@ -40,7 +40,7 @@ void main() {
         overrides: [
           machineTelemetryProvider('m1').overrideWith(
             (ref) async => Telemetry(
-              battery: 80,
+              battery: 60,
               charging: true,
               gsmSignal: 4,
               voltage: 12.6,

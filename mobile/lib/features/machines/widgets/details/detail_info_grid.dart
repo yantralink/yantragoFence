@@ -19,11 +19,11 @@ import 'package:yantrago/models/telemetry.dart';
 /// protocol encodes machine states in this channel, exactly as
 /// implemented by the backend BatteryStateAlertService and the former
 /// FaultsWidget. Not a threshold invented for this screen.
-const Set<int> kFenceFaultBatteryLevels = {0, 20, 40, 60};
+const Set<int> kFenceFaultBatteryLevels = {0, 20, 40};
 
 /// Internal battery percentages that mean charging. 0 is in both sets:
 /// at 0 the fault and charging bulbs are lit together.
-const Set<int> kChargingBatteryLevels = {0, 80};
+const Set<int> kChargingBatteryLevels = {0, 60};
 
 /// Fence fault state derived from the device's battery-level encoding.
 /// Independent of machine power state — a machine can be ON while the

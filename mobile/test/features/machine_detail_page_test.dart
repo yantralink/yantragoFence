@@ -599,7 +599,7 @@ void main() {
     expect(find.text('Strong signal'), findsNothing);
   });
 
-  testWidgets('battery level 80 lights charging despite charging=false', (
+  testWidgets('battery level 60 lights charging despite charging=false', (
     tester,
   ) async {
     await _pump(
@@ -608,12 +608,12 @@ void main() {
         machine: _machine(),
         restTelemetry: Telemetry(
           charging: false,
-          battery: 80,
+          battery: 60,
           timestamp: DateTime.now(),
         ),
       ),
     );
-    // The encoded level (80) decides; the device boolean is ignored.
+    // The encoded level (60) decides; the device boolean is ignored.
     // Charging is signaled by the lit bulb alone — no text label.
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
     expect(find.text('Charging'), findsNothing);
@@ -640,20 +640,24 @@ void main() {
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
   });
 
-  testWidgets('battery level 10 lights neither bulb', (tester) async {
-    await _pump(
-      tester,
-      _overrides(
-        machine: _machine(),
-        restTelemetry: Telemetry(
-          charging: true,
-          battery: 10,
-          timestamp: DateTime.now(),
+  testWidgets('battery levels 10/80/100 light neither bulb', (tester) async {
+    for (final level in [10, 80, 100]) {
+      await _pump(
+        tester,
+        _overrides(
+          machine: _machine(),
+          restTelemetry: Telemetry(
+            charging: true,
+            battery: level,
+            timestamp: DateTime.now(),
+          ),
         ),
-      ),
-    );
-    expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
-    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+      );
+      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+      expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+      expect(find.bySemanticsLabel('Charging'), findsNothing);
+      expect(find.bySemanticsLabel('Fault present'), findsNothing);
+    }
   });
 
   testWidgets('battery level 0 lights both fault and charging bulbs', (
@@ -674,10 +678,8 @@ void main() {
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
   });
 
-  testWidgets('fault levels 20/40/60 light the fault bulb only', (
-    tester,
-  ) async {
-    for (final level in [20, 40, 60]) {
+  testWidgets('fault levels 20/40 light the fault bulb only', (tester) async {
+    for (final level in [20, 40]) {
       await _pump(
         tester,
         _overrides(
@@ -832,7 +834,7 @@ void main() {
           machine: _machine(),
           restTelemetry: Telemetry(battery: 40, timestamp: now),
           liveTelemetry: Telemetry(
-            battery: 80,
+            battery: 60,
             timestamp: now.subtract(const Duration(minutes: 3)),
             receivedAt: now,
           ),
@@ -856,10 +858,10 @@ void main() {
           battery: 40,
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
-        liveTelemetry: Telemetry(battery: 80, timestamp: now, receivedAt: now),
+        liveTelemetry: Telemetry(battery: 60, timestamp: now, receivedAt: now),
       ),
     );
-    // Live battery=80 wins: 80 is a charging level, not a fault level.
+    // Live battery=60 wins: 60 is a charging level, not a fault level.
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
     expect(find.bySemanticsLabel('Fault present'), findsNothing);
@@ -876,7 +878,7 @@ void main() {
       _overrides(
         machine: _machine(fencingState: 'ON', isOnline: true),
         restTelemetry: Telemetry(
-          battery: 80,
+          battery: 60,
           gsmSignal: 4,
           voltage: 12.6,
           timestamp: DateTime.now(),
@@ -905,7 +907,7 @@ void main() {
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
         liveTelemetry: Telemetry(
-          battery: 80,
+          battery: 60,
           timestamp: now,
           receivedAt: now.subtract(const Duration(minutes: 6)),
         ),
