@@ -1,0 +1,8 @@
+[Unit]
+Description=YantraGo production watchdog (single run)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/yantrago-watchdog.sh
+# Never let a stuck network call hang the watchdog forever.
+TimeoutStartSec=60
