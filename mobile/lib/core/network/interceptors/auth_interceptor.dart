@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yantrago/core/auth/token_manager.dart';
 import 'package:yantrago/core/locale/locale_sync_provider.dart';
 import 'package:yantrago/core/storage/secure_storage.dart';
 
@@ -45,8 +46,9 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    _refreshing ??= _refreshTokens(err.requestOptions)
-        .whenComplete(() => _refreshing = null);
+    _refreshing ??= _refreshTokens(
+      err.requestOptions,
+    ).whenComplete(() => _refreshing = null);
     final refreshed = await _refreshing!;
 
     if (refreshed) {
@@ -64,30 +66,13 @@ class AuthInterceptor extends Interceptor {
     handler.next(err);
   }
 
-  /// Calls POST /auth/refresh and persists BOTH rotated tokens.
-  /// The backend rotates the refresh token on every call — dropping it
-  /// here leaves a revoked token in storage, which the next refresh then
-  /// presents and triggers reuse detection (full session revocation).
+  /// Refreshes via the app-wide serialized refresh in [TokenManager] —
+  /// WebSocket controllers refresh through the same lock, so a socket
+  /// reconnect and a REST 401 can never rotate the refresh token in
+  /// parallel and trip the backend's reuse detection.
   Future<bool> _refreshTokens(RequestOptions failed) async {
-    final refreshToken = await SecureStorage.getRefreshToken();
-    if (refreshToken == null) return false;
-    try {
-      final response = await Dio().post(
-        '${failed.baseUrl}/api/v1/auth/refresh',
-        data: {'refreshToken': refreshToken},
-      );
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        final newAccess = data['accessToken'] as String?;
-        final newRefresh = data['refreshToken'] as String?;
-        if (newAccess != null && newRefresh != null) {
-          await SecureStorage.setAccessToken(newAccess);
-          await SecureStorage.setRefreshToken(newRefresh);
-          return true;
-        }
-      }
-      return false;
-    } catch (_) {
+    final refreshed = await TokenManager.refreshTokens();
+    if (!refreshed) {
       // Refresh failed — this is a CONFIRMED invalid session (the server
       // rejected both tokens). Phase 5: clear account-scoped locale sync
       // state BEFORE the storage wipe so no pending write survives with
@@ -95,15 +80,14 @@ class AuthInterceptor extends Interceptor {
       try {
         final userId = await SecureStorage.getUserId();
         final orgId = await SecureStorage.getOrgId();
-        await _ref.read(localeSyncProvider.notifier).accountCleared(
-              userId: userId,
-              organizationId: orgId,
-            );
+        await _ref
+            .read(localeSyncProvider.notifier)
+            .accountCleared(userId: userId, organizationId: orgId);
       } catch (_) {
         // Never block the auth teardown on cleanup.
       }
       await SecureStorage.clearAll();
-      return false;
     }
+    return refreshed;
   }
 }

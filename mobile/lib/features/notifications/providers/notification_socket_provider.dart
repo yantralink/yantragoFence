@@ -5,6 +5,7 @@ import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
 import 'package:yantrago/core/auth/token_manager.dart';
+import 'package:yantrago/core/websocket/reconnect_backoff.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/core/auth/auth_state.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
@@ -25,10 +26,11 @@ class NotificationSocketController
   final Ref _ref;
   StompClient? _client;
   Timer? _reconnectTimer;
+  final ReconnectBackoff _backoff = ReconnectBackoff();
   bool _disposed = false;
 
   NotificationSocketController(this._ref)
-      : super(const NotificationSocketState.disconnected()) {
+    : super(const NotificationSocketState.disconnected()) {
     _init();
   }
 
@@ -58,13 +60,22 @@ class NotificationSocketController
   /// Connects to the WebSocket and subscribes to the user notification queue.
   Future<void> connect() async {
     if (_disposed) return;
-    if (_client?.isActive == true) return; // already connected
+    if (_client?.connected == true) return; // genuinely connected
+    // A client whose connection dropped is still "active" — tear it down
+    // so the reconnect below builds a fresh client with a fresh token.
+    // (The library's own auto-reconnect is disabled via reconnectDelay:
+    // zero — it would otherwise loop forever on the frozen, stale token.)
+    _client?.deactivate();
+    _client = null;
 
     state = const NotificationSocketState.connecting();
 
-    final token = await TokenManager.getAccessToken();
+    final token = await TokenManager.getValidAccessToken();
     if (token == null) {
       state = const NotificationSocketState.disconnected();
+      // Token missing or refresh failed (e.g. offline) — keep retrying
+      // with backoff; logout cancels the timer via disconnect().
+      _scheduleReconnect();
       return;
     }
 
@@ -75,9 +86,13 @@ class NotificationSocketController
     _client = StompClient(
       config: StompConfig(
         url: wsUrl,
+        // Disable the library's internal reconnect: it reuses the frozen
+        // connect headers (stale token) and bypasses our backoff.
+        reconnectDelay: Duration.zero,
         stompConnectHeaders: {'Authorization': 'Bearer $token'},
         webSocketConnectHeaders: {'Authorization': 'Bearer $token'},
         onConnect: (frame) {
+          _backoff.reset();
           _onConnect();
         },
         onDisconnect: (frame) {
@@ -85,13 +100,17 @@ class NotificationSocketController
           _scheduleReconnect();
         },
         onStompError: (frame) {
-          state = NotificationSocketState.error(
-            'STOMP error: ${frame.body}',
-          );
+          state = NotificationSocketState.error('STOMP error: ${frame.body}');
           _scheduleReconnect();
         },
         onWebSocketError: (error) {
           state = NotificationSocketState.error('WebSocket error: $error');
+          _scheduleReconnect();
+        },
+        onWebSocketDone: () {
+          // Heartbeat-timeout and silent TCP drops surface here, not in
+          // onDisconnect — without this the socket never reconnects.
+          state = const NotificationSocketState.disconnected();
           _scheduleReconnect();
         },
       ),
@@ -126,13 +145,14 @@ class NotificationSocketController
   void _scheduleReconnect() {
     if (_disposed) return;
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 5), () {
+    _reconnectTimer = Timer(_backoff.next(), () {
       connect();
     });
   }
 
   /// Disconnects from the WebSocket.
   void disconnect() {
+    _backoff.reset();
     _reconnectTimer?.cancel();
     _client?.deactivate();
     _client = null;
@@ -158,8 +178,7 @@ class NotificationSocketController
 sealed class NotificationSocketState {
   const NotificationSocketState();
 
-  const factory NotificationSocketState.disconnected() =
-      _Disconnected;
+  const factory NotificationSocketState.disconnected() = _Disconnected;
   const factory NotificationSocketState.connecting() = _Connecting;
   const factory NotificationSocketState.connected() = _Connected;
   const factory NotificationSocketState.error(String message) = _Error;
@@ -183,7 +202,8 @@ class _Error extends NotificationSocketState {
 }
 
 /// Provider for the notification socket controller.
-final notificationSocketProvider = StateNotifierProvider<
-    NotificationSocketController, NotificationSocketState>(
-  (ref) => NotificationSocketController(ref),
-);
+final notificationSocketProvider =
+    StateNotifierProvider<
+      NotificationSocketController,
+      NotificationSocketState
+    >((ref) => NotificationSocketController(ref));

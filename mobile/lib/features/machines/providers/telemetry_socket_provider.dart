@@ -8,6 +8,7 @@ import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
 import 'package:yantrago/core/auth/auth_state.dart';
 import 'package:yantrago/core/auth/token_manager.dart';
+import 'package:yantrago/core/websocket/reconnect_backoff.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
@@ -33,6 +34,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
 
   StompClient? _client;
   Timer? _reconnectTimer;
+  final ReconnectBackoff _backoff = ReconnectBackoff();
   bool _disposed = false;
   String? _lastFencingState;
 
@@ -40,8 +42,8 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
     this._ref,
     this.machineId, {
     bool autoConnect = true,
-  })  : _autoConnect = autoConnect,
-        super(null) {
+  }) : _autoConnect = autoConnect,
+       super(null) {
     if (_autoConnect) {
       _init();
     }
@@ -65,10 +67,19 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
 
   Future<void> connect() async {
     if (_disposed) return;
-    if (_client?.isActive == true) return; // already connected
+    if (_client?.connected == true) return; // genuinely connected
+    // A client whose connection dropped is still "active" — tear it down
+    // so the reconnect below builds a fresh client with a fresh token.
+    // (The library's own auto-reconnect is disabled via reconnectDelay:
+    // zero — it would otherwise loop forever on the frozen, stale token.)
+    _client?.deactivate();
+    _client = null;
 
-    final token = await TokenManager.getAccessToken();
+    final token = await TokenManager.getValidAccessToken();
     if (token == null) {
+      // Token missing or refresh failed (e.g. offline) — keep retrying
+      // with backoff; logout cancels the timer via disconnect().
+      _scheduleReconnect();
       return;
     }
 
@@ -80,6 +91,9 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
     _client = StompClient(
       config: StompConfig(
         url: wsUrl,
+        // Disable the library's internal reconnect: it reuses the frozen
+        // connect headers (stale token) and bypasses our backoff.
+        reconnectDelay: Duration.zero,
         stompConnectHeaders: {'Authorization': 'Bearer $token'},
         webSocketConnectHeaders: {'Authorization': 'Bearer $token'},
         // STOMP heartbeats — required to detect half-dead mobile TCP
@@ -87,6 +101,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
         heartbeatOutgoing: const Duration(seconds: 10),
         heartbeatIncoming: const Duration(seconds: 10),
         onConnect: (frame) {
+          _backoff.reset();
           debugPrint('TelemetrySocket: connected, subscribing for $machineId');
           // Clear any stale state carried over a reconnect — fresh frames
           // will repopulate it.
@@ -172,12 +187,13 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
   void _scheduleReconnect() {
     if (_disposed) return;
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 5), () {
+    _reconnectTimer = Timer(_backoff.next(), () {
       connect();
     });
   }
 
   void disconnect() {
+    _backoff.reset();
     _reconnectTimer?.cancel();
     _client?.deactivate();
     _client = null;
@@ -198,5 +214,5 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
 /// is still null.
 final telemetrySocketProvider = StateNotifierProvider.autoDispose
     .family<TelemetrySocketController, Telemetry?, String>(
-  (ref, machineId) => TelemetrySocketController(ref, machineId),
-);
+      (ref, machineId) => TelemetrySocketController(ref, machineId),
+    );
