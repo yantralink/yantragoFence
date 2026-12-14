@@ -63,7 +63,7 @@ server {
     }
 
     # WebSocket endpoint
-    location /ws/ {
+    location /ws {
         proxy_pass http://yantrago_backend;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
