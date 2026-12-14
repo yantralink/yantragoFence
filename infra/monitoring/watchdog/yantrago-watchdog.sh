@@ -31,6 +31,7 @@ GATEWAY_UNIT=yantrago-gateway
 RATE_LIMIT_ALERT=10        # backend "rate limit exceeded" lines since last run
 WS_401_ALERT=20            # rejected /ws handshakes since last run
 MEM_ALERT_PCT=90           # percent of MemTotal not MemAvailable
+MEM_RECOVER_PCT=80         # "recovered" only below this (gap avoids flapping)
 DISK_ALERT_PCT=85          # root filesystem usage
 COOLDOWN_SECONDS=3600      # min time between repeated alerts per check
 
@@ -148,8 +149,10 @@ if [ -n "$mem_total" ] && [ -n "$mem_avail" ] && [ "$mem_total" -gt 0 ]; then
         # 12h cooldown: memory pressure is chronic on this small server
         # until the planned upgrade — hourly repeats would be noise.
         alert memory "Memory pressure: ${used_pct}% of RAM unavailable (${mem_avail} kB free of ${mem_total} kB). The server may slow down or kill processes." 43200
-    else
-        recover memory "Memory usage back below ${MEM_ALERT_PCT}% (now ${used_pct}%)."
+    elif [ "$used_pct" -lt "$MEM_RECOVER_PCT" ]; then
+        # Recover well below the alert line: usage hovers around it on
+        # this server, and a single threshold flaps alert/recovered.
+        recover memory "Memory usage back below ${MEM_RECOVER_PCT}% (now ${used_pct}%)."
     fi
 fi
 

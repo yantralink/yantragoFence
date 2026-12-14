@@ -15,7 +15,7 @@ watchdog checks the failure modes we actually hit, plus the basics:
 | Backend health UP | `127.0.0.1:8080/actuator/health` | not `"UP"` |
 | Users being rate-limited | backend journal + nginx access log | ≥10 blocked / 5 min |
 | WebSocket handshake rejections | nginx access log `/ws` + 401 | ≥20 / 5 min |
-| Memory pressure | /proc/meminfo | ≥90% unavailable (12h cooldown) |
+| Memory pressure | /proc/meminfo | ≥90% unavailable (12h cooldown; recovers below 80%) |
 | Disk pressure | `df /` | ≥85% used |
 
 Design rules:
