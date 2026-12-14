@@ -82,7 +82,12 @@ public class NotificationHealthIndicators {
     @Component("push-delivery")
     public static class PushDeliveryHealthIndicator implements HealthIndicator {
         private final JdbcTemplate jdbcTemplate;
-        private static final int FAILED_WARNING = 100;
+        // Counts failures in a recent window, NOT all-time: FAILED is a
+        // terminal status, so the all-time count grows forever with normal
+        // device churn (uninstalled apps, dead FCM tokens) and once it
+        // crossed the threshold health stayed DOWN permanently — masking
+        // real outages and failing every CI deploy verification.
+        private static final int RECENT_FAILED_WARNING = 100;
         private static final int PENDING_STALE_WARNING = 200;
 
         public PushDeliveryHealthIndicator(JdbcTemplate jdbcTemplate) {
@@ -92,8 +97,9 @@ public class NotificationHealthIndicators {
         @Override
         public Health health() {
             try {
-                Integer failedCount = jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM push_delivery_jobs WHERE status = 'FAILED'",
+                Integer recentFailedCount = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM push_delivery_jobs WHERE status = 'FAILED' " +
+                                "AND last_attempt_at > now() - interval '1 hour'",
                         Integer.class);
                 Integer stalePending = jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM push_delivery_jobs WHERE status = 'PENDING' " +
@@ -101,16 +107,17 @@ public class NotificationHealthIndicators {
                         Integer.class);
 
                 Health.Builder builder = Health.up();
-                if (failedCount != null && failedCount > FAILED_WARNING) {
+                if (recentFailedCount != null && recentFailedCount > RECENT_FAILED_WARNING) {
                     builder = Health.down();
                 } else if (stalePending != null && stalePending > PENDING_STALE_WARNING) {
                     builder = Health.up().withDetail("warning", "Stale pending jobs above threshold");
                 }
 
                 return builder
-                        .withDetail("failedJobs", failedCount != null ? failedCount : -1)
+                        .withDetail("recentFailedJobs", recentFailedCount != null ? recentFailedCount : -1)
                         .withDetail("stalePendingJobs", stalePending != null ? stalePending : -1)
-                        .withDetail("failedWarningThreshold", FAILED_WARNING)
+                        .withDetail("recentFailedWarningThreshold", RECENT_FAILED_WARNING)
+                        .withDetail("recentFailureWindow", "1 hour")
                         .withDetail("stalePendingWarningThreshold", PENDING_STALE_WARNING)
                         .build();
             } catch (Exception e) {
