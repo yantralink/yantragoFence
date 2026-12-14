@@ -33,7 +33,7 @@ class RateLimitFilterTest {
     void setUp() {
         // Default trusted proxies: 127.0.0.1, ::1
         TrustedProxyResolver resolver = new TrustedProxyResolver("127.0.0.1,::1");
-        filter = new RateLimitFilter(resolver);
+        filter = new RateLimitFilter(resolver, 100);
     }
 
     private MockHttpServletResponse doRequest(String remoteAddr, String path) throws ServletException, IOException {

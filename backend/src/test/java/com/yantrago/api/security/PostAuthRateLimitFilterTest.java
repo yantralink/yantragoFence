@@ -26,7 +26,7 @@ import static org.mockito.Mockito.mock;
  */
 class PostAuthRateLimitFilterTest {
 
-    private final PostAuthRateLimitFilter filter = new PostAuthRateLimitFilter();
+    private final PostAuthRateLimitFilter filter = new PostAuthRateLimitFilter(60);
     private final FilterChain chain = mock(FilterChain.class);
 
     private MockHttpServletResponse doRequest(UUID userId) throws ServletException, IOException {

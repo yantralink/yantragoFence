@@ -44,7 +44,6 @@ class MachineAccessPolicyTest {
     private MachineRepository machineRepository;
     private CustomerRepository customerRepository;
     private OwnerContextService ownerContextService;
-    private TenantGuard tenantGuard;
     private MachineAccessPolicy policy;
 
     private final UUID orgA = UUID.randomUUID();
@@ -59,9 +58,8 @@ class MachineAccessPolicyTest {
         machineRepository = mock(MachineRepository.class);
         customerRepository = mock(CustomerRepository.class);
         ownerContextService = mock(OwnerContextService.class);
-        tenantGuard = new TenantGuard(ownerContextService);
         policy = new MachineAccessPolicy(machineRepository, customerRepository,
-                ownerContextService, tenantGuard);
+                ownerContextService);
     }
 
     @AfterEach
@@ -76,6 +74,7 @@ class MachineAccessPolicyTest {
     void superAdmin_canAccessAnyMachine() {
         setSuperAdminAuth();
         when(ownerContextService.getOrganizationIdOrNull()).thenReturn(null);
+        when(ownerContextService.isSuperAdmin()).thenReturn(true);
         Machine machine = makeMachine(machineId, orgB, customer2Id);
         when(machineRepository.findById(machineId)).thenReturn(Optional.of(machine));
 

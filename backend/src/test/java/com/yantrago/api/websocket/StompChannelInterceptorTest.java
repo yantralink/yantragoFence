@@ -17,6 +17,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -97,7 +99,7 @@ class StompChannelInterceptorTest {
     @Test
     @DisplayName("SEC-03: SUBSCRIBE to /topic/location/{machineId} allowed when MachineAccessPolicy grants access")
     void subscribe_locationTopic_allowed() {
-        when(machineAccessPolicy.loadAndValidate(MACHINE_ID))
+        when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(com.yantrago.api.model.Machine.class));
 
         Message<?> msg = buildSubscribeMessage(
@@ -105,13 +107,13 @@ class StompChannelInterceptorTest {
         Message<?> result = interceptor.preSend(msg, channel);
 
         assertNotNull(result, "Subscription should be allowed");
-        verify(machineAccessPolicy).loadAndValidate(MACHINE_ID);
+        verify(machineAccessPolicy).loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean());
     }
 
     @Test
     @DisplayName("SEC-03: SUBSCRIBE to /topic/command/{machineId} allowed when MachineAccessPolicy grants access")
     void subscribe_commandTopic_allowed() {
-        when(machineAccessPolicy.loadAndValidate(MACHINE_ID))
+        when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(com.yantrago.api.model.Machine.class));
 
         Message<?> msg = buildSubscribeMessage(
@@ -119,13 +121,13 @@ class StompChannelInterceptorTest {
         Message<?> result = interceptor.preSend(msg, channel);
 
         assertNotNull(result);
-        verify(machineAccessPolicy).loadAndValidate(MACHINE_ID);
+        verify(machineAccessPolicy).loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean());
     }
 
     @Test
     @DisplayName("SEC-03: SUBSCRIBE to /topic/telemetry/{machineId} allowed when MachineAccessPolicy grants access")
     void subscribe_telemetryTopic_allowed() {
-        when(machineAccessPolicy.loadAndValidate(MACHINE_ID))
+        when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(com.yantrago.api.model.Machine.class));
 
         Message<?> msg = buildSubscribeMessage(
@@ -133,13 +135,13 @@ class StompChannelInterceptorTest {
         Message<?> result = interceptor.preSend(msg, channel);
 
         assertNotNull(result);
-        verify(machineAccessPolicy).loadAndValidate(MACHINE_ID);
+        verify(machineAccessPolicy).loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean());
     }
 
     @Test
     @DisplayName("SEC-03: SUBSCRIBE to another customer's machine topic denied")
     void subscribe_crossCustomerMachine_denied() {
-        when(machineAccessPolicy.loadAndValidate(MACHINE_ID))
+        when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))
                 .thenThrow(new SecurityException("Customer not assigned to machine"));
 
         Message<?> msg = buildSubscribeMessage(
@@ -147,7 +149,7 @@ class StompChannelInterceptorTest {
         Message<?> result = interceptor.preSend(msg, channel);
 
         assertNull(result, "Cross-customer subscription should be denied");
-        verify(machineAccessPolicy).loadAndValidate(MACHINE_ID);
+        verify(machineAccessPolicy).loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -300,7 +302,7 @@ class StompChannelInterceptorTest {
     @Test
     @DisplayName("SEC-09: SUBSCRIBE rejected when access token expired")
     void subscribe_expiredToken_rejected() {
-        when(machineAccessPolicy.loadAndValidate(any()))
+        when(machineAccessPolicy.loadAndValidate(any(), any(), any(), anyBoolean(), anyBoolean()))
                 .thenReturn(mock(com.yantrago.api.model.Machine.class));
 
         Message<?> msg = buildSubscribeMessage(

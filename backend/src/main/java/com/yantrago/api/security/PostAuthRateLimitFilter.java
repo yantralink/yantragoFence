@@ -42,13 +42,33 @@ public class PostAuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(PostAuthRateLimitFilter.class);
 
-    private static final int USER_LIMIT_PER_MINUTE = 60;
+    // API traffic: a screen open costs several parallel calls and users often
+    // run the app on two devices sharing one login, so 60/min was hit during
+    // normal use. 300/min leaves brute-force protection intact (the sensitive
+    // auth endpoints have their own stricter limits in RateLimitFilter).
+    private static final int USER_LIMIT_PER_MINUTE = 300;
+
+    // WebSocket handshakes get their own bucket: a healthy app keeps sockets
+    // connected, so handshakes are rare. Reconnect storms must never consume
+    // the API budget — that is what previously knocked out machine screens.
+    private static final int WS_LIMIT_PER_MINUTE = 60;
+
     private static final Duration BUCKET_TTL = Duration.ofMinutes(10);
     private static final long CLEANUP_INTERVAL_MS = 60_000;
 
     private final ConcurrentMap<String, Bucket> userBuckets = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, Long> userBucketLastAccess = new ConcurrentHashMap<>();
+    private final int userLimitPerMinute;
     private volatile long lastCleanup = System.currentTimeMillis();
+
+    public PostAuthRateLimitFilter() {
+        this(USER_LIMIT_PER_MINUTE);
+    }
+
+    // Visible for tests — exercises the limiting mechanism with a small bucket.
+    PostAuthRateLimitFilter(int userLimitPerMinute) {
+        this.userLimitPerMinute = userLimitPerMinute;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -58,9 +78,11 @@ public class PostAuthRateLimitFilter extends OncePerRequestFilter {
 
         String userId = getUserId(request);
         if (userId != null) {
+            boolean wsHandshake = isWebSocketHandshake(request);
+            String bucketKey = (wsHandshake ? "ws-user:" : "user:") + userId;
             Bucket userBucket = userBuckets.computeIfAbsent(
-                    "user:" + userId, k -> createBucket());
-            userBucketLastAccess.put("user:" + userId, System.currentTimeMillis());
+                    bucketKey, k -> createBucket(wsHandshake));
+            userBucketLastAccess.put(bucketKey, System.currentTimeMillis());
 
             ConsumptionProbe probe = userBucket.tryConsumeAndReturnRemaining(1);
             if (!probe.isConsumed()) {
@@ -73,9 +95,15 @@ public class PostAuthRateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private Bucket createBucket() {
-        Bandwidth limit = Bandwidth.classic(USER_LIMIT_PER_MINUTE,
-                Refill.intervally(USER_LIMIT_PER_MINUTE, Duration.ofMinutes(1)));
+    private boolean isWebSocketHandshake(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path != null && (path.equals("/ws") || path.startsWith("/ws/"));
+    }
+
+    private Bucket createBucket(boolean wsHandshake) {
+        int limitPerMinute = wsHandshake ? WS_LIMIT_PER_MINUTE : userLimitPerMinute;
+        Bandwidth limit = Bandwidth.classic(limitPerMinute,
+                Refill.intervally(limitPerMinute, Duration.ofMinutes(1)));
         return Bucket.builder().addLimit(limit).build();
     }
 

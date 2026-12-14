@@ -199,8 +199,14 @@ public class StompChannelInterceptor implements ChannelInterceptor {
             try {
                 UUID machineId = UUID.fromString(machineIdStr);
                 // SEC-03: enforce the same machine-access policy as REST endpoints.
-                // This throws SecurityException if the user lacks access.
-                machineAccessPolicy.loadAndValidate(machineId);
+                // STOMP threads carry no HTTP security context, so the caller
+                // identity captured at handshake is passed explicitly. This
+                // throws SecurityException if the user lacks access.
+                Map<String, Object> attrs = accessor.getSessionAttributes();
+                UUID organizationId = (UUID) attrs.get("organizationId");
+                boolean superAdmin = Boolean.TRUE.equals(attrs.get("isSuperAdmin"));
+                boolean customer = hasCustomerRole((String) attrs.get("roles"));
+                machineAccessPolicy.loadAndValidate(machineId, userId, organizationId, superAdmin, customer);
                 log.debug("STOMP SUBSCRIBE allowed: user={} machineTopic={}", userId, destination);
                 return message;
             } catch (SecurityException e) {
@@ -234,6 +240,22 @@ public class StompChannelInterceptor implements ChannelInterceptor {
         log.warn("STOMP SUBSCRIBE rejected: unrecognized topic destination={} user={}",
                 destination, userId);
         return null;
+    }
+
+    /**
+     * Roles are stored in the session as a comma-separated string extracted
+     * from the JWT at handshake time (same format as WebSocketAuthInterceptor).
+     */
+    private boolean hasCustomerRole(String roles) {
+        if (roles == null || roles.isBlank()) {
+            return false;
+        }
+        for (String role : roles.split(",")) {
+            if ("customer".equalsIgnoreCase(role.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Message<?> validateSend(Message<?> message, StompHeaderAccessor accessor) {

@@ -51,8 +51,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
-    // Pre-auth IP limits (apply to all requests)
-    private static final int IP_LIMIT_PER_MINUTE = 100;
+    // Pre-auth IP limits (apply to all requests).
+    // STOPGAP: the port-443 TLS stream proxy hides the real client IP, so nginx
+    // forwards every request as 127.0.0.1 and this "per-IP" bucket is shared by
+    // ALL users. At 100/min the whole userbase together could only make 100
+    // requests per minute, so normal multi-user usage was throttled. Raised to
+    // a high ceiling so it acts as a global traffic cap only; real per-IP
+    // limiting is restored when the PROXY protocol work delivers client IPs.
+    // Brute-force protection for auth endpoints is unaffected (login/refresh
+    // keep their own strict buckets) and authenticated traffic is limited
+    // per-user by PostAuthRateLimitFilter.
+    private static final int IP_LIMIT_PER_MINUTE = 2000;
 
     // Post-auth user limits (apply only to authenticated requests)
     // Handled by PostAuthRateLimitFilter which runs after JwtAuthFilter.
@@ -69,10 +78,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ConcurrentMap<String, Long> ipBucketLastAccess = new ConcurrentHashMap<>();
 
     private final TrustedProxyResolver proxyResolver;
+    private final int ipLimitPerMinute;
     private volatile long lastCleanup = System.currentTimeMillis();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public RateLimitFilter(TrustedProxyResolver proxyResolver) {
+        this(proxyResolver, IP_LIMIT_PER_MINUTE);
+    }
+
+    // Visible for tests — lets tests exercise the limiting mechanism with a
+    // small bucket instead of the production stopgap ceiling.
+    RateLimitFilter(TrustedProxyResolver proxyResolver, int ipLimitPerMinute) {
         this.proxyResolver = proxyResolver;
+        this.ipLimitPerMinute = ipLimitPerMinute;
     }
 
     @Override
@@ -107,9 +125,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
 
+        // WebSocket handshakes are exempt from the shared IP bucket: they are
+        // already limited per user in PostAuthRateLimitFilter, and until the
+        // stream proxy forwards real client IPs this bucket is shared by all
+        // users, so reconnect storms would otherwise consume everyone's budget.
+        if (isWebSocketHandshake(path)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         // SEC-06: Pre-auth per-IP limit (applies to all requests)
         Bucket ipBucket = ipBuckets.computeIfAbsent(
-                "ip:" + clientIp, k -> createBucket(IP_LIMIT_PER_MINUTE));
+                "ip:" + clientIp, k -> createBucket(ipLimitPerMinute));
         touch(ipBucketLastAccess, "ip:" + clientIp);
         ConsumptionProbe ipProbe = ipBucket.tryConsumeAndReturnRemaining(1);
         if (!ipProbe.isConsumed()) {
@@ -122,6 +149,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // which runs after JwtAuthFilter so the SecurityContext is populated.
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isWebSocketHandshake(String path) {
+        return path != null && (path.equals("/ws") || path.startsWith("/ws/"));
     }
 
     private boolean isLoginEndpoint(String path) {
