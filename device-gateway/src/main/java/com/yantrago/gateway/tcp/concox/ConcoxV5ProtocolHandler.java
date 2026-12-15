@@ -109,6 +109,8 @@ public class ConcoxV5ProtocolHandler implements ProtocolHandler {
                 return handleCommandReplyPacket(packet, clientId);
             case 0x22: // GPS Location packet (UTC)
                 return handleLocationPacket(packet, clientId);
+            case 0xA0: // 4G GPS Location packet (UTC)
+                return handle4GLocationPacket(packet, clientId);
             case 0x26: // Alarm packet
                 return handleAlarmPacket(packet, clientId);
             case 0x94: // Information transmission
@@ -440,6 +442,122 @@ public class ConcoxV5ProtocolHandler implements ProtocolHandler {
             return null; // Location packet response is optional
         } catch (Exception e) {
             log.error("[V5] Error parsing location packet", e);
+            return null;
+        }
+    }
+
+    private byte[] handle4GLocationPacket(byte[] packet, String clientId) {
+        try {
+            boolean extended = packet[0] == 0x79;
+            int dataOffset = extended ? 5 : 4;
+            int serialOffset = packet.length - 6;
+            int contentLength = serialOffset - dataOffset;
+
+            if (contentLength < 20) {
+                log.warn("[V5-4G] GPS packet too short: {} bytes content, skipping", contentLength);
+                return null;
+            }
+
+            int year = packet[dataOffset] & 0xFF;
+            int month = packet[dataOffset + 1] & 0xFF;
+            int day = packet[dataOffset + 2] & 0xFF;
+            int hour = packet[dataOffset + 3] & 0xFF;
+            int minute = packet[dataOffset + 4] & 0xFF;
+            int second = packet[dataOffset + 5] & 0xFF;
+
+            int gpsInfo = packet[dataOffset + 6] & 0xFF;
+            int satelliteCount = gpsInfo & 0x0F;
+
+            int latRaw = ((packet[dataOffset + 7] & 0xFF) << 24) |
+                        ((packet[dataOffset + 8] & 0xFF) << 16) |
+                        ((packet[dataOffset + 9] & 0xFF) << 8) |
+                        (packet[dataOffset + 10] & 0xFF);
+
+            int lngRaw = ((packet[dataOffset + 11] & 0xFF) << 24) |
+                        ((packet[dataOffset + 12] & 0xFF) << 16) |
+                        ((packet[dataOffset + 13] & 0xFF) << 8) |
+                        (packet[dataOffset + 14] & 0xFF);
+
+            int speed = packet[dataOffset + 15] & 0xFF;
+            int courseStatus = ((packet[dataOffset + 16] & 0xFF) << 8) |
+                              (packet[dataOffset + 17] & 0xFF);
+
+            int course = courseStatus & 0x03FF;
+            boolean gpsLocated = (courseStatus & 0x1000) != 0;
+            boolean eastLongitude = (courseStatus & 0x0800) == 0;
+            boolean northLatitude = (courseStatus & 0x0400) != 0;
+
+            double latitude = latRaw / 1800000.0;
+            double longitude = lngRaw / 1800000.0;
+
+            if (!northLatitude) latitude = -latitude;
+            if (!eastLongitude) longitude = -longitude;
+
+            if (latitude < 0 && latitude > -40 && longitude > 60 && longitude < 100) {
+                latitude = -latitude;
+            }
+
+            int mccRaw = ((packet[dataOffset + 18] & 0xFF) << 8) |
+                        (packet[dataOffset + 19] & 0xFF);
+            int mncLength = (mccRaw & 0x8000) != 0 ? 2 : 1;
+            int mcc = mccRaw & 0x7FFF;
+            int requiredContentLength = 35 + mncLength;
+
+            if (contentLength < requiredContentLength) {
+                log.warn("[V5-4G] GPS packet too short: {} bytes content (need at least {}), skipping",
+                        contentLength, requiredContentLength);
+                return null;
+            }
+
+            int cursor = dataOffset + 20;
+            int mnc;
+            if (mncLength == 2) {
+                mnc = ((packet[cursor] & 0xFF) << 8) | (packet[cursor + 1] & 0xFF);
+            } else {
+                mnc = packet[cursor] & 0xFF;
+            }
+            cursor += mncLength;
+
+            long lac = ((long) (packet[cursor] & 0xFF) << 24) |
+                      ((long) (packet[cursor + 1] & 0xFF) << 16) |
+                      ((long) (packet[cursor + 2] & 0xFF) << 8) |
+                      (packet[cursor + 3] & 0xFF);
+            cursor += 4;
+
+            long cellId = ((long) (packet[cursor] & 0xFF) << 56) |
+                         ((long) (packet[cursor + 1] & 0xFF) << 48) |
+                         ((long) (packet[cursor + 2] & 0xFF) << 40) |
+                         ((long) (packet[cursor + 3] & 0xFF) << 32) |
+                         ((long) (packet[cursor + 4] & 0xFF) << 24) |
+                         ((long) (packet[cursor + 5] & 0xFF) << 16) |
+                         ((long) (packet[cursor + 6] & 0xFF) << 8) |
+                         (packet[cursor + 7] & 0xFF);
+            cursor += 8;
+
+            int acc = packet[cursor] & 0xFF;
+            boolean ignitionOn = (acc & 0x01) != 0;
+            int reportingMode = packet[cursor + 1] & 0xFF;
+            int realtimeUpload = packet[cursor + 2] & 0xFF;
+
+            log.debug("[V5-4G] GPS: {}, {} | Speed: {} km/h | Satellites: {} | GPS Located: {}",
+                    String.format("%.6f", latitude), String.format("%.6f", longitude),
+                    speed, satelliteCount, gpsLocated ? "Yes" : "No");
+            log.debug("[V5-4G] Time: 20{}-{}-{} {}:{}:{} | Course: {}° | ACC: {} | Mode: 0x{} | realtime={}",
+                    String.format("%02d", year), String.format("%02d", month), String.format("%02d", day),
+                    String.format("%02d", hour), String.format("%02d", minute), String.format("%02d", second),
+                    course, ignitionOn ? "ON" : "OFF", String.format("%02X", reportingMode), realtimeUpload);
+            log.debug("[V5-4G] Network: mcc={} mnc={} lac={} cellId={}", mcc, mnc, lac, cellId);
+
+            if (gpsLocated) {
+                String imei = clientImeiMap.get(clientId);
+                forwardToHttpApi(latitude, longitude, speed, course, year, month, day, hour, minute, second, imei,
+                        ignitionOn, null, null, null, null,
+                        satelliteCount, mcc, mnc);
+            }
+
+            return null;
+        } catch (Exception e) {
+            log.error("[V5-4G] Error parsing 4G location packet", e);
             return null;
         }
     }
