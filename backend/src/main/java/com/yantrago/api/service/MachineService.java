@@ -150,6 +150,7 @@ public class MachineService {
                         device.getGsmSignal(),
                         device.getVoltage(),
                         device.getIgnitionOn(),
+                        device.getIgnitionUpdatedAt(),
                         device.getLastTelemetryAt()
                 ))
                 .orElse(new TelemetryLatestDto(null, null, null, null, null, null));
@@ -444,6 +445,7 @@ public class MachineService {
             dto.setGsmSignal(device.getGsmSignal());
             dto.setVoltage(device.getVoltage());
             dto.setIgnitionOn(device.getIgnitionOn());
+            dto.setIgnitionUpdatedAt(device.getIgnitionUpdatedAt());
             dto.setLastTelemetryAt(device.getLastTelemetryAt());
             deviceStateRepository.findById(device.getId())
                     .ifPresent(state -> dto.setFencingState(state.getRelayState()));

@@ -37,6 +37,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
   final ReconnectBackoff _backoff = ReconnectBackoff();
   bool _disposed = false;
   String? _lastFencingState;
+  bool? _lastIgnitionOn;
 
   TelemetrySocketController(
     this._ref,
@@ -107,6 +108,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
           // will repopulate it.
           state = null;
           _lastFencingState = null;
+          _lastIgnitionOn = null;
           _client?.subscribe(
             destination: AppConfig.wsTopicTelemetryMachine(machineId),
             callback: handleTelemetryFrame,
@@ -150,10 +152,18 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
       final frameMachineId = json['machineId'] as String?;
       if (frameMachineId != machineId) return;
       final fencingState = json['fencingState'] as String?;
-      if (fencingState != null && fencingState != _lastFencingState) {
-        _lastFencingState = fencingState;
+      final ignitionOn = json['ignitionOn'] as bool?;
+      final fencingChanged =
+          fencingState != null && fencingState != _lastFencingState;
+      final ignitionChanged =
+          ignitionOn != null && ignitionOn != _lastIgnitionOn;
+      if (fencingChanged) _lastFencingState = fencingState;
+      if (ignitionChanged) _lastIgnitionOn = ignitionOn;
+      if (fencingChanged || ignitionChanged) {
         // Fetch the persisted, authorized snapshot only on state changes.
         // Repeated heartbeats and GPS-only frames must not trigger requests.
+        // ACC is now a status source too, so an ignition transition also
+        // refreshes the machine list the user returns to.
         _ref.invalidate(machineDetailProvider(machineId));
         _ref.invalidate(machineListProvider);
       }

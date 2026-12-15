@@ -115,7 +115,7 @@ class _CommandAdapter implements HttpClientAdapter {
 
 void main() {
   test(
-    'relay frames refresh list and detail only when reported state changes',
+    'telemetry frames refresh list and detail only when reported state changes',
     () async {
       var detailReads = 0;
       var listReads = 0;
@@ -156,20 +156,35 @@ void main() {
       void frame(String body) => socket.handleTelemetryFrame(
         StompFrame(command: 'MESSAGE', headers: {}, body: body),
       );
+      // A frame for another machine and GPS-only frames never refresh.
       frame('{"machineId":"other","fencingState":"ON"}');
-      frame('{"machineId":"m1","ignitionOn":true}');
+      frame('{"machineId":"m1","voltage":12.0}');
       await settle();
       expect((detailReads, listReads), (1, 1));
-      frame('{"machineId":"m1","fencingState":"ON"}');
+      // The first ACC report is a state change (null → true): refresh once.
+      frame('{"machineId":"m1","ignitionOn":true}');
       await settle();
       expect((detailReads, listReads), (2, 2));
-      frame('{"machineId":"m1","fencingState":"ON"}');
+      // Repeated same ACC value must not refresh again.
+      frame('{"machineId":"m1","ignitionOn":true}');
       frame('{"machineId":"m1","voltage":12.0}');
       await settle();
       expect((detailReads, listReads), (2, 2));
-      frame('{"machineId":"m1","fencingState":"OFF"}');
+      // An ACC transition refreshes again.
+      frame('{"machineId":"m1","ignitionOn":false}');
       await settle();
       expect((detailReads, listReads), (3, 3));
+      // Relay state changes still refresh, once per transition.
+      frame('{"machineId":"m1","fencingState":"ON"}');
+      await settle();
+      expect((detailReads, listReads), (4, 4));
+      frame('{"machineId":"m1","fencingState":"ON"}');
+      frame('{"machineId":"m1","voltage":12.0}');
+      await settle();
+      expect((detailReads, listReads), (4, 4));
+      frame('{"machineId":"m1","fencingState":"OFF"}');
+      await settle();
+      expect((detailReads, listReads), (5, 5));
     },
   );
 

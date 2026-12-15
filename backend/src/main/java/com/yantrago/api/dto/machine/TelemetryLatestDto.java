@@ -21,6 +21,7 @@ public class TelemetryLatestDto {
     private Integer gsmSignal;
     private Double voltage;
     private Boolean ignitionOn;   // true = ACC high (engine on), null = unknown
+    private LocalDateTime ignitionUpdatedAt; // when the device last reported ACC (V61), null = never
     private LocalDateTime lastTelemetryAt;
 
     public TelemetryLatestDto() {}
@@ -32,11 +33,18 @@ public class TelemetryLatestDto {
 
     public TelemetryLatestDto(Double batteryPct, Boolean charging, Integer gsmSignal,
                               Double voltage, Boolean ignitionOn, LocalDateTime lastTelemetryAt) {
+        this(batteryPct, charging, gsmSignal, voltage, ignitionOn, null, lastTelemetryAt);
+    }
+
+    public TelemetryLatestDto(Double batteryPct, Boolean charging, Integer gsmSignal,
+                              Double voltage, Boolean ignitionOn, LocalDateTime ignitionUpdatedAt,
+                              LocalDateTime lastTelemetryAt) {
         this.batteryPct = batteryPct;
         this.charging = charging;
         this.gsmSignal = gsmSignal;
         this.voltage = voltage;
         this.ignitionOn = ignitionOn;
+        this.ignitionUpdatedAt = ignitionUpdatedAt;
         this.lastTelemetryAt = lastTelemetryAt;
     }
 
@@ -50,6 +58,8 @@ public class TelemetryLatestDto {
     public void setVoltage(Double voltage) { this.voltage = voltage; }
     public Boolean getIgnitionOn() { return ignitionOn; }
     public void setIgnitionOn(Boolean ignitionOn) { this.ignitionOn = ignitionOn; }
+    public LocalDateTime getIgnitionUpdatedAt() { return ignitionUpdatedAt; }
+    public void setIgnitionUpdatedAt(LocalDateTime ignitionUpdatedAt) { this.ignitionUpdatedAt = ignitionUpdatedAt; }
     public LocalDateTime getLastTelemetryAt() { return lastTelemetryAt; }
     public void setLastTelemetryAt(LocalDateTime lastTelemetryAt) { this.lastTelemetryAt = lastTelemetryAt; }
 }

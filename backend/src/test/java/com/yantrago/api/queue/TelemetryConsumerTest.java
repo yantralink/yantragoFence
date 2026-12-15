@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 /**
@@ -90,10 +91,11 @@ class TelemetryConsumerTest {
                         "gsm_signal = COALESCE(?, gsm_signal), " +
                         "voltage = COALESCE(?, voltage), " +
                         "ignition_on = COALESCE(?, ignition_on), " +
+                        "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
                         "last_telemetry_at = ?, " +
                         "updated_at = now() " +
                         "WHERE id = ?"),
-                eq(60.0), eq(true), eq(3), eq(null), eq(null), any(), eq(deviceId)
+                eq(60.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId)
         );
     }
 
@@ -124,12 +126,50 @@ class TelemetryConsumerTest {
         // Verify device state update carries ignition_on = true
         verify(jdbcTemplate).update(
                 contains("ignition_on = COALESCE(?, ignition_on)"),
-                eq(60.0), eq(true), eq(3), eq(null), eq(true), any(), eq(deviceId)
+                eq(60.0), eq(true), eq(3), eq(null), eq(true), any(), any(), eq(deviceId)
         );
         // Verify broadcast carries ignitionOn = true
         verify(telemetryBroadcastService).broadcastTelemetry(
                 eq(machineId), eq(deviceId),
                 eq(null), eq(60.0), eq(3), eq(true), eq(true), any(), eq(null)
+        );
+    }
+
+    @Test
+    @DisplayName("handleTelemetry should advance ignition_updated_at when ACC is reported")
+    void handleTelemetry_shouldAdvanceIgnitionUpdatedAtWhenAccPresent() {
+        Instant measurementTime = Instant.now();
+        TelemetryMessage msg = new TelemetryMessage(
+                deviceId, imei, null, 60.0, 3, true, true, measurementTime
+        );
+
+        consumer.handleTelemetry(msg);
+
+        // Parameter order: battery, charging, gsm, voltage, ignitionOn,
+        // ignitionUpdatedAt, lastTelemetryAt, deviceId. With ACC present,
+        // ignitionUpdatedAt must be the measurement time — never null.
+        verify(jdbcTemplate).update(
+                contains("ignition_updated_at = COALESCE(?, ignition_updated_at)"),
+                eq(60.0), eq(true), eq(3), eq(null), eq(true),
+                argThat(ts -> ts != null), any(), eq(deviceId)
+        );
+    }
+
+    @Test
+    @DisplayName("handleTelemetry should not advance ignition_updated_at for GPS frames (ACC null)")
+    void handleTelemetry_shouldNotAdvanceIgnitionUpdatedAtWhenAccNull() {
+        TelemetryMessage msg = new TelemetryMessage(
+                deviceId, imei, null, null, null, false, Instant.now()
+        );
+
+        consumer.handleTelemetry(msg);
+
+        // ACC is null — the freshness timestamp parameter must be null so
+        // COALESCE keeps the previous value instead of fabricating freshness.
+        verify(jdbcTemplate).update(
+                anyString(),
+                eq(null), eq(false), eq(null), eq(null), eq(null),
+                eq(null), any(), eq(deviceId)
         );
     }
 
@@ -184,7 +224,7 @@ class TelemetryConsumerTest {
         // (COALESCE preserves).
         verify(jdbcTemplate).update(
                 anyString(),
-                eq(null), eq(false), eq(null), eq(null), eq(null), any(), eq(deviceId)
+                eq(null), eq(false), eq(null), eq(null), eq(null), eq(null), any(), eq(deviceId)
         );
     }
 
@@ -213,7 +253,7 @@ class TelemetryConsumerTest {
 
         // Telemetry should still be persisted despite alert evaluation failure
         verify(telemetryService).storeBatteryReadings(any());
-        verify(jdbcTemplate).update(anyString(), eq(60.0), eq(true), eq(3), eq(null), eq(null), any(), eq(deviceId));
+        verify(jdbcTemplate).update(anyString(), eq(60.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
     }
 
     @Test
@@ -254,7 +294,7 @@ class TelemetryConsumerTest {
                 .thenReturn(List.of(10.0));
         doThrow(new RuntimeException("db down"))
                 .when(jdbcTemplate).update(contains("UPDATE devices SET"),
-                        eq(100.0), eq(true), eq(3), eq(null), eq(null), any(), eq(deviceId));
+                        eq(100.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
         TelemetryMessage msg = new TelemetryMessage(
                 deviceId, imei, null, 100.0, 3, true, Instant.now()
         );
@@ -282,7 +322,7 @@ class TelemetryConsumerTest {
 
         // Telemetry should still be persisted despite battery evaluation failure
         verify(telemetryService).storeBatteryReadings(any());
-        verify(jdbcTemplate).update(anyString(), eq(100.0), eq(true), eq(3), eq(null), eq(null), any(), eq(deviceId));
+        verify(jdbcTemplate).update(anyString(), eq(100.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
     }
 
     @Test
@@ -308,10 +348,11 @@ class TelemetryConsumerTest {
                         "gsm_signal = COALESCE(?, gsm_signal), " +
                         "voltage = COALESCE(?, voltage), " +
                         "ignition_on = COALESCE(?, ignition_on), " +
+                        "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
                         "last_telemetry_at = ?, " +
                         "updated_at = now() " +
                         "WHERE id = ?"),
-                eq(null), eq(null), eq(null), eq(12.22), eq(null), any(), eq(deviceId)
+                eq(null), eq(null), eq(null), eq(12.22), eq(null), eq(null), any(), eq(deviceId)
         );
     }
 }

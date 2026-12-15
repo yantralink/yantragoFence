@@ -26,14 +26,15 @@ import 'package:yantrago/models/telemetry.dart';
 
 import '../support/golden_fonts.dart';
 
-Machine _machine({required String fencingState}) {
+Machine _machine({required bool ignitionOn}) {
   return Machine(
     id: 'm1',
     machineId: 'YG000010',
     name: 'Shubham Hedau',
     imei: '866221070994202',
     status: 'OFFLINE',
-    fencingState: fencingState,
+    ignitionOn: ignitionOn,
+    ignitionUpdatedAt: DateTime.now(),
     isOnline: false,
     protocolType: 'CONCOX_V5',
     createdAt: DateTime(2026, 1, 1),
@@ -68,7 +69,7 @@ class _StubCommandSocket extends CommandSocketController {
 }
 
 void main() {
-  Future<void> pumpPage(WidgetTester tester, String fencingState) async {
+  Future<void> pumpPage(WidgetTester tester, bool ignitionOn) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -90,7 +91,7 @@ void main() {
         overrides: [
           machineDetailProvider(
             'm1',
-          ).overrideWith((ref) async => _machine(fencingState: fencingState)),
+          ).overrideWith((ref) async => _machine(ignitionOn: ignitionOn)),
           machineTelemetryProvider('m1').overrideWith(
             (ref) async => Telemetry(
               battery: 60,
@@ -138,7 +139,7 @@ void main() {
   }
 
   testWidgets('full page — machine ON', (tester) async {
-    await pumpPage(tester, 'ON');
+    await pumpPage(tester, true);
     await expectLater(
       find.byType(MachineDetailPage),
       matchesGoldenFile('goldens/machine_detail_page_on.png'),
@@ -146,7 +147,7 @@ void main() {
   });
 
   testWidgets('full page — machine OFF', (tester) async {
-    await pumpPage(tester, 'OFF');
+    await pumpPage(tester, false);
     await expectLater(
       find.byType(MachineDetailPage),
       matchesGoldenFile('goldens/machine_detail_page_off.png'),

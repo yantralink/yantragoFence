@@ -30,6 +30,7 @@ public class MachineDto {
     private Integer gsmSignal;        // 0–4, null if no data
     private Double voltage;           // external power voltage in volts, null if no 0x94 packet
     private Boolean ignitionOn;       // true = ACC high (engine on), null = unknown
+    private LocalDateTime ignitionUpdatedAt; // when the device last reported ACC (V61), null = never
     private LocalDateTime lastTelemetryAt;
     private String fencingState = "UNKNOWN"; // ON | OFF | UNKNOWN, from device_states
     // Resolved names for display
@@ -107,4 +108,6 @@ public class MachineDto {
     public void setVoltage(Double voltage) { this.voltage = voltage; }
     public Boolean getIgnitionOn() { return ignitionOn; }
     public void setIgnitionOn(Boolean ignitionOn) { this.ignitionOn = ignitionOn; }
+    public LocalDateTime getIgnitionUpdatedAt() { return ignitionUpdatedAt; }
+    public void setIgnitionUpdatedAt(LocalDateTime ignitionUpdatedAt) { this.ignitionUpdatedAt = ignitionUpdatedAt; }
 }

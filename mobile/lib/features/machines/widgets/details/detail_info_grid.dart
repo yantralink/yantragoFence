@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/theme/machine_detail_metrics.dart';
 import 'package:yantrago/core/utils/external_battery_mapper.dart';
 import 'package:yantrago/core/theme/machine_detail_theme.dart';
+import 'package:yantrago/features/machines/providers/effective_telemetry.dart';
 import 'package:yantrago/features/machines/providers/machine_telemetry_provider.dart';
 import 'package:yantrago/features/machines/providers/telemetry_socket_provider.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_glow_bulb.dart';
@@ -13,7 +14,6 @@ import 'package:yantrago/features/machines/widgets/details/machine_detail_assets
 import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
-import 'package:yantrago/models/telemetry.dart';
 
 /// Internal battery percentages that mean fence fault — the device
 /// protocol encodes machine states in this channel, exactly as
@@ -61,49 +61,20 @@ class MachineDetailInfoGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final telemetryAsync = ref.watch(machineTelemetryProvider(machine.id));
-    final liveTelemetry = ref.watch(telemetrySocketProvider(machine.id));
-
-    final Telemetry restTelemetry = telemetryAsync.when(
-      data: (t) => t,
-      loading: () => Telemetry(
-        battery: machine.batteryPct,
-        charging: machine.charging,
-        gsmSignal: machine.gsmSignal,
-        voltage: machine.voltage,
-        ignitionOn: machine.ignitionOn,
-      ),
-      error: (_, __) => Telemetry(
-        battery: machine.batteryPct,
-        charging: machine.charging,
-        gsmSignal: machine.gsmSignal,
-        voltage: machine.voltage,
-        ignitionOn: machine.ignitionOn,
-      ),
+    final telemetry = effectiveTelemetry(
+      machine: machine,
+      telemetryAsync: ref.watch(machineTelemetryProvider(machine.id)),
+      liveTelemetry: ref.watch(telemetrySocketProvider(machine.id)),
     );
-
-    final Telemetry? freshLive =
-        isLiveTelemetryUsable(liveTelemetry, restTelemetry)
-        ? liveTelemetry
-        : null;
-    final Telemetry telemetry = freshLive != null
-        ? Telemetry(
-            id: freshLive.id ?? restTelemetry.id,
-            deviceId: freshLive.deviceId ?? restTelemetry.deviceId,
-            imei: freshLive.imei ?? restTelemetry.imei,
-            voltage: freshLive.voltage ?? restTelemetry.voltage,
-            battery: freshLive.battery ?? restTelemetry.battery,
-            gsmSignal: freshLive.gsmSignal ?? restTelemetry.gsmSignal,
-            charging: freshLive.charging ?? restTelemetry.charging,
-            ignitionOn: freshLive.ignitionOn ?? restTelemetry.ignitionOn,
-            timestamp: freshLive.timestamp ?? restTelemetry.timestamp,
-            receivedAt: freshLive.receivedAt,
-          )
-        : restTelemetry;
 
     final l10n = context.l10n;
     final colors = MachineDetailTheme.of(context);
-    final status = machineOnOffStatus(machine);
+    // Machine status follows the merged ACC/ignition value — the same
+    // effective telemetry the hero reads, so both always agree.
+    final status = machineOnOffStatus(
+      machine,
+      liveIgnitionOn: telemetry.ignitionOn,
+    );
     final style = DetailStatusStyle.of(context, status);
     final fault = fenceFaultState(telemetry.battery);
     final charging = chargingState(telemetry.battery);
@@ -114,7 +85,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
     final batteryPct = voltageToExternalBatteryPct(telemetry.voltage);
 
     final cards = <Widget>[
-      // 1. Machine status — follows the confirmed power state only.
+      // 1. Machine status — follows the reported ACC/ignition state only.
       DetailInfoCard(
         iconAsset: style.powerAsset,
         iconColor: style.strong,
@@ -276,19 +247,4 @@ class MachineDetailInfoGrid extends ConsumerWidget {
       valueEmphasized: true,
     );
   }
-}
-
-/// Live telemetry usability guard, extracted verbatim from the former
-/// MachineTelemetryGrid: a live frame is used only when it was received
-/// within the last 5 minutes AND its measurement timestamp is not older
-/// than the REST snapshot's.
-bool isLiveTelemetryUsable(Telemetry? live, Telemetry rest) {
-  if (live == null) return false;
-  final receivedAt = live.receivedAt;
-  if (receivedAt == null) return false;
-  if (DateTime.now().difference(receivedAt).inMinutes >= 5) return false;
-  final liveTs = live.timestamp;
-  final restTs = rest.timestamp;
-  if (liveTs == null || restTs == null) return true;
-  return !liveTs.isBefore(restTs);
 }

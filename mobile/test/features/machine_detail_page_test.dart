@@ -38,7 +38,7 @@ Machine _machine({
   String machineId = 'YG-001',
   String? imei = '000000000000001',
   String status = 'OFFLINE',
-  String? fencingState,
+  bool? ignitionOn,
   bool isOnline = false,
   String? protocolType = 'CONCOX_V5',
   String? model,
@@ -54,7 +54,8 @@ Machine _machine({
     name: name,
     imei: imei,
     status: status,
-    fencingState: fencingState,
+    ignitionOn: ignitionOn,
+    ignitionUpdatedAt: ignitionOn == null ? null : DateTime.now(),
     isOnline: isOnline,
     protocolType: protocolType,
     model: model,
@@ -258,34 +259,26 @@ void main() {
     expect(find.text('North Field Fence'), findsOneWidget);
   });
 
-  testWidgets('shows running chip from confirmed relay ON', (tester) async {
+  testWidgets('shows running chip from reported ACC ON', (tester) async {
     await _pump(
       tester,
-      _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
+      _overrides(machine: _machine(ignitionOn: true, isOnline: true)),
     );
     expect(find.text('Machine Running'), findsOneWidget);
   });
 
-  testWidgets('shows stopped chip from confirmed relay OFF even offline', (
+  testWidgets('shows stopped chip from reported ACC OFF even offline', (
     tester,
   ) async {
-    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    await _pump(tester, _overrides(machine: _machine(ignitionOn: false)));
     expect(find.text('Machine Stopped'), findsOneWidget);
   });
 
-  testWidgets('unknown relay state shows neutral hero, never ON or OFF', (
+  testWidgets('unreported ACC shows neutral hero, never ON or OFF', (
     tester,
   ) async {
-    await _pump(
-      tester,
-      _overrides(
-        machine: _machine(),
-        liveTelemetry: Telemetry(ignitionOn: true, receivedAt: DateTime.now()),
-      ),
-    );
+    await _pump(tester, _overrides(machine: _machine()));
     expect(find.text('Status unavailable'), findsOneWidget);
-    // The hero must never claim ON/OFF — the ignition tile in the legacy
-    // grid legitimately reports ACC state and is redesigned in Phase 4.
     final hero = find.byType(MachineStatusHero);
     expect(
       find.descendant(of: hero, matching: find.text('Machine Running')),
@@ -295,6 +288,94 @@ void main() {
       find.descendant(of: hero, matching: find.text('Machine Stopped')),
       findsNothing,
     );
+  });
+
+  testWidgets('live ACC frame flips hero and status card together', (
+    tester,
+  ) async {
+    // REST carries no ACC report; a fresh live frame reports ignition ON.
+    // Hero and Machine Status card both read the merged telemetry, so
+    // they must agree.
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        liveTelemetry: Telemetry(ignitionOn: true, receivedAt: DateTime.now()),
+      ),
+    );
+    final hero = find.byType(MachineStatusHero);
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Running')),
+      findsOneWidget,
+    );
+    // The Machine Status card shows ON — exactly once across the grid.
+    expect(find.text('ON'), findsOneWidget);
+  });
+
+  testWidgets('live ACC off overrides a REST-reported ON consistently', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(ignitionOn: true),
+        restTelemetry: Telemetry(ignitionOn: true, timestamp: DateTime.now()),
+        liveTelemetry: Telemetry(
+          ignitionOn: false,
+          timestamp: DateTime.now(),
+          receivedAt: DateTime.now(),
+        ),
+      ),
+    );
+    final hero = find.byType(MachineStatusHero);
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Stopped')),
+      findsOneWidget,
+    );
+    expect(find.text('OFF'), findsOneWidget);
+    expect(find.text('ON'), findsNothing);
+  });
+
+  testWidgets('hero and status card switch when a live ACC frame arrives', (
+    tester,
+  ) async {
+    // Start with ACC off in the REST snapshot and no live frame at all.
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(ignitionOn: false),
+        restTelemetry: Telemetry(ignitionOn: false, timestamp: DateTime.now()),
+      ),
+    );
+    final hero = find.byType(MachineStatusHero);
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Stopped')),
+      findsOneWidget,
+    );
+    expect(find.text('OFF'), findsOneWidget);
+
+    // A telemetry frame reporting ignition ON arrives over the socket.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MachineDetailPage)),
+    );
+    container
+        .read(telemetrySocketProvider('m1').notifier)
+        .handleTelemetryFrame(
+          StompFrame(
+            command: 'MESSAGE',
+            headers: const {},
+            body: '{"machineId":"m1","ignitionOn":true}',
+          ),
+        );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.descendant(of: hero, matching: find.text('Machine Running')),
+      findsOneWidget,
+    );
+    expect(find.text('ON'), findsOneWidget);
+    expect(find.text('OFF'), findsNothing);
   });
 
   testWidgets('hero shows the actual last connected time', (tester) async {
@@ -308,7 +389,7 @@ void main() {
           name: 'North Field Fence',
           status: 'ACTIVE',
           isOnline: true,
-          fencingState: 'ON',
+          ignitionOn: true,
           createdAt: DateTime(2026, 1, 1),
           lastSeenAt: seen,
         ),
@@ -321,7 +402,7 @@ void main() {
   testWidgets('hero never fabricates an update time when none exists', (
     tester,
   ) async {
-    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    await _pump(tester, _overrides(machine: _machine(ignitionOn: false)));
     expect(find.textContaining('Not available'), findsWidgets);
   });
 
@@ -330,7 +411,7 @@ void main() {
   ) async {
     await _pump(
       tester,
-      _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
+      _overrides(machine: _machine(ignitionOn: true, isOnline: true)),
     );
     final value = tester.widget<Text>(find.text('ON'));
     expect(value.textAlign, TextAlign.center);
@@ -347,7 +428,7 @@ void main() {
   testWidgets('status card shows OFF for a confirmed-off machine', (
     tester,
   ) async {
-    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    await _pump(tester, _overrides(machine: _machine(ignitionOn: false)));
     expect(find.text('OFF'), findsOneWidget);
     expect(
       find.descendant(
@@ -361,7 +442,7 @@ void main() {
   testWidgets('hero surface is green for ON and red for OFF', (tester) async {
     await _pump(
       tester,
-      _overrides(machine: _machine(fencingState: 'ON', isOnline: true)),
+      _overrides(machine: _machine(ignitionOn: true, isOnline: true)),
     );
     Container heroBox(String text) {
       final el =
@@ -388,7 +469,7 @@ void main() {
   testWidgets('hero surface is red for OFF with deep-red headline', (
     tester,
   ) async {
-    await _pump(tester, _overrides(machine: _machine(fencingState: 'OFF')));
+    await _pump(tester, _overrides(machine: _machine(ignitionOn: false)));
     final el =
         find
                 .ancestor(
@@ -453,7 +534,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 1200));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: _overrides(machine: _machine(fencingState: 'ON')),
+        overrides: _overrides(machine: _machine(ignitionOn: true)),
         child: MaterialApp.router(
           theme: AppTheme.lightTheme,
           routerConfig: router,
@@ -559,7 +640,7 @@ void main() {
     await _pump(
       tester,
       _overrides(
-        machine: _machine(fencingState: 'ON', isOnline: true),
+        machine: _machine(ignitionOn: true, isOnline: true),
         restTelemetry: Telemetry(battery: 20, timestamp: DateTime.now()),
       ),
     );
@@ -578,7 +659,7 @@ void main() {
     await _pump(
       tester,
       _overrides(
-        machine: _machine(fencingState: 'OFF'),
+        machine: _machine(ignitionOn: false),
         restTelemetry: Telemetry(battery: 100, timestamp: DateTime.now()),
       ),
     );
@@ -876,7 +957,7 @@ void main() {
     await _pump(
       tester,
       _overrides(
-        machine: _machine(fencingState: 'ON', isOnline: true),
+        machine: _machine(ignitionOn: true, isOnline: true),
         restTelemetry: Telemetry(
           battery: 60,
           gsmSignal: 4,
@@ -921,14 +1002,14 @@ void main() {
   testWidgets('acknowledged command updates the status without a refresh', (
     tester,
   ) async {
-    // What the backend returns for the machine — flips when the device
-    // confirms the command.
-    var fencingState = 'OFF';
+    // What the backend returns for the machine — ACC flips once the
+    // device reports the new ignition state after the command.
+    var ignitionOn = false;
     await _pump(
       tester,
       _overrides(
         machine: _machine(),
-        currentMachine: () => _machine(fencingState: fencingState),
+        currentMachine: () => _machine(ignitionOn: ignitionOn),
       ),
     );
     expect(find.text('Machine Stopped'), findsWidgets);
@@ -940,7 +1021,7 @@ void main() {
     // The page itself must keep the command socket alive.
     expect(container.exists(commandSocketProvider('m1')), isTrue);
 
-    fencingState = 'ON';
+    ignitionOn = true;
     container
         .read(commandSocketProvider('m1').notifier)
         .handleCommandStatusFrame(

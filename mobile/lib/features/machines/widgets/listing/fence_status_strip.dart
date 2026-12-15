@@ -39,7 +39,7 @@ class FenceStatusStrip extends StatelessWidget {
   final MachineOnOffStatus status;
   final String title;
 
-  /// Supporting line, e.g. "Fence OFF · confirmed".
+  /// Supporting line, e.g. "Machine stopped".
   final String detail;
 
   /// Short state label, e.g. "ON" / "OFF".

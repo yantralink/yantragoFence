@@ -13,6 +13,7 @@ import 'package:yantrago/features/machines/providers/machine_location_provider.d
 import 'package:yantrago/features/machines/widgets/machine_card.dart';
 import 'package:yantrago/l10n/generated/app_localizations.dart';
 import 'package:yantrago/models/machine.dart';
+import 'package:yantrago/models/telemetry.dart';
 import 'package:yantrago/models/machine_location.dart';
 
 const _location = MachineLocation(
@@ -30,7 +31,8 @@ const _address = ResolvedAddress(
 Machine _machine({
   bool online = true,
   String status = 'ACTIVE',
-  String? fencingState = 'OFF',
+  bool? ignitionOn = false,
+  DateTime? ignitionUpdatedAt,
   String name = 'Accenture Machine 2',
   String machineId = 'YG000009',
   String? imei,
@@ -45,7 +47,10 @@ Machine _machine({
   status: status,
   isOnline: online,
   imei: imei,
-  fencingState: fencingState,
+  ignitionOn: ignitionOn,
+  ignitionUpdatedAt: ignitionOn == null
+      ? null
+      : ignitionUpdatedAt ?? DateTime.now(),
   createdAt: DateTime(2026),
   lastSeenAt: hasLastSeen ? lastSeenAt ?? DateTime.now() : null,
   simExpiryDate: hasSimExpiry ? simExpiryDate ?? DateTime(2027, 12, 8) : null,
@@ -107,13 +112,13 @@ void main() {
   testWidgets(
     'status pill shows ON/OFF/unknown independently of connectivity',
     (tester) async {
-      await _pump(tester, machine: _machine(fencingState: 'ON', online: false));
+      await _pump(tester, machine: _machine(ignitionOn: true, online: false));
       expect(find.text('MACHINE ON'), findsOneWidget);
       expect(find.text('MACHINE OFF'), findsNothing);
-      await _pump(tester, machine: _machine(fencingState: 'OFF', online: true));
+      await _pump(tester, machine: _machine(ignitionOn: false, online: true));
       expect(find.text('MACHINE OFF'), findsOneWidget);
       expect(find.text('MACHINE ON'), findsNothing);
-      await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
+      await _pump(tester, machine: _machine(ignitionOn: null));
       expect(find.text('STATUS UNKNOWN'), findsOneWidget);
       expect(find.text('MACHINE ON'), findsNothing);
       expect(find.text('MACHINE OFF'), findsNothing);
@@ -128,7 +133,7 @@ void main() {
     expect(find.text('Accenture Machine 2'), findsOneWidget);
     expect(find.text('YG000009'), findsOneWidget);
     expect(find.text('MACHINE OFF'), findsOneWidget);
-    expect(find.text('Fence OFF · confirmed'), findsOneWidget);
+    expect(find.text('Machine stopped'), findsOneWidget);
     expect(find.text('Fence Status'), findsOneWidget);
     expect(find.text('SIM Expire'), findsOneWidget);
     expect(find.text('08 Dec 2027'), findsOneWidget);
@@ -143,13 +148,30 @@ void main() {
   testWidgets('online alone never confirms OFF; explicit ON remains separate', (
     tester,
   ) async {
-    await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
+    await _pump(tester, machine: _machine(ignitionOn: null));
     expect(find.text('MACHINE ON'), findsNothing);
     expect(find.text('MACHINE OFF'), findsNothing);
     expect(find.textContaining('confirmed'), findsNothing);
-    await _pump(tester, machine: _machine(fencingState: 'ON'));
+    await _pump(tester, machine: _machine(ignitionOn: true));
     expect(find.text('MACHINE ON'), findsOneWidget);
-    expect(find.text('Fence ON · confirmed'), findsOneWidget);
+    expect(find.text('Machine running'), findsOneWidget);
+  });
+
+  testWidgets('stale ACC shows unknown on pill and detail line together', (
+    tester,
+  ) async {
+    final stale = DateTime.now().subtract(
+      kAccFreshnessWindow + const Duration(minutes: 1),
+    );
+    await _pump(
+      tester,
+      machine: _machine(ignitionOn: true, ignitionUpdatedAt: stale),
+    );
+    expect(find.text('STATUS UNKNOWN'), findsOneWidget);
+    expect(find.text('MACHINE ON'), findsNothing);
+    // The strip detail line must not contradict the unknown pill.
+    expect(find.text('Machine running'), findsNothing);
+    expect(find.text('Machine stopped'), findsNothing);
   });
 
   testWidgets('offline retains and labels last-known location', (tester) async {
@@ -246,12 +268,12 @@ void main() {
         tester,
         machine: _machine(
           online: false,
-          fencingState: 'OFF',
+          ignitionOn: false,
           lastSeenAt: DateTime.now().subtract(const Duration(days: 8)),
         ),
       );
       expect(find.text('MACHINE OFF'), findsOneWidget);
-      expect(find.text('Fence OFF · confirmed'), findsOneWidget);
+      expect(find.text('Machine stopped'), findsOneWidget);
       expect(find.text('8 d ago'), findsNothing);
       expect(find.text('Last connected'), findsNothing);
     },
@@ -260,7 +282,7 @@ void main() {
   testWidgets('unknown machine never claims ON or OFF anywhere', (
     tester,
   ) async {
-    await _pump(tester, machine: _machine(fencingState: 'UNKNOWN'));
+    await _pump(tester, machine: _machine(ignitionOn: null));
     expect(find.text('STATUS UNKNOWN'), findsOneWidget);
     expect(find.text('ON'), findsNothing);
     expect(find.text('OFF'), findsNothing);

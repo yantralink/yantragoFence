@@ -26,6 +26,10 @@ class Machine {
   final int? gsmSignal;
   final double? voltage;
   final bool? ignitionOn; // true = ACC high (engine on), null = unknown
+
+  /// When the device last reported ACC (V61). Null means never reported —
+  /// the freshness check in machineOnOffStatus treats it as unknown.
+  final DateTime? ignitionUpdatedAt;
   final DateTime? lastTelemetryAt;
 
   /// Device-confirmed fence relay state: ON, OFF, or UNKNOWN.
@@ -55,6 +59,7 @@ class Machine {
     this.gsmSignal,
     this.voltage,
     this.ignitionOn,
+    this.ignitionUpdatedAt,
     this.lastTelemetryAt,
     this.fencingState,
   });
@@ -89,17 +94,15 @@ class Machine {
       gsmSignal: (json['gsmSignal'] as num?)?.toInt(),
       voltage: (json['voltage'] as num?)?.toDouble(),
       ignitionOn: json['ignitionOn'] as bool?,
+      ignitionUpdatedAt: AppDateUtils.parse(
+        json['ignitionUpdatedAt'] as String?,
+      ),
       lastTelemetryAt: AppDateUtils.parse(json['lastTelemetryAt'] as String?),
       fencingState: json['fencingState'] as String?,
     );
   }
 
   bool get isOnlineStatus => isOnline;
-  bool get isFencingOn => fencingState == 'ON';
-  bool get isFencingOff => fencingState == 'OFF';
   bool get isFault => status == 'FAULT';
   bool get isInStock => status == 'IN_STOCK';
-
-  /// Engine on/off from ACC. Null means the device has not reported ACC yet.
-  bool? get isIgnitionOn => ignitionOn;
 }

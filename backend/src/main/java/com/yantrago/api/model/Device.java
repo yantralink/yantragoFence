@@ -65,6 +65,11 @@ public class Device extends BaseEntity {
     @Column(name = "ignition_on")
     private Boolean ignitionOn;
 
+    // When the device last reported ACC — device-side measurement time (V61).
+    // Drives mobile freshness: older than the freshness window = status unknown.
+    @Column(name = "ignition_updated_at")
+    private LocalDateTime ignitionUpdatedAt;
+
     public java.util.UUID getOrganizationId() { return organizationId; }
     public void setOrganizationId(java.util.UUID organizationId) { this.organizationId = organizationId; }
     public java.util.UUID getMachineId() { return machineId; }
@@ -95,4 +100,6 @@ public class Device extends BaseEntity {
     public void setVoltage(Double voltage) { this.voltage = voltage; }
     public Boolean getIgnitionOn() { return ignitionOn; }
     public void setIgnitionOn(Boolean ignitionOn) { this.ignitionOn = ignitionOn; }
+    public LocalDateTime getIgnitionUpdatedAt() { return ignitionUpdatedAt; }
+    public void setIgnitionUpdatedAt(LocalDateTime ignitionUpdatedAt) { this.ignitionUpdatedAt = ignitionUpdatedAt; }
 }

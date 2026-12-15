@@ -3,19 +3,31 @@ import 'package:flutter/material.dart';
 import 'package:yantrago/core/theme/machine_list_theme.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_list_assets.dart';
 import 'package:yantrago/models/machine.dart';
+import 'package:yantrago/models/telemetry.dart';
 
-/// Device-confirmed ON/OFF state shown on the Machine Listing screen.
+/// Device-reported ON/OFF state shown on the Machine Listing screen.
 enum MachineOnOffStatus { on, off, unknown }
 
 /// Maps a machine to its listing status.
 ///
-/// Only the device-confirmed relay state (`fencingState`) decides ON/OFF.
-/// ACC and connectivity do not establish relay state, so anything other
-/// than a confirmed ON or OFF is [MachineOnOffStatus.unknown].
-MachineOnOffStatus machineOnOffStatus(Machine machine) {
-  if (machine.isFencingOn) return MachineOnOffStatus.on;
-  if (machine.isFencingOff) return MachineOnOffStatus.off;
-  return MachineOnOffStatus.unknown;
+/// Only the device-reported ACC/ignition state (`ignitionOn`) decides
+/// ON/OFF. The relay/fencing state and connectivity do not establish
+/// whether the machine is running, so anything other than a reported
+/// ACC high or low is [MachineOnOffStatus.unknown]. A live override
+/// from the telemetry socket takes precedence over the REST snapshot
+/// and is inherently fresh (the socket merge drops frames older than
+/// 5 minutes). The REST snapshot is trusted only while fresh: a value
+/// older than [kAccFreshnessWindow], or one never timestamped, is
+/// unknown — a dead device must not keep showing its last state.
+MachineOnOffStatus machineOnOffStatus(Machine machine, {bool? liveIgnitionOn}) {
+  if (liveIgnitionOn != null) {
+    return liveIgnitionOn ? MachineOnOffStatus.on : MachineOnOffStatus.off;
+  }
+  final ignitionOn = machine.ignitionOn;
+  if (ignitionOn == null || !isAccFresh(machine.ignitionUpdatedAt)) {
+    return MachineOnOffStatus.unknown;
+  }
+  return ignitionOn ? MachineOnOffStatus.on : MachineOnOffStatus.off;
 }
 
 /// Single status-to-appearance mapping, so the status pill, fence

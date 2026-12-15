@@ -16,9 +16,9 @@ import 'package:yantrago/models/machine.dart';
 
 /// Machine card — list item for a machine.
 ///
-/// Status pill, fence strip, dot and shield all follow the device-confirmed
-/// relay state; nothing is assumed ON or OFF. Tapping anywhere outside the
-/// quick actions opens machine details.
+/// Status pill, fence strip, dot and shield all follow the device-reported
+/// ACC/ignition state; nothing is assumed ON or OFF. Tapping anywhere
+/// outside the quick actions opens machine details.
 class MachineCard extends StatelessWidget {
   final Machine machine;
 

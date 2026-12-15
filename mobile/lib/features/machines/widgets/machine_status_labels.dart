@@ -1,5 +1,6 @@
 import 'package:yantrago/l10n/generated/app_localizations.dart';
 import 'package:yantrago/models/machine.dart';
+import 'package:yantrago/models/telemetry.dart';
 
 /// Localized machine status/state labels shared by the machine list card
 /// and the machine info card on the detail page.
@@ -16,10 +17,18 @@ String machineStatusLabel(AppLocalizations l10n, Machine m) {
 }
 
 /// Descriptive state line under the machine card header.
+///
+/// The ACC freshness rule matches machineOnOffStatus: a value older
+/// than the freshness window, or one never timestamped, must not be
+/// described as running/stopped — otherwise the detail line would
+/// contradict the UNKNOWN pill on the same card.
 String machineStateLabel(AppLocalizations l10n, Machine m) {
   if (m.isFault) return l10n.stateFaultReported;
-  if (m.isFencingOn) return l10n.stateFenceOnConfirmed;
-  if (m.isFencingOff) return l10n.stateFenceOffConfirmed;
+  if (m.ignitionOn != null && isAccFresh(m.ignitionUpdatedAt)) {
+    return m.ignitionOn!
+        ? l10n.stateFenceOnConfirmed
+        : l10n.stateFenceOffConfirmed;
+  }
   if (m.isInStock) return l10n.statusInStock;
   return l10n.stateUnknown;
 }

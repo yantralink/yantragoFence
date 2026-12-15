@@ -210,6 +210,12 @@ public class TelemetryConsumer {
                                        Boolean charging, Integer gsmSignal,
                                        Double voltage, Boolean ignitionOn, LocalDateTime recordedAt) {
         try {
+            // ignition_updated_at advances only when the message actually
+            // carries ACC — it is the freshness timestamp the mobile app
+            // uses to expire a stale ON/OFF display. Null ignitionOn (GPS-
+            // only frames) must not touch it, hence the COALESCE on a
+            // conditional value.
+            LocalDateTime ignitionUpdatedAt = ignitionOn != null ? recordedAt : null;
             jdbcTemplate.update(
                     "UPDATE devices SET " +
                             "battery_pct = COALESCE(?, battery_pct), " +
@@ -217,10 +223,11 @@ public class TelemetryConsumer {
                             "gsm_signal = COALESCE(?, gsm_signal), " +
                             "voltage = COALESCE(?, voltage), " +
                             "ignition_on = COALESCE(?, ignition_on), " +
+                            "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
                             "last_telemetry_at = ?, " +
                             "updated_at = now() " +
                             "WHERE id = ?",
-                    battery, charging, gsmSignal, voltage, ignitionOn, recordedAt, deviceId
+                    battery, charging, gsmSignal, voltage, ignitionOn, ignitionUpdatedAt, recordedAt, deviceId
             );
             log.debug("Updated device state: deviceId={} battery={} charging={} gsm={} voltage={} ignition={}",
                     deviceId, battery, charging, gsmSignal, voltage, ignitionOn);

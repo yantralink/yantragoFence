@@ -20,22 +20,32 @@ import 'package:yantrago/features/machines/widgets/listing/machine_list_header.d
 import 'package:yantrago/features/machines/widgets/listing/machine_metadata_row.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
 import 'package:yantrago/models/machine.dart';
+import 'package:yantrago/models/telemetry.dart';
 
 import '../support/golden_fonts.dart';
 
-Machine _machine(String? fencingState, {bool online = true}) => Machine(
+Machine _machine(
+  bool? ignitionOn, {
+  bool online = true,
+  String? fencingState,
+  DateTime? ignitionUpdatedAt,
+}) => Machine(
   id: 'm1',
   machineId: 'YG000009',
   name: 'North Field Fence',
   status: 'ACTIVE',
   isOnline: online,
+  ignitionOn: ignitionOn,
+  ignitionUpdatedAt: ignitionOn == null
+      ? null
+      : ignitionUpdatedAt ?? DateTime.now(),
   fencingState: fencingState,
   createdAt: DateTime(2026),
 );
 
 const _statusText = {
-  MachineOnOffStatus.on: ('MACHINE ON', 'Fence ON · confirmed', 'ON'),
-  MachineOnOffStatus.off: ('MACHINE OFF', 'Fence OFF · confirmed', 'OFF'),
+  MachineOnOffStatus.on: ('MACHINE ON', 'Machine running', 'ON'),
+  MachineOnOffStatus.off: ('MACHINE OFF', 'Machine stopped', 'OFF'),
   MachineOnOffStatus.unknown: ('UNKNOWN', 'State unknown', '—'),
 };
 
@@ -175,23 +185,97 @@ Finder _decorated(Color color) => find.byWidgetPredicate(
 
 void main() {
   group('machineOnOffStatus', () {
-    test('only the confirmed relay state decides ON/OFF', () {
-      expect(machineOnOffStatus(_machine('ON')), MachineOnOffStatus.on);
-      expect(machineOnOffStatus(_machine('OFF')), MachineOnOffStatus.off);
+    test('only the reported ACC/ignition state decides ON/OFF', () {
+      expect(machineOnOffStatus(_machine(true)), MachineOnOffStatus.on);
+      expect(machineOnOffStatus(_machine(false)), MachineOnOffStatus.off);
       expect(
-        machineOnOffStatus(_machine('ON', online: false)),
+        machineOnOffStatus(_machine(true, online: false)),
         MachineOnOffStatus.on,
       );
     });
 
-    test('unknown, missing or unexpected values never guess ON/OFF', () {
-      for (final value in ['UNKNOWN', null, '', 'on', 'FAULT']) {
-        expect(
-          machineOnOffStatus(_machine(value)),
-          MachineOnOffStatus.unknown,
-          reason: 'fencingState=$value',
-        );
-      }
+    test('missing ACC never guesses ON/OFF', () {
+      expect(machineOnOffStatus(_machine(null)), MachineOnOffStatus.unknown);
+    });
+
+    test('the relay/fencing state no longer affects the result', () {
+      expect(
+        machineOnOffStatus(_machine(true, fencingState: 'OFF')),
+        MachineOnOffStatus.on,
+      );
+      expect(
+        machineOnOffStatus(_machine(false, fencingState: 'ON')),
+        MachineOnOffStatus.off,
+      );
+      expect(
+        machineOnOffStatus(_machine(null, fencingState: 'ON')),
+        MachineOnOffStatus.unknown,
+      );
+    });
+
+    test('a live ACC override takes precedence over the REST snapshot', () {
+      expect(
+        machineOnOffStatus(_machine(false), liveIgnitionOn: true),
+        MachineOnOffStatus.on,
+      );
+      expect(
+        machineOnOffStatus(_machine(true), liveIgnitionOn: false),
+        MachineOnOffStatus.off,
+      );
+    });
+
+    test('fresh ACC inside the freshness window decides ON/OFF', () {
+      final boundary = DateTime.now().subtract(
+        kAccFreshnessWindow - const Duration(minutes: 1),
+      );
+      expect(
+        machineOnOffStatus(_machine(true, ignitionUpdatedAt: boundary)),
+        MachineOnOffStatus.on,
+      );
+      expect(
+        machineOnOffStatus(_machine(false, ignitionUpdatedAt: boundary)),
+        MachineOnOffStatus.off,
+      );
+    });
+
+    test('stale ACC older than the freshness window is unknown', () {
+      final stale = DateTime.now().subtract(
+        kAccFreshnessWindow + const Duration(minutes: 1),
+      );
+      expect(
+        machineOnOffStatus(_machine(true, ignitionUpdatedAt: stale)),
+        MachineOnOffStatus.unknown,
+      );
+      expect(
+        machineOnOffStatus(_machine(false, ignitionUpdatedAt: stale)),
+        MachineOnOffStatus.unknown,
+      );
+    });
+
+    test('ACC without a timestamp is unknown', () {
+      final machine = Machine(
+        id: 'm1',
+        machineId: 'YG000009',
+        name: 'North Field Fence',
+        status: 'ACTIVE',
+        isOnline: true,
+        ignitionOn: true,
+        createdAt: DateTime(2026),
+      );
+      expect(machineOnOffStatus(machine), MachineOnOffStatus.unknown);
+    });
+
+    test('a live ACC override still wins over a stale REST value', () {
+      final stale = DateTime.now().subtract(
+        kAccFreshnessWindow + const Duration(minutes: 1),
+      );
+      expect(
+        machineOnOffStatus(
+          _machine(false, ignitionUpdatedAt: stale),
+          liveIgnitionOn: true,
+        ),
+        MachineOnOffStatus.on,
+      );
     });
   });
 
@@ -372,14 +456,15 @@ void main() {
     await loadRobotoForGoldens();
     await tester.binding.setSurfaceSize(const Size(390, 1290));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    Machine machine(String id, String name, String state, int hoursAgo) =>
+    Machine machine(String id, String name, bool ignitionOn, int hoursAgo) =>
         Machine(
           id: id,
           machineId: 'YG00001$id',
           name: name,
           status: 'ACTIVE',
           isOnline: true,
-          fencingState: state,
+          ignitionOn: ignitionOn,
+          ignitionUpdatedAt: DateTime.now(),
           createdAt: DateTime(2026),
           lastSeenAt: DateTime.now().subtract(Duration(hours: hoursAgo)),
           simExpiryDate: DateTime(2027, 12, 8),
@@ -399,8 +484,8 @@ void main() {
           ),
           machineListProvider.overrideWith(
             (ref) async => [
-              machine('1', 'North Field Fence', 'OFF', 5),
-              machine('2', 'West Field Fence', 'ON', 2),
+              machine('1', 'North Field Fence', false, 5),
+              machine('2', 'West Field Fence', true, 2),
             ],
           ),
           machineLocationProvider.overrideWith((ref, id) async => null),

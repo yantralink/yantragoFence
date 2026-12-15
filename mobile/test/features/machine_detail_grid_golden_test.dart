@@ -32,7 +32,8 @@ void main() {
       name: 'Shubham Hedau',
       status: 'ACTIVE',
       isOnline: true,
-      fencingState: 'ON',
+      ignitionOn: true,
+      ignitionUpdatedAt: DateTime.now(),
       createdAt: DateTime(2026),
     );
     await tester.pumpWidget(

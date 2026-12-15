@@ -1,5 +1,19 @@
 import '../core/utils/date_utils.dart';
 
+/// How long a device-reported ACC value is trusted before the status
+/// becomes "unknown". Measured fleet cadence: the slowest heartbeat
+/// carrying ACC is 5 minutes, so 3 × 5 minutes covers two missed
+/// reports before the value is discarded.
+const kAccFreshnessWindow = Duration(minutes: 15);
+
+/// Whether a device-reported ACC timestamp is still trustworthy.
+/// Null means the device never timestamped an ACC report (e.g. rows
+/// from before the V61 migration) — not fresh.
+bool isAccFresh(DateTime? ignitionUpdatedAt) {
+  if (ignitionUpdatedAt == null) return false;
+  return DateTime.now().difference(ignitionUpdatedAt) <= kAccFreshnessWindow;
+}
+
 /// Telemetry model — device telemetry reading.
 ///
 /// Maps the backend `TelemetryLatestDto` response from
@@ -19,6 +33,11 @@ class Telemetry {
   final int? gsmSignal;
   final bool? charging;
   final bool? ignitionOn; // true = ACC high (engine on), null = unknown
+
+  /// When the device last reported ACC (V61, REST snapshots only — live
+  /// socket frames do not carry it; a usable live frame is fresh by
+  /// definition). Drives the ACC staleness check.
+  final DateTime? ignitionUpdatedAt;
   final DateTime? timestamp;
 
   /// Client-side receipt time for frames pushed over the telemetry socket.
@@ -35,6 +54,7 @@ class Telemetry {
     this.gsmSignal,
     this.charging,
     this.ignitionOn,
+    this.ignitionUpdatedAt,
     this.timestamp,
     this.receivedAt,
   });
@@ -48,12 +68,17 @@ class Telemetry {
       imei: json['imei'] as String?,
       voltage: (json['voltage'] as num?)?.toDouble(),
       // Backend sends batteryPct as a Double; convert to int for the UI widget
-      battery: (json['batteryPct'] as num?)?.toInt() ??
+      battery:
+          (json['batteryPct'] as num?)?.toInt() ??
           (json['battery'] as num?)?.toInt(),
       gsmSignal: (json['gsmSignal'] as num?)?.toInt(),
       charging: json['charging'] as bool?,
       ignitionOn: json['ignitionOn'] as bool?,
-      timestamp: AppDateUtils.parse(json['lastTelemetryAt'] as String?) ??
+      ignitionUpdatedAt: AppDateUtils.parse(
+        json['ignitionUpdatedAt'] as String?,
+      ),
+      timestamp:
+          AppDateUtils.parse(json['lastTelemetryAt'] as String?) ??
           AppDateUtils.parse(json['timestamp'] as String?),
     );
   }

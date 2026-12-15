@@ -7,10 +7,12 @@ import 'package:yantrago/core/utils/date_utils.dart' as app_date;
 import 'package:yantrago/core/widgets/app_page_body.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/features/commands/providers/command_socket_provider.dart';
+import 'package:yantrago/features/machines/providers/effective_telemetry.dart';
 import 'package:yantrago/features/machines/providers/machine_address_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_location_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_telemetry_provider.dart';
+import 'package:yantrago/features/machines/providers/telemetry_socket_provider.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_header.dart';
 import 'package:yantrago/features/machines/widgets/details/detail_status_hero.dart';
 import 'package:yantrago/features/machines/widgets/listing/machine_status_style.dart';
@@ -86,7 +88,7 @@ class MachineDetailPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _heroFor(context, machine),
+                        _heroFor(context, ref, machine),
                         const SizedBox(height: MachineDetailDims.sectionGap),
                         MachineDetailInfoGrid(machine: machine),
                         const SizedBox(height: MachineDetailDims.sectionGap),
@@ -120,9 +122,20 @@ class MachineDetailPage extends ConsumerWidget {
     );
   }
 
-  Widget _heroFor(BuildContext context, Machine machine) {
+  Widget _heroFor(BuildContext context, WidgetRef ref, Machine machine) {
     final l10n = context.l10n;
-    final status = machineOnOffStatus(machine);
+    // The hero reads the same merged REST + live telemetry as the
+    // information grid, so the hero and the Machine Status card can
+    // never disagree on ACC/ignition.
+    final telemetry = effectiveTelemetry(
+      machine: machine,
+      telemetryAsync: ref.watch(machineTelemetryProvider(machine.id)),
+      liveTelemetry: ref.watch(telemetrySocketProvider(machine.id)),
+    );
+    final status = machineOnOffStatus(
+      machine,
+      liveIgnitionOn: telemetry.ignitionOn,
+    );
     final statusText = switch (status) {
       MachineOnOffStatus.on => l10n.machineRunning,
       MachineOnOffStatus.off => l10n.machineStopped,

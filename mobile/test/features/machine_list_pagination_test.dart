@@ -31,7 +31,7 @@ Map<String, dynamic> _machineJson(int n) => {
   'status': 'ACTIVE',
   'isOnline': true,
   'createdAt': '2026-01-01T00:00:00Z',
-  'fencingState': n.isEven ? 'ON' : 'OFF',
+  'ignitionOn': n.isEven,
 };
 
 Map<String, dynamic> _page(
