@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Command result service — processes ACK/reply from devices and publishes
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class CommandResultService implements VehicleCommandService {
 
     private static final Logger log = LoggerFactory.getLogger(CommandResultService.class);
+    private static final Pattern SUCCESS_PATTERN = Pattern.compile("\\bsuccess\\b", Pattern.CASE_INSENSITIVE);
 
     private final CommandResultProducer commandResultProducer;
     private final PendingCommandRegistry pendingCommandRegistry;
@@ -145,11 +147,12 @@ public class CommandResultService implements VehicleCommandService {
             return null;
         }
         String text = resultText.toLowerCase(Locale.ROOT);
-        if (text.contains("cut off the fuel supply") || text.contains("fuel supply cut off")) {
+        if (text.contains("relay,1#") || text.contains("cut off the fuel supply")
+                || text.contains("fuel supply cut off")) {
             return "OFF";
         }
-        if (text.contains("restore fuel supply") || text.contains("fuel supply to resume")
-                || text.contains("fuel supply is on")) {
+        if (text.contains("relay,0#") || text.contains("restore fuel supply")
+                || text.contains("fuel supply to resume") || text.contains("fuel supply is on")) {
             return "ON";
         }
         return null;
@@ -169,11 +172,13 @@ public class CommandResultService implements VehicleCommandService {
             return null;
         }
         String text = resultText.toLowerCase(Locale.ROOT);
-        if (text.contains("cut off the fuel supply: success")
+        if ((text.contains("relay,1#") && SUCCESS_PATTERN.matcher(text).find())
+                || text.contains("cut off the fuel supply: success")
                 || (text.contains("already in the state") && text.contains("fuel supply cut off"))) {
             return "OFF";
         }
-        if (text.contains("restore fuel supply: success")
+        if ((text.contains("relay,0#") && SUCCESS_PATTERN.matcher(text).find())
+                || text.contains("restore fuel supply: success")
                 || text.contains("fuel supply to resume")
                 || text.contains("fuel supply is on")) {
             return "ON";

@@ -22,11 +22,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 @Component
 public class ConcoxV5ProtocolHandler implements ProtocolHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ConcoxV5ProtocolHandler.class);
+    private static final Pattern SUCCESS_PATTERN = Pattern.compile("\\bsuccess\\b", Pattern.CASE_INSENSITIVE);
 
     private final Map<String, String> clientImeiMap = new ConcurrentHashMap<>();
     private final DeviceConnectionRegistry connectionRegistry;
@@ -107,6 +109,8 @@ public class ConcoxV5ProtocolHandler implements ProtocolHandler {
                 return handleHeartbeatPacket(packet, clientId);
             case 0x21: // Command reply
                 return handleCommandReplyPacket(packet, clientId);
+            case 0x15: // Differentiated command reply
+                return handleDifferentiatedCommandReplyPacket(packet, clientId);
             case 0x22: // GPS Location packet (UTC)
                 return handleLocationPacket(packet, clientId);
             case 0xA0: // 4G GPS Location packet (UTC)
@@ -272,6 +276,62 @@ public class ConcoxV5ProtocolHandler implements ProtocolHandler {
             return buildResponse(packet, (byte) 0x21);
         } catch (Exception e) {
             log.error("[V5] Error parsing command reply", e);
+            return null;
+        }
+    }
+
+    private byte[] handleDifferentiatedCommandReplyPacket(byte[] packet, String clientId) {
+        log.info("[V5] Differentiated command reply from: {}", clientId);
+        try {
+            boolean extended = packet[0] == 0x79;
+            int dataOffset = extended ? 5 : 4;
+
+            if (packet.length < dataOffset + 13) {
+                log.warn("[V5] Differentiated command reply too short: {} bytes", packet.length);
+                return null;
+            }
+
+            int commandLength = packet[dataOffset] & 0xFF;
+            if (commandLength < 4) {
+                log.warn("[V5] Differentiated command reply invalid command length: {}", commandLength);
+                return null;
+            }
+
+            int serverFlagsOffset = dataOffset + 1;
+            int contentLength = commandLength - 4;
+            int contentStart = dataOffset + 5;
+            int contentEnd = contentStart + contentLength;
+            if (contentEnd + 8 > packet.length) {
+                log.warn("[V5] Differentiated command reply truncated: packet={} contentEnd={}",
+                        packet.length, contentEnd);
+                return null;
+            }
+
+            int serverFlags = ((packet[serverFlagsOffset] & 0xFF) << 24) |
+                              ((packet[serverFlagsOffset + 1] & 0xFF) << 16) |
+                              ((packet[serverFlagsOffset + 2] & 0xFF) << 8) |
+                              (packet[serverFlagsOffset + 3] & 0xFF);
+            String text = new String(packet, contentStart, contentLength, StandardCharsets.US_ASCII);
+            int language = ((packet[contentEnd] & 0xFF) << 8) | (packet[contentEnd + 1] & 0xFF);
+            int serial = ((packet[contentEnd + 2] & 0xFF) << 8) | (packet[contentEnd + 3] & 0xFF);
+            boolean success = SUCCESS_PATTERN.matcher(text).find();
+
+            log.info("[V5] Differentiated command reply: serverFlags=0x{} language=0x{} serial={} success={} resultText={}",
+                    String.format("%08X", serverFlags), String.format("%04X", language), serial,
+                    success, text.length() > 100 ? text.substring(0, 100) + "..." : text);
+
+            String imei = clientImeiMap.get(clientId);
+            if (imei != null) {
+                try {
+                    vehicleCommandService.processCommandReply(imei, success, text, null);
+                } catch (Exception e) {
+                    log.error("[V5] Failed to process differentiated command reply: {}", e.getMessage());
+                }
+            }
+
+            return null;
+        } catch (Exception e) {
+            log.error("[V5] Error parsing differentiated command reply", e);
             return null;
         }
     }

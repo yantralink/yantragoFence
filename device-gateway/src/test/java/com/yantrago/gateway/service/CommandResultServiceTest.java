@@ -118,6 +118,24 @@ class CommandResultServiceTest {
     }
 
     @Test
+    @DisplayName("Differentiated 0x15 relay echo replies confirm the relay state")
+    void processCommandReply_shouldDeriveStateFromDifferentiatedRelayReply() {
+        assertEquals("OFF", publishedDoneState("RELAY,1#=Success!"));
+        assertEquals("ON", publishedDoneState("RELAY,0#=Success!"));
+    }
+
+    @Test
+    @DisplayName("Direction guard: differentiated OFF reply is not credited to a pending ON command")
+    void processCommandReply_shouldDropDifferentiatedOffReplyWhenOnIsPending() {
+        pendingEntry("ON");
+
+        commandResultService.processCommandReply(imei, true, "RELAY,1#=Success!", null);
+
+        verify(commandResultProducer, never()).publishCommandResult(any());
+        verify(pendingCommandRegistry, never()).removeIfSame(eq(imei), any());
+    }
+
+    @Test
     @DisplayName("A deferred or unrecognised reply confirms no relay state")
     void processCommandReply_shouldNotGuessStateFromUnconfirmedReply() {
         // The device accepted the command but has not switched the relay yet.
