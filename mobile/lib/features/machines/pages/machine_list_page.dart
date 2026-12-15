@@ -174,7 +174,8 @@ class _MachineList extends ConsumerWidget {
               onTap: () => context.push('/app/machines/${machine.id}'),
               onLocation: () =>
                   context.push('/app/machines/${machine.id}/location'),
-              onHistory: () => context.push('/app/profile/commands'),
+              onHistory: () =>
+                  context.push('/app/machines/${machine.id}/commands'),
               onControl: () => context.push('/app/machines/${machine.id}'),
             ),
           );

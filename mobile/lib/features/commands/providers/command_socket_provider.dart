@@ -140,6 +140,7 @@ class CommandSocketController extends StateNotifier<CommandSocketState> {
 
     // REST refresh on (re)connect — invalidate provider to re-fetch
     _ref.invalidate(commandHistoryProvider);
+    _ref.invalidate(machineCommandHistoryProvider(machineId));
   }
 
   /// Maintains the shared registry of connected command sockets — the

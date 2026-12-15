@@ -73,6 +73,14 @@ Widget _wrapped(
             ),
           ),
           GoRoute(
+            path: '/app/machines/:id/commands',
+            builder: (context, state) => Scaffold(
+              body: Center(
+                child: Text('COMMANDS ${state.pathParameters['id']}'),
+              ),
+            ),
+          ),
+          GoRoute(
             path: '/app/machines/:id/location',
             builder: (context, state) => Scaffold(
               body: Center(child: Text('MAP ${state.pathParameters['id']}')),
@@ -205,7 +213,7 @@ void main() {
 
       await open('View Machine Details', 'DETAIL m1');
       await open('Location', 'MAP m1');
-      await open('History', 'COMMANDS');
+      await open('History', 'COMMANDS m1');
       await open('Control', 'DETAIL m1');
     });
 

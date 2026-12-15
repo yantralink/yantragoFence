@@ -86,6 +86,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/app/machines/:id/commands',
+            builder: (context, state) => CommandHistoryPage(
+              machineId: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(
             path: '/app/machines/:id/location',
             builder: (context, state) => MachineLocationMapPage(
               machineId: state.pathParameters['id']!,

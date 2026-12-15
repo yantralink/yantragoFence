@@ -258,6 +258,7 @@ class CommandState {
 /// provider wiring and tests so they cannot drift apart.
 void refreshAfterCommandTerminal(Ref ref, String machineId, String status) {
   ref.invalidate(commandHistoryProvider);
+  ref.invalidate(machineCommandHistoryProvider(machineId));
   if (status == 'DONE') {
     ref.invalidate(machineDetailProvider(machineId));
     ref.invalidate(machineListProvider);
@@ -289,17 +290,20 @@ class CommandHistoryState {
   });
 }
 
-/// Command history notifier — fetches all commands for the current
-/// tenant (every machine), newest first, one page at a time.
+/// Command history notifier — fetches commands newest first, one page at
+/// a time. Without a machine ID it covers the current tenant; with one it
+/// uses the backend's machineId filter.
 ///
-/// Calls GET /api/v1/commands (no machineId) which the backend scopes to
-/// the caller's organization from the JWT.
+/// Calls GET /api/v1/commands which the backend scopes to the caller's
+/// organization from the JWT.
 /// Per AGENTS.md rule 22: no direct API calls from widgets — go through a provider.
 class CommandHistoryNotifier
     extends StateNotifier<AsyncValue<CommandHistoryState>> {
-  CommandHistoryNotifier(this._dio) : super(const AsyncValue.loading());
+  CommandHistoryNotifier(this._dio, [this._machineId])
+    : super(const AsyncValue.loading());
 
   final Dio _dio;
+  final String? _machineId;
   static const int _pageSize = 20;
   int _page = 0;
 
@@ -349,8 +353,18 @@ class CommandHistoryNotifier
   }
 
   Future<({List<Command> commands, bool hasMore})> _fetchPage(int page) async {
+    final queryParameters = <String, dynamic>{
+      'page': page,
+      'size': _pageSize,
+      'sort': 'createdAt,desc',
+    };
+    final machineId = _machineId;
+    if (machineId != null) {
+      queryParameters['machineId'] = machineId;
+    }
     final response = await _dio.get(
-      '${AppConfig.commandsEndpoint}?page=$page&size=$_pageSize&sort=createdAt,desc',
+      AppConfig.commandsEndpoint,
+      queryParameters: queryParameters,
     );
     final data = response.data;
     if (data is Map<String, dynamic>) {
@@ -380,6 +394,21 @@ final commandHistoryProvider =
       AsyncValue<CommandHistoryState>
     >((ref) {
       final notifier = CommandHistoryNotifier(ref.watch(apiClientProvider));
+      if (ref.watch(currentUserProvider) != null) {
+        notifier.load();
+      }
+      return notifier;
+    });
+
+final machineCommandHistoryProvider = StateNotifierProvider.autoDispose
+    .family<CommandHistoryNotifier, AsyncValue<CommandHistoryState>, String>((
+      ref,
+      machineId,
+    ) {
+      final notifier = CommandHistoryNotifier(
+        ref.watch(apiClientProvider),
+        machineId,
+      );
       if (ref.watch(currentUserProvider) != null) {
         notifier.load();
       }

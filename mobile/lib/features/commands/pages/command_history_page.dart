@@ -10,15 +10,20 @@ import 'package:yantrago/features/commands/widgets/command_row.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
 import 'package:yantrago/l10n/l10n.dart';
 
-/// Command History page — all ON/OFF commands across every machine in
-/// the tenant, newest first, paged with Load more. Reachable from the
-/// Profile settings menu (moved off the machine details screen).
+/// Command History page — newest first, paged with Load more. Without a
+/// machine ID it covers every machine in the tenant; with one it shows only
+/// that machine's commands.
 class CommandHistoryPage extends ConsumerWidget {
-  const CommandHistoryPage({super.key});
+  const CommandHistoryPage({super.key, this.machineId});
+
+  final String? machineId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(commandHistoryProvider);
+    final machineId = this.machineId;
+    final history = machineId == null
+        ? ref.watch(commandHistoryProvider)
+        : ref.watch(machineCommandHistoryProvider(machineId));
     // Machine names for row labels — degrade gracefully if the list
     // fails to load (rows just omit the name line).
     final machines = ref.watch(machineListProvider).valueOrNull;
@@ -34,17 +39,19 @@ class CommandHistoryPage extends ConsumerWidget {
         loading: () => AppStatePanel.loading(message: l10n.loadingCommands),
         error: (_, __) => AppStatePanel.error(
           message: l10n.commandHistoryLoadFailed,
-          onRetry: () => ref.read(commandHistoryProvider.notifier).load(),
+          onRetry: () => _notifier(ref).load(),
         ),
         data: (state) {
           if (state.commands.isEmpty) {
             return AppStatePanel.empty(
               title: l10n.noCommands,
-              message: l10n.commandsEmptyMessageAllMachines,
+              message: machineId == null
+                  ? l10n.commandsEmptyMessageAllMachines
+                  : l10n.commandsEmptyMessage,
             );
           }
           return RefreshIndicator(
-            onRefresh: () => ref.read(commandHistoryProvider.notifier).load(),
+            onRefresh: () => _notifier(ref).load(),
             child: AppPageBody(
               scrollable: true,
               safeArea: false,
@@ -96,9 +103,15 @@ class CommandHistoryPage extends ConsumerWidget {
     );
   }
 
+  CommandHistoryNotifier _notifier(WidgetRef ref) {
+    final machineId = this.machineId;
+    if (machineId == null) return ref.read(commandHistoryProvider.notifier);
+    return ref.read(machineCommandHistoryProvider(machineId).notifier);
+  }
+
   Future<void> _loadMore(BuildContext context, WidgetRef ref) async {
     try {
-      await ref.read(commandHistoryProvider.notifier).loadMore();
+      await _notifier(ref).loadMore();
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(

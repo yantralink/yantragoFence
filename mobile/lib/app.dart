@@ -117,6 +117,7 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
       // Phase 6: refresh command history on resume so a push that landed
       // while backgrounded is reflected in the UI.
       ref.invalidate(commandHistoryProvider);
+      ref.invalidate(machineCommandHistoryProvider);
       ref.invalidate(machineDetailProvider);
       ref.invalidate(machineListProvider);
       // Phase 5: re-attempt a pending language sync after reconnecting.
