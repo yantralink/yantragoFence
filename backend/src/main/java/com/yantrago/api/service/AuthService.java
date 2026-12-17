@@ -13,6 +13,7 @@ import com.yantrago.api.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -57,12 +58,21 @@ public class AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
 
+    /** SEC-07: upper bound on rotation-chain hops per refresh — guards
+     *  against pathological chains while covering realistic retries. */
+    private static final int MAX_CHAIN_HOPS = 10;
+
+    /** SEC-07: how long a just-rotated predecessor may re-enter the chain. */
+    private final long rotationGraceSeconds;
+
     public AuthService(UserRepository userRepository,
                        OrganizationRepository organizationRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        JwtService jwtService,
                        SessionRevocationService sessionRevocationService,
-                       JdbcTemplate jdbcTemplate) {
+                       JdbcTemplate jdbcTemplate,
+                       @Value("${jwt.refresh.rotation-grace-seconds:120}")
+                       long rotationGraceSeconds) {
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -70,6 +80,7 @@ public class AuthService {
         this.sessionRevocationService = sessionRevocationService;
         this.passwordEncoder = new BCryptPasswordEncoder();
         this.jdbcTemplate = jdbcTemplate;
+        this.rotationGraceSeconds = rotationGraceSeconds;
     }
 
     @Transactional
@@ -189,12 +200,49 @@ public class AuthService {
         // SEC-05: atomic consume — conditional UPDATE on revokedAt IS NULL.
         // Returns 1 if this call revoked the token (won the race), 0 if it
         // was already revoked (lost the race, logout, or replay).
-        int consumed = refreshTokenRepository.revokeIfNotAlready(stored.getId(), LocalDateTime.now());
-        if (consumed == 0) {
-            // Already revoked — replay or concurrent loser. Revoke the entire
-            // family in a NEW transaction so it commits even though we throw
-            // and roll back this refresh transaction (SEC-05).
-            sessionRevocationService.revokeFamilyOnReplay(stored.getUserId(), stored.getId());
+        //
+        // SEC-07: rotation grace window. Rotation is transactional on the
+        // server but not on the client: when the response is lost (network
+        // drop, app killed), the client still holds the just-revoked
+        // predecessor. Without a grace window, that retry looks like a
+        // replay and wipes the whole session family — punishing a legitimate
+        // user for a network blip. So when consumption fails, follow the
+        // rotation chain (replacedBy links) while each link was revoked
+        // within the grace window, and consume the live chain head instead.
+        // The grace check on the FIRST presented link bounds the window in
+        // which a stolen already-rotated token can re-enter the chain;
+        // revocation timestamps increase along the chain, so checking each
+        // hop is equivalent. Tokens revoked WITHOUT a successor (logout,
+        // admin revocation, family revocation) end the chain immediately —
+        // those revocations stay fully effective.
+        LocalDateTime now = LocalDateTime.now();
+        boolean consumed = false;
+        boolean followedChain = false;
+        for (int attempt = 0; attempt < MAX_CHAIN_HOPS && !consumed; attempt++) {
+            if (refreshTokenRepository.revokeIfNotAlready(stored.getId(), now) == 1) {
+                consumed = true;
+                break;
+            }
+            RefreshToken successor = nextChainLinkWithinGrace(stored, now);
+            if (successor == null) {
+                break;
+            }
+            followedChain = true;
+            stored = successor;
+        }
+        if (!consumed) {
+            if (!followedChain) {
+                // Already revoked with no valid rotation chain — genuine
+                // replay. Revoke the entire family in a NEW transaction so it
+                // commits even though we throw and roll back this refresh
+                // transaction (SEC-05).
+                sessionRevocationService.revokeFamilyOnReplay(stored.getUserId(), stored.getId());
+            }
+            // A chain-follower that still lost the consume race is a benign
+            // concurrent retry, not confirmed theft: deny WITHOUT revoking
+            // the family, or one device's race loss would log out every
+            // device. The winner's rotation keeps the chain alive and the
+            // loser can retry its way forward.
             throw new IllegalStateException("Refresh token has been revoked");
         }
         if (stored.getExpiresAt().isBefore(LocalDateTime.now())) {
@@ -241,6 +289,22 @@ public class AuthService {
         refreshTokenRepository.save(stored);
 
         return new TokenResponse(newAccessToken, newRefreshToken, "Bearer", jwtService.getAccessTtlSeconds());
+    }
+
+    /**
+     * SEC-07: returns the rotation successor of a revoked token when the
+     * retry is within the grace window, or null when this is not a
+     * grace-eligible chain link — token not revoked, no successor (logout,
+     * admin or family revocation), revoked too long ago, or a broken chain.
+     */
+    private RefreshToken nextChainLinkWithinGrace(RefreshToken token, LocalDateTime now) {
+        if (token.getRevokedAt() == null || token.getReplacedBy() == null) {
+            return null;
+        }
+        if (token.getRevokedAt().isBefore(now.minusSeconds(rotationGraceSeconds))) {
+            return null;
+        }
+        return refreshTokenRepository.findById(token.getReplacedBy()).orElse(null);
     }
 
     /**

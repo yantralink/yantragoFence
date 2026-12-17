@@ -42,7 +42,7 @@ class AuthServiceUpdateLocaleTest {
         JwtService jwtService = mock(JwtService.class);
         SessionRevocationService sessionRevocationService = mock(SessionRevocationService.class);
         authService = new AuthService(userRepository, organizationRepository,
-                refreshTokenRepository, jwtService, sessionRevocationService, jdbcTemplate);
+                refreshTokenRepository, jwtService, sessionRevocationService, jdbcTemplate, 120L);
     }
 
     private User userWithLocale(String preferredLocale) {

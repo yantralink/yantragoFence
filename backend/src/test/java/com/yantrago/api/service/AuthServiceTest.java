@@ -67,7 +67,7 @@ class AuthServiceTest {
         sessionRevocationService = mock(SessionRevocationService.class);
         jdbcTemplate = mock(JdbcTemplate.class);
         authService = new AuthService(userRepository, organizationRepository,
-                refreshTokenRepository, jwtService, sessionRevocationService, jdbcTemplate);
+                refreshTokenRepository, jwtService, sessionRevocationService, jdbcTemplate, 120L);
 
         // Default stubs for a successful refresh
         when(jwtService.validateRefreshToken(rawRefreshToken)).thenReturn(true);
@@ -221,6 +221,83 @@ class AuthServiceTest {
         // New access token must use currentOrgId, not staleOrgId
         verify(jwtService).generateAccessToken(eq(userId), any(), eq(currentOrgId), any(), any());
         verify(jwtService).generateRefreshToken(eq(userId), any(), eq(currentOrgId));
+    }
+
+    // --- SEC-07: rotation grace window ---
+
+    private RefreshToken revokedChainLink(UUID id, LocalDateTime revokedAt, UUID replacedBy) {
+        RefreshToken t = storedToken(orgId, LocalDateTime.now().plusDays(1));
+        t.setId(id);
+        t.setRevokedAt(revokedAt);
+        t.setReplacedBy(replacedBy);
+        return t;
+    }
+
+    @Test
+    @DisplayName("SEC-07: interrupted rotation retry within grace consumes the live chain head")
+    void refresh_graceRetryWithinWindow_succeeds() {
+        UUID successorId = UUID.randomUUID();
+        // Presented token: revoked 30s ago (within the 120s grace), rotated away
+        RefreshToken presented = revokedChainLink(tokenId, LocalDateTime.now().minusSeconds(30), successorId);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(presented));
+        // Successor: the live chain head the client never received
+        RefreshToken successor = storedToken(orgId, LocalDateTime.now().plusDays(1));
+        successor.setId(successorId);
+        when(refreshTokenRepository.findById(successorId)).thenReturn(Optional.of(successor));
+        // Consume of the presented token fails, consume of the head succeeds
+        when(refreshTokenRepository.revokeIfNotAlready(eq(tokenId), any())).thenReturn(0);
+        when(refreshTokenRepository.revokeIfNotAlready(eq(successorId), any())).thenReturn(1);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(activeUser(orgId)));
+        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        TokenResponse result = authService.refresh(refreshRequest());
+
+        assertEquals("new-access", result.getAccessToken());
+        assertEquals("new-refresh", result.getRefreshToken());
+        // No theft here — family revocation must NOT fire
+        verify(sessionRevocationService, never()).revokeFamilyOnReplay(any(), any());
+    }
+
+    @Test
+    @DisplayName("SEC-07: replay outside the grace window still revokes the family")
+    void refresh_replayOutsideGrace_revokesFamily() {
+        UUID successorId = UUID.randomUUID();
+        // Revoked 10 minutes ago — far outside the 120s grace
+        RefreshToken presented = revokedChainLink(tokenId, LocalDateTime.now().minusMinutes(10), successorId);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(presented));
+        when(refreshTokenRepository.revokeIfNotAlready(eq(tokenId), any())).thenReturn(0);
+
+        assertThrows(IllegalStateException.class, () -> authService.refresh(refreshRequest()));
+        verify(sessionRevocationService).revokeFamilyOnReplay(userId, tokenId);
+    }
+
+    @Test
+    @DisplayName("SEC-07: a token revoked without a successor (logout/admin) gets no grace")
+    void refresh_revokedWithoutSuccessor_noGrace() {
+        // Recently revoked — but by logout or admin action, not rotation
+        RefreshToken presented = revokedChainLink(tokenId, LocalDateTime.now().minusSeconds(5), null);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(presented));
+        when(refreshTokenRepository.revokeIfNotAlready(eq(tokenId), any())).thenReturn(0);
+
+        assertThrows(IllegalStateException.class, () -> authService.refresh(refreshRequest()));
+        verify(sessionRevocationService).revokeFamilyOnReplay(userId, tokenId);
+    }
+
+    @Test
+    @DisplayName("SEC-07: benign race loser at the chain head is denied without family revocation")
+    void refresh_graceRaceLoser_noFamilyRevocation() {
+        UUID successorId = UUID.randomUUID();
+        RefreshToken presented = revokedChainLink(tokenId, LocalDateTime.now().minusSeconds(30), successorId);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(presented));
+        RefreshToken successor = storedToken(orgId, LocalDateTime.now().plusDays(1));
+        successor.setId(successorId);
+        when(refreshTokenRepository.findById(successorId)).thenReturn(Optional.of(successor));
+        // A concurrent retry of the same interrupted rotation already consumed the head
+        when(refreshTokenRepository.revokeIfNotAlready(any(), any())).thenReturn(0);
+
+        assertThrows(IllegalStateException.class, () -> authService.refresh(refreshRequest()));
+        // Race loss is not confirmed theft — the family must survive
+        verify(sessionRevocationService, never()).revokeFamilyOnReplay(any(), any());
     }
 
     // --- SEC-04: logoutAll ---
