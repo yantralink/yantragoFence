@@ -23,7 +23,7 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   final Ref _ref;
 
   AuthStateNotifier(this._authService, this._pushService, this._ref)
-      : super(const AuthInitial()) {
+    : super(const AuthInitial()) {
     _checkExistingSession();
   }
 
@@ -51,14 +51,17 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
       await _pushService.registerTokenAfterLogin();
       // Session is valid — resolve locale precedence (pending edit >
       // server preference > first sync of the device locale).
-      await _ref.read(localeSyncProvider.notifier).sessionResolved(
+      await _ref
+          .read(localeSyncProvider.notifier)
+          .sessionResolved(
             userId: user.id,
             organizationId: user.organizationId,
             serverPreferredLocale: user.preferredLocale,
           );
     } on DioException catch (e) {
       final code = networkErrorCodeFrom(e) ?? NetworkErrorCode.unexpected;
-      final confirmedInvalid = e.response?.statusCode == 401 ||
+      final confirmedInvalid =
+          e.response?.statusCode == 401 ||
           e.response?.statusCode == 403 ||
           code == NetworkErrorCode.unauthorized ||
           code == NetworkErrorCode.forbidden;
@@ -86,16 +89,10 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   }
 
   /// Logs in with email and password.
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     state = const AuthLoading();
     try {
-      final result = await _authService.login(
-        email: email,
-        password: password,
-      );
+      final result = await _authService.login(email: email, password: password);
       state = Authenticated(result.user);
       // Register FCM token for the newly logged-in account
       await _pushService.registerTokenAfterLogin();
@@ -115,7 +112,9 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     // Session resolved — apply locale precedence for the fresh session.
     final user = state is Authenticated ? (state as Authenticated).user : null;
     if (user != null) {
-      await _ref.read(localeSyncProvider.notifier).sessionResolved(
+      await _ref
+          .read(localeSyncProvider.notifier)
+          .sessionResolved(
             userId: user.id,
             organizationId: user.organizationId,
             serverPreferredLocale: user.preferredLocale,
@@ -135,13 +134,14 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   /// pending write can never replay with the next user's credentials.
   Future<void> logout() async {
     // SEC-16: Capture identity BEFORE state changes.
-    final user =
-        state is Authenticated ? (state as Authenticated).user : null;
+    final user = state is Authenticated ? (state as Authenticated).user : null;
 
     state = const AuthLoading();
     try {
       // Clear locale sync intent BEFORE storage teardown.
-      await _ref.read(localeSyncProvider.notifier).accountCleared(
+      await _ref
+          .read(localeSyncProvider.notifier)
+          .accountCleared(
             userId: user?.id,
             organizationId: user?.organizationId,
           );
@@ -159,6 +159,35 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
       await SecureStorage.clearAll();
       state = const Unauthenticated();
     }
+  }
+
+  /// Tears down a session the server has confirmed dead — the refresh
+  /// token was explicitly rejected, so no recovery is possible.
+  ///
+  /// Unlike [logout], this is NOT user-initiated and makes NO server
+  /// calls: the session is already invalid server-side, and any authed
+  /// call would 401 and recurse through the auth interceptor. It performs
+  /// only local cleanup and flips the state to [Unauthenticated], which
+  /// is what actually navigates the app to the login screen — without it
+  /// the in-memory state still says Authenticated after the storage wipe
+  /// and every screen fails with a generic error forever.
+  ///
+  /// Idempotent: several requests can 401 in parallel and each triggers
+  /// this; running it twice is harmless.
+  Future<void> sessionExpired() async {
+    final user = state is Authenticated ? (state as Authenticated).user : null;
+    try {
+      await _ref
+          .read(localeSyncProvider.notifier)
+          .accountCleared(
+            userId: user?.id,
+            organizationId: user?.organizationId,
+          );
+    } catch (_) {
+      // Never block the teardown on cleanup.
+    }
+    await SecureStorage.clearAll();
+    state = const Unauthenticated();
   }
 
   /// Refreshes the current user data.

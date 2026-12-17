@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/auth/token_manager.dart';
-import 'package:yantrago/core/locale/locale_sync_provider.dart';
 import 'package:yantrago/core/storage/secure_storage.dart';
+import 'package:yantrago/features/auth/providers/auth_provider.dart';
 
 /// Auth interceptor — injects JWT Bearer token into every request.
 ///
@@ -46,9 +46,7 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    _refreshing ??= _refreshTokens(
-      err.requestOptions,
-    ).whenComplete(() => _refreshing = null);
+    _refreshing ??= _refreshTokens().whenComplete(() => _refreshing = null);
     final refreshed = await _refreshing!;
 
     if (refreshed) {
@@ -70,24 +68,24 @@ class AuthInterceptor extends Interceptor {
   /// WebSocket controllers refresh through the same lock, so a socket
   /// reconnect and a REST 401 can never rotate the refresh token in
   /// parallel and trip the backend's reuse detection.
-  Future<bool> _refreshTokens(RequestOptions failed) async {
-    final refreshed = await TokenManager.refreshTokens();
-    if (!refreshed) {
-      // Refresh failed — this is a CONFIRMED invalid session (the server
-      // rejected both tokens). Phase 5: clear account-scoped locale sync
-      // state BEFORE the storage wipe so no pending write survives with
-      // dangling identity, then clear tokens.
+  ///
+  /// Session teardown happens ONLY when the server explicitly rejected the
+  /// refresh token. A transient failure (timeout, no connectivity, 5xx)
+  /// must never wipe the session — on rural networks that would log the
+  /// user out for a momentary blip. The original 401 simply propagates and
+  /// the next request tries again.
+  Future<bool> _refreshTokens() async {
+    final result = await TokenManager.refreshTokens();
+    if (result == RefreshResult.rejected) {
+      // Confirmed dead session — hand teardown to the auth state so the
+      // app actually navigates to login instead of dying silently in a
+      // zombie state where every screen shows a generic error forever.
       try {
-        final userId = await SecureStorage.getUserId();
-        final orgId = await SecureStorage.getOrgId();
-        await _ref
-            .read(localeSyncProvider.notifier)
-            .accountCleared(userId: userId, organizationId: orgId);
+        await _ref.read(authStateProvider.notifier).sessionExpired();
       } catch (_) {
-        // Never block the auth teardown on cleanup.
+        // Never block error propagation on teardown.
       }
-      await SecureStorage.clearAll();
     }
-    return refreshed;
+    return result == RefreshResult.success;
   }
 }
