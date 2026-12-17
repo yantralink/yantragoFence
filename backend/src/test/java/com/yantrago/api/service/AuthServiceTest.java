@@ -259,16 +259,18 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("SEC-07: replay outside the grace window still revokes the family")
-    void refresh_replayOutsideGrace_revokesFamily() {
+    @DisplayName("SEC-07: rotated token replayed outside the grace window is denied without family revocation")
+    void refresh_rotatedReplayOutsideGrace_deniedWithoutFamilyRevocation() {
         UUID successorId = UUID.randomUUID();
-        // Revoked 10 minutes ago — far outside the 120s grace
+        // Revoked 10 minutes ago — far outside the 120s grace, but it WAS
+        // legitimately rotated. The shared-account second device must log in
+        // again; the rest of the family must survive.
         RefreshToken presented = revokedChainLink(tokenId, LocalDateTime.now().minusMinutes(10), successorId);
         when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(presented));
         when(refreshTokenRepository.revokeIfNotAlready(eq(tokenId), any())).thenReturn(0);
 
         assertThrows(IllegalStateException.class, () -> authService.refresh(refreshRequest()));
-        verify(sessionRevocationService).revokeFamilyOnReplay(userId, tokenId);
+        verify(sessionRevocationService, never()).revokeFamilyOnReplay(any(), any());
     }
 
     @Test

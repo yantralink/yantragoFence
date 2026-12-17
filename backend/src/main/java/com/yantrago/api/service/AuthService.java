@@ -216,8 +216,8 @@ public class AuthService {
         // admin revocation, family revocation) end the chain immediately —
         // those revocations stay fully effective.
         LocalDateTime now = LocalDateTime.now();
+        RefreshToken presented = stored;
         boolean consumed = false;
-        boolean followedChain = false;
         for (int attempt = 0; attempt < MAX_CHAIN_HOPS && !consumed; attempt++) {
             if (refreshTokenRepository.revokeIfNotAlready(stored.getId(), now) == 1) {
                 consumed = true;
@@ -227,22 +227,25 @@ public class AuthService {
             if (successor == null) {
                 break;
             }
-            followedChain = true;
             stored = successor;
         }
         if (!consumed) {
-            if (!followedChain) {
-                // Already revoked with no valid rotation chain — genuine
-                // replay. Revoke the entire family in a NEW transaction so it
+            // Family revocation fires ONLY when the token carries no rotation
+            // chain at all — reuse after logout, admin revocation, or a prior
+            // family revocation. A token WITH a successor was legitimately
+            // rotated, and its most likely explanation is benign: a second
+            // device of the same shared account coming back online after the
+            // token rotated away. Deny it — that device must log in again —
+            // but do NOT revoke the family, or one shared-phone scenario
+            // would log out every device in the household. The theft signal
+            // this weakens is narrow: both thief and victim actively using
+            // the very same token, which rotation timing already makes rare.
+            if (presented.getReplacedBy() == null) {
+                // Revoke the entire family in a NEW transaction so it
                 // commits even though we throw and roll back this refresh
                 // transaction (SEC-05).
-                sessionRevocationService.revokeFamilyOnReplay(stored.getUserId(), stored.getId());
+                sessionRevocationService.revokeFamilyOnReplay(presented.getUserId(), presented.getId());
             }
-            // A chain-follower that still lost the consume race is a benign
-            // concurrent retry, not confirmed theft: deny WITHOUT revoking
-            // the family, or one device's race loss would log out every
-            // device. The winner's rotation keeps the chain alive and the
-            // loser can retry its way forward.
             throw new IllegalStateException("Refresh token has been revoked");
         }
         // SEC-05: sync the in-memory entity with the bulk consume. The
