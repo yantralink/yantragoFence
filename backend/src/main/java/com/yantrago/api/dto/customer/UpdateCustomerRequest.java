@@ -22,7 +22,7 @@ public class UpdateCustomerRequest {
     private Double longitude;
     private Boolean isActive;
 
-    /** Machine to assign to this customer. Set to null to unassign. */
+    /** Additional machine to assign; null leaves assignments unchanged, zero UUID unassigns all. */
     private UUID assignedMachineId;
 
     public String getName() { return name; }

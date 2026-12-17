@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -194,14 +195,11 @@ public class CustomerService {
 
         customer = customerRepository.save(customer);
 
-        // Handle machine reassignment
+        // Assign the requested machine without removing the customer's other machines.
         if (request.getAssignedMachineId() != null) {
-            // Unassign any currently assigned machine first
-            if (customer.getId() != null) {
+            if (request.getAssignedMachineId().equals(new UUID(0, 0))) {
                 unassignCurrentMachine(customer.getId());
-            }
-            // Assign new machine (null means just unassign)
-            if (!request.getAssignedMachineId().equals(new UUID(0, 0))) {
+            } else {
                 assignMachineToCustomer(request.getAssignedMachineId(), customer.getId());
             }
         }
@@ -306,11 +304,21 @@ public class CustomerService {
         // Close any existing active assignment for this machine, then record
         // the new one — notification fan-out reads machine_assignments, so
         // machines.customer_id alone is not enough.
-        machineAssignmentRepository.findByMachineIdAndUnassignedAtIsNull(machine.getId())
-                .ifPresent(assignment -> {
-                    assignment.setUnassignedAt(LocalDateTime.now());
-                    machineAssignmentRepository.save(assignment);
-                });
+        Optional<MachineAssignment> activeAssignment =
+                machineAssignmentRepository.findByMachineIdAndUnassignedAtIsNull(machine.getId());
+        if (activeAssignment.isPresent() && customerId.equals(activeAssignment.get().getCustomerId())) {
+            if (!customerId.equals(machine.getCustomerId()) || !"ACTIVE".equals(machine.getStatus())) {
+                machine.setCustomerId(customerId);
+                machine.setStatus("ACTIVE");
+                machineRepository.save(machine);
+            }
+            log.info("Machine {} is already assigned to customer {}", machine.getMachineId(), customerId);
+            return;
+        }
+        activeAssignment.ifPresent(assignment -> {
+            assignment.setUnassignedAt(LocalDateTime.now());
+            machineAssignmentRepository.save(assignment);
+        });
 
         MachineAssignment assignment = new MachineAssignment();
         assignment.setOrganizationId(machine.getOrganizationId());
