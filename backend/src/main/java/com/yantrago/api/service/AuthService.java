@@ -245,6 +245,14 @@ public class AuthService {
             // loser can retry its way forward.
             throw new IllegalStateException("Refresh token has been revoked");
         }
+        // SEC-05: sync the in-memory entity with the bulk consume. The
+        // compare-and-set UPDATE bypasses the persistence context, leaving
+        // this instance with revokedAt = null — and since the rotation below
+        // dirties the entity (replacedBy), the commit-time flush would write
+        // every column back, silently undoing the revocation. Without this
+        // line rotated tokens never actually die and replay detection is
+        // dead code.
+        stored.setRevokedAt(now);
         if (stored.getExpiresAt().isBefore(LocalDateTime.now())) {
             // Consumed but expired — no new token. (The consume above already
             // marked it revoked, which is harmless for an expired token.)
