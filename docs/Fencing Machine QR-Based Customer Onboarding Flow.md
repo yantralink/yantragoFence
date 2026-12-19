@@ -1,6 +1,6 @@
 # QR-Based Fencing Machine Customer Registration — Implementation Plan
 
-**Status:** Phases 1-6 implemented; Phase 7 production deployment in progress
+**Status:** Phases 1-6 implemented and deployed to production (backend, admin-web); mobile v1.1.7 APK/AAB built and signed — Play Console upload pending. Rollout items remaining: keep `security.force-password-change.enabled` OFF until the mobile release is published, resolve duplicate normalized customer mobiles, print QR stickers.
 **Created:** 16 December 2026
 **Scope:** Let a customer or seller register a customer against an already-registered machine by scanning a QR code (or typing the Machine ID) on a public web page. The registration becomes a request that an organization admin approves. On approval the customer is created (or reused) and the machine is assigned, using the existing services. A new customer starts with the default password `yantrago` and must set their own password on the first login in the mobile app.
 
