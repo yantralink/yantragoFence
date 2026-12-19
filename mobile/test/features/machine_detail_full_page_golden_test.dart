@@ -4,6 +4,9 @@
 // are the honest substitute: same widgets, same providers, same data
 // pipeline as production, with network/socket providers stubbed.
 
+@Tags(<String>['golden'])
+library;
+
 import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 import 'package:flutter_test/flutter_test.dart';

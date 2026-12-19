@@ -2,6 +2,9 @@
 // + identity card, Phase 4/5 settings groups. Providers are stubbed so
 // the render never touches the network or secure storage.
 
+@Tags(<String>['golden'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

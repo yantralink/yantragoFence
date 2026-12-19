@@ -3,6 +3,9 @@
 // icon is a 108dp layer stack (background colour + foreground inset 16%,
 // per mipmap-anydpi-v26/ic_launcher.xml) masked to its centre 72dp.
 
+@Tags(<String>['golden'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';

@@ -2,6 +2,9 @@
 // standard (390dp) widths — the Phase 3/7 visual deliverable. Providers
 // are stubbed so the render never touches the network or secure storage.
 
+@Tags(<String>['golden'])
+library;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';

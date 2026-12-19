@@ -1,6 +1,9 @@
 // Golden render of the redesigned Splash screen — Phase 7. The auth
 // provider is stubbed so the render stays on the splash (never navigates).
 
+@Tags(<String>['golden'])
+library;
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
