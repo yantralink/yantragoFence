@@ -3,12 +3,15 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
+import apiClient from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: '📊' },
   { href: '/machines', label: 'Machines', icon: '⚡' },
+  { href: '/registration-requests', label: 'Registration Requests', icon: '📝' },
   { href: '/customers', label: 'Customers', icon: '👥' },
   { href: '/reports', label: 'Reports', icon: '📈' },
   { href: '/alerts', label: 'Alerts', icon: '🔔' },
@@ -25,6 +28,19 @@ export default function AdminLayout({
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated, initialized, user, logout } = useAuth();
+  const userRole = user?.role?.toLowerCase();
+  const canReviewRegistrations = userRole === 'admin' || userRole === 'org_admin';
+  const visibleNavItems = navItems.filter((item) =>
+      item.href !== '/registration-requests' || canReviewRegistrations);
+  const { data: pendingCount } = useQuery({
+    queryKey: ['machine-registration-pending-count'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ count: number }>('/machine-registrations/pending-count');
+      return data.count;
+    },
+    enabled: initialized && isAuthenticated && canReviewRegistrations,
+    refetchInterval: 60 * 1000,
+  });
 
   useEffect(() => {
     if (initialized && !isAuthenticated) {
@@ -49,7 +65,7 @@ export default function AdminLayout({
           <span className="text-xl font-bold text-primary">⚡ YantraGO</span>
         </div>
         <nav className="space-y-1 p-4">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const active = pathname === item.href || pathname?.startsWith(item.href + '/');
             return (
               <Link
@@ -61,7 +77,15 @@ export default function AdminLayout({
                 )}
               >
                 <span>{item.icon}</span>
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.href === '/registration-requests' && pendingCount !== undefined && (
+                  <span className={cn(
+                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                    pendingCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+                  )}>
+                    {pendingCount}
+                  </span>
+                )}
               </Link>
             );
           })}

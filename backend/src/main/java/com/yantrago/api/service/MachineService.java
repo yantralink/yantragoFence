@@ -7,16 +7,19 @@ import com.yantrago.api.dto.machine.SimRenewalRequest;
 import com.yantrago.api.dto.machine.SimRenewalResponse;
 import com.yantrago.api.dto.machine.TelemetryLatestDto;
 import com.yantrago.api.dto.machine.UpdateMachineRequest;
+import com.yantrago.api.exception.MachineRegistrationConflictException;
 import com.yantrago.api.model.AlertRule;
 import com.yantrago.api.model.Customer;
 import com.yantrago.api.model.Device;
 import com.yantrago.api.model.Machine;
 import com.yantrago.api.model.MachineAssignment;
+import com.yantrago.api.model.MachineRegistrationStatus;
 import com.yantrago.api.repository.AlertRuleRepository;
 import com.yantrago.api.repository.CustomerRepository;
 import com.yantrago.api.repository.DeviceRepository;
 import com.yantrago.api.repository.DeviceStateRepository;
 import com.yantrago.api.repository.MachineAssignmentRepository;
+import com.yantrago.api.repository.MachineRegistrationRequestRepository;
 import com.yantrago.api.repository.MachineRepository;
 import com.yantrago.api.security.MachineAccessPolicy;
 import com.yantrago.api.security.TenantGuard;
@@ -57,6 +60,7 @@ public class MachineService {
     private final MachineAccessPolicy machineAccessPolicy;
     private final AlertRuleRepository alertRuleRepository;
     private final SimValidityService simValidityService;
+    private final MachineRegistrationRequestRepository machineRegistrationRequestRepository;
 
     public MachineService(MachineRepository machineRepository,
                           DeviceRepository deviceRepository,
@@ -67,7 +71,8 @@ public class MachineService {
                           TenantGuard tenantGuard,
                           MachineAccessPolicy machineAccessPolicy,
                           AlertRuleRepository alertRuleRepository,
-                          SimValidityService simValidityService) {
+                          SimValidityService simValidityService,
+                          MachineRegistrationRequestRepository machineRegistrationRequestRepository) {
         this.machineRepository = machineRepository;
         this.deviceRepository = deviceRepository;
         this.deviceStateRepository = deviceStateRepository;
@@ -78,6 +83,7 @@ public class MachineService {
         this.machineAccessPolicy = machineAccessPolicy;
         this.alertRuleRepository = alertRuleRepository;
         this.simValidityService = simValidityService;
+        this.machineRegistrationRequestRepository = machineRegistrationRequestRepository;
     }
 
     @Transactional(readOnly = true)
@@ -234,8 +240,14 @@ public class MachineService {
 
     @Transactional
     public void deleteMachine(UUID id) {
-        Machine machine = machineRepository.findById(id)
+        Machine machine = machineRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + id));
+        if (machineRegistrationRequestRepository.existsByMachineIdAndStatus(
+                machine.getId(), MachineRegistrationStatus.PENDING)) {
+            throw new MachineRegistrationConflictException(
+                    "MACHINE_REGISTRATION_PENDING",
+                    "Cannot delete: this machine has a pending registration request.");
+        }
         // Delete associated device
         deviceRepository.findByMachineId(machine.getId()).ifPresent(deviceRepository::delete);
         machineRepository.delete(machine);

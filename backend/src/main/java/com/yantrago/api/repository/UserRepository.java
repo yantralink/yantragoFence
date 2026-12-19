@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 
+    boolean existsByEmail(String email);
+
     Optional<User> findByEmailAndOrganizationId(String email, UUID organizationId);
 
     @Query("SELECT u FROM User u WHERE u.email = :email AND (u.organizationId = :organizationId OR u.organizationId IS NULL)")

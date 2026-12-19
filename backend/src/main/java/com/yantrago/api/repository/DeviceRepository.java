@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,6 +26,8 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
     Optional<Device> findByOrganizationIdAndImei(UUID organizationId, String imei);
 
     Optional<Device> findByMachineId(UUID machineId);
+
+    List<Device> findByMachineIdIn(Collection<UUID> machineIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM Device d WHERE d.machineId = :machineId")

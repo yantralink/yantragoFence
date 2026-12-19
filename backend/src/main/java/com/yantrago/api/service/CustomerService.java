@@ -6,16 +6,17 @@ import com.yantrago.api.dto.customer.UpdateCustomerRequest;
 import com.yantrago.api.model.Customer;
 import com.yantrago.api.model.Machine;
 import com.yantrago.api.model.MachineAssignment;
-import com.yantrago.api.model.Role;
 import com.yantrago.api.model.User;
 import com.yantrago.api.repository.CustomerRepository;
 import com.yantrago.api.repository.MachineAssignmentRepository;
+import com.yantrago.api.repository.MachineRegistrationRequestRepository;
 import com.yantrago.api.repository.MachineRepository;
 import com.yantrago.api.repository.RoleRepository;
 import com.yantrago.api.repository.UserRepository;
 import com.yantrago.api.security.TenantGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -54,6 +55,8 @@ public class CustomerService {
     private final AuditLogService auditLogService;
     private final NotificationPreferenceSeeder notificationPreferenceSeeder;
     private final SimValidityService simValidityService;
+    private final MachineRegistrationRequestRepository machineRegistrationRequestRepository;
+    private final boolean forcePasswordChangeEnabled;
 
     public CustomerService(CustomerRepository customerRepository,
                            MachineRepository machineRepository,
@@ -68,7 +71,10 @@ public class CustomerService {
                            UserErasureService userErasureService,
                            AuditLogService auditLogService,
                            NotificationPreferenceSeeder notificationPreferenceSeeder,
-                           SimValidityService simValidityService) {
+                           SimValidityService simValidityService,
+                           MachineRegistrationRequestRepository machineRegistrationRequestRepository,
+                           @Value("${security.force-password-change.enabled:false}")
+                           boolean forcePasswordChangeEnabled) {
         this.customerRepository = customerRepository;
         this.machineRepository = machineRepository;
         this.machineAssignmentRepository = machineAssignmentRepository;
@@ -83,6 +89,8 @@ public class CustomerService {
         this.auditLogService = auditLogService;
         this.notificationPreferenceSeeder = notificationPreferenceSeeder;
         this.simValidityService = simValidityService;
+        this.machineRegistrationRequestRepository = machineRegistrationRequestRepository;
+        this.forcePasswordChangeEnabled = forcePasswordChangeEnabled;
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +138,7 @@ public class CustomerService {
         user.setPhone(request.getPhone());
         user.setIsActive(true);
         user.setIsLocked(false);
+        user.setMustChangePassword(forcePasswordChangeEnabled);
         User savedUser = userRepository.saveAndFlush(user);
 
         // Assign 'customer' role
@@ -230,6 +239,9 @@ public class CustomerService {
             userErasureService.eraseUserPersonalData(customer.getUserId());
         }
 
+        machineRegistrationRequestRepository.deleteForCustomerErasure(
+                customer.getId(), customer.getOrganizationId(),
+                normalizePhoneForRegistrationErasure(customer.getPhone()));
         customerRepository.delete(customer);
         auditLogService.recordAuditLog("ACCOUNT_ERASED", "CUSTOMER", id, null, null,
                 "{\"reason\":\"admin-initiated deletion\"}");
@@ -287,6 +299,7 @@ public class CustomerService {
         if (customer.getUserId() != null) {
             userRepository.findById(customer.getUserId()).ifPresent(u -> {
                 u.setPasswordHash(passwordEncoder.encode(DEFAULT_CUSTOMER_PASSWORD));
+                u.setMustChangePassword(forcePasswordChangeEnabled);
                 userRepository.save(u);
             });
             // SEC-04: a password reset must invalidate existing sessions.
@@ -294,6 +307,17 @@ public class CustomerService {
         }
 
         log.info("Reset password for customer id={}", id);
+    }
+
+    private String normalizePhoneForRegistrationErasure(String phone) {
+        if (phone == null) {
+            return null;
+        }
+        try {
+            return MachineRegistrationService.normalizeMobileNumber(phone);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private void assignMachineToCustomer(UUID machineId, UUID customerId) {

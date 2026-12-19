@@ -19,10 +19,10 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    final response = await _dio.post('/api/v1/auth/login', data: {
-      'email': email,
-      'password': password,
-    });
+    final response = await _dio.post(
+      '/api/v1/auth/login',
+      data: {'email': email, 'password': password},
+    );
 
     final result = AuthResult.fromJson(response.data as Map<String, dynamic>);
 
@@ -41,9 +41,10 @@ class AuthService {
     try {
       final refreshToken = await SecureStorage.getRefreshToken();
       if (refreshToken != null) {
-        await _dio.post('/api/v1/auth/logout', data: {
-          'refreshToken': refreshToken,
-        });
+        await _dio.post(
+          '/api/v1/auth/logout',
+          data: {'refreshToken': refreshToken},
+        );
       }
     } finally {
       await SecureStorage.clearAll();
@@ -59,10 +60,30 @@ class AuthService {
   /// Updates the current user's preferred notification locale.
   /// Phase 8: allows users to select Hindi, Marathi, or English.
   Future<User> updatePreferredLocale(String locale) async {
-    final response = await _dio.put('/api/v1/auth/me/locale', data: {
-      'locale': locale,
-    });
+    final response = await _dio.put(
+      '/api/v1/auth/me/locale',
+      data: {'locale': locale},
+    );
     return User.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// Sets the forced first-login password and persists the rotated session.
+  Future<void> setPassword({
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final response = await _dio.post(
+      '/api/v1/auth/me/password',
+      data: {'newPassword': newPassword, 'confirmPassword': confirmPassword},
+    );
+    final data = response.data as Map<String, dynamic>;
+    final accessToken = data['accessToken'] as String?;
+    final refreshToken = data['refreshToken'] as String?;
+    if (accessToken == null || refreshToken == null) {
+      throw const FormatException('Incomplete token response');
+    }
+    await SecureStorage.setAccessToken(accessToken);
+    await SecureStorage.setRefreshToken(refreshToken);
   }
 
   /// Checks if a token exists in secure storage.

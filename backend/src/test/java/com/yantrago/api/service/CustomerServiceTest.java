@@ -9,6 +9,7 @@ import com.yantrago.api.model.Role;
 import com.yantrago.api.model.User;
 import com.yantrago.api.repository.CustomerRepository;
 import com.yantrago.api.repository.MachineAssignmentRepository;
+import com.yantrago.api.repository.MachineRegistrationRequestRepository;
 import com.yantrago.api.repository.MachineRepository;
 import com.yantrago.api.repository.RoleRepository;
 import com.yantrago.api.repository.UserRepository;
@@ -24,8 +25,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -67,13 +70,7 @@ class CustomerServiceTest {
         passwordEncoder = mock(PasswordEncoder.class);
         notificationPreferenceSeeder = mock(NotificationPreferenceSeeder.class);
 
-        customerService = new CustomerService(customerRepository,
-                machineRepository, machineAssignmentRepository,
-                userRepository, roleRepository, ownerContextService,
-                mock(TenantGuard.class), passwordEncoder, mock(JdbcTemplate.class),
-                mock(SessionRevocationService.class), mock(UserErasureService.class),
-                mock(AuditLogService.class), notificationPreferenceSeeder,
-                mock(SimValidityService.class));
+        customerService = customerService(false);
 
         when(ownerContextService.getOrganizationIdOrNull()).thenReturn(orgId);
         when(customerRepository.findByOrganizationIdAndPhone(any(), any())).thenReturn(Optional.empty());
@@ -204,6 +201,17 @@ class CustomerServiceTest {
         assertEquals("IN_STOCK", machine.getStatus());
         assertNotNull(activeAssignment.getUnassignedAt());
         verify(machineAssignmentRepository).save(activeAssignment);
+    }
+
+    private CustomerService customerService(boolean forcePasswordChangeEnabled) {
+        return new CustomerService(customerRepository,
+                machineRepository, machineAssignmentRepository,
+                userRepository, roleRepository, ownerContextService,
+                mock(TenantGuard.class), passwordEncoder, mock(JdbcTemplate.class),
+                mock(SessionRevocationService.class), mock(UserErasureService.class),
+                mock(AuditLogService.class), notificationPreferenceSeeder,
+                mock(SimValidityService.class), mock(MachineRegistrationRequestRepository.class),
+                forcePasswordChangeEnabled);
     }
 
     private Customer customer(UUID id) {

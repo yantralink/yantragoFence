@@ -39,6 +39,7 @@ public class LoginResponse {
         private Boolean active;
         private String preferredLocale;
         private String phoneNumber;
+        private Boolean mustChangePassword;
 
         public UserInfo() {}
 
@@ -52,11 +53,19 @@ public class LoginResponse {
 
         public UserInfo(String id, String email, String fullName, String organizationId, String organizationName,
                         String role, Boolean active, String preferredLocale, String phoneNumber) {
+            this(id, email, fullName, organizationId, organizationName,
+                    role, active, preferredLocale, phoneNumber, false);
+        }
+
+        public UserInfo(String id, String email, String fullName, String organizationId, String organizationName,
+                        String role, Boolean active, String preferredLocale, String phoneNumber,
+                        Boolean mustChangePassword) {
             this(id, email, fullName, organizationId, organizationName);
             this.role = role;
             this.active = active;
             this.preferredLocale = preferredLocale;
             this.phoneNumber = phoneNumber;
+            this.mustChangePassword = mustChangePassword;
         }
 
         public String getId() { return id; }
@@ -77,5 +86,7 @@ public class LoginResponse {
         public void setPreferredLocale(String preferredLocale) { this.preferredLocale = preferredLocale; }
         public String getPhoneNumber() { return phoneNumber; }
         public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+        public Boolean getMustChangePassword() { return mustChangePassword; }
+        public void setMustChangePassword(Boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
     }
 }

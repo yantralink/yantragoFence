@@ -15,6 +15,7 @@ import com.yantrago.api.security.TrustedProxyResolver;
 import com.yantrago.api.security.TenantContextFilter;
 import com.yantrago.api.security.TenantGuard;
 import com.yantrago.api.service.AuthService;
+import com.yantrago.api.service.ForcedPasswordChangeService;
 import com.yantrago.api.service.JwtService;
 import com.yantrago.api.service.OwnerContextService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +32,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -60,8 +63,14 @@ class AuthControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private JwtService jwtService;
+
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private ForcedPasswordChangeService forcedPasswordChangeService;
 
     @MockBean
     private com.yantrago.api.repository.UserRepository userRepository;
@@ -130,6 +139,48 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void setPassword_shouldReturn401_withoutAuth() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"newpass\",\"confirmPassword\":\"newpass\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void setPassword_shouldReturnFreshTokens_whenServiceAccepts() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID orgId = UUID.randomUUID();
+        String token = jwtService.generateAccessToken(userId, "customer@example.com", orgId,
+                "CUSTOMER", "", true);
+        TokenResponse response = new TokenResponse("fresh-access", "fresh-refresh", "Bearer", 900);
+        when(forcedPasswordChangeService.changePassword(eq(userId), eq("newpass"), eq("newpass")))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/auth/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"newpass\",\"confirmPassword\":\"newpass\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("fresh-access"))
+                .andExpect(jsonPath("$.refreshToken").value("fresh-refresh"));
+
+        verify(forcedPasswordChangeService).changePassword(userId, "newpass", "newpass");
+    }
+
+    @Test
+    void setPassword_shouldReturn400_whenRequiredFieldMissing() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String token = jwtService.generateAccessToken(userId, "customer@example.com", UUID.randomUUID(),
+                "CUSTOMER", "", true);
+
+        mockMvc.perform(post("/api/v1/auth/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"newpass\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

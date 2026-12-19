@@ -121,28 +121,9 @@ public class AuthService {
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
 
-        // Fetch user roles for JWT claims
-        String roles = jdbcTemplate.queryForList(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = ?",
-                String.class, user.getId()
-        ).stream().collect(Collectors.joining(","));
-
-        // Fetch user permissions for JWT claims (from role_permissions -> permissions)
-        String permissions = jdbcTemplate.queryForList(
-                "SELECT DISTINCT p.name FROM user_roles ur " +
-                        "JOIN role_permissions rp ON rp.role_id = ur.role_id " +
-                        "JOIN permissions p ON p.id = rp.permission_id " +
-                        "WHERE ur.user_id = ?",
-                String.class, user.getId()
-        ).stream().collect(Collectors.joining(","));
-
-        String accessToken = jwtService.generateAccessToken(user.getId(), user.getEmail(), user.getOrganizationId(), roles, permissions);
-        String refreshTokenStr = jwtService.generateRefreshToken(user.getId(), user.getEmail(), user.getOrganizationId());
-
-        // Persist refresh token hash
-        persistRefreshToken(refreshTokenStr, user);
-
-        long expiresIn = jwtService.getAccessTtlSeconds();
+        IssuedTokenPair issuedTokens = issueTokenPair(user);
+        long expiresIn = issuedTokens.tokenResponse().getExpiresIn();
+        String roles = issuedTokens.roles();
         String primaryRole = roles.isEmpty() ? "viewer" : roles.split(",")[0];
         LoginResponse.UserInfo userInfo = new LoginResponse.UserInfo(
                 user.getId().toString(),
@@ -153,11 +134,13 @@ public class AuthService {
                 primaryRole,
                 user.getIsActive(),
                 user.getPreferredLocale(),
-                user.getPhone()
+                user.getPhone(),
+                user.getMustChangePassword()
         );
 
         log.info("User {} logged in successfully", user.getEmail());
-        return new LoginResponse(accessToken, refreshTokenStr, "Bearer", expiresIn, userInfo);
+        return new LoginResponse(issuedTokens.tokenResponse().getAccessToken(),
+                issuedTokens.tokenResponse().getRefreshToken(), "Bearer", expiresIn, userInfo);
     }
 
     /**
@@ -182,6 +165,27 @@ public class AuthService {
         User saved = userRepository.save(user);
         log.info("Preferred locale updated: userId={}, {} -> {}", userId, previous, locale);
         return saved;
+    }
+
+    IssuedTokenPair issueTokenPair(User user) {
+        String roles = jdbcTemplate.queryForList(
+                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = ?",
+                String.class, user.getId()
+        ).stream().collect(Collectors.joining(","));
+        String permissions = jdbcTemplate.queryForList(
+                "SELECT DISTINCT p.name FROM user_roles ur " +
+                        "JOIN role_permissions rp ON rp.role_id = ur.role_id " +
+                        "JOIN permissions p ON p.id = rp.permission_id " +
+                        "WHERE ur.user_id = ?",
+                String.class, user.getId()
+        ).stream().collect(Collectors.joining(","));
+        String accessToken = jwtService.generateAccessToken(user.getId(), user.getEmail(),
+                user.getOrganizationId(), roles, permissions, Boolean.TRUE.equals(user.getMustChangePassword()));
+        String refreshToken = jwtService.generateRefreshToken(user.getId(), user.getEmail(), user.getOrganizationId());
+        RefreshToken storedRefreshToken = persistRefreshToken(refreshToken, user);
+        TokenResponse tokenResponse = new TokenResponse(accessToken, refreshToken, "Bearer",
+                jwtService.getAccessTtlSeconds());
+        return new IssuedTokenPair(tokenResponse, storedRefreshToken, roles);
     }
 
     @Transactional
@@ -274,32 +278,12 @@ public class AuthService {
         // SEC-04: use the user's CURRENT organization for the new tokens, not
         // the stale org captured when the refresh token was issued. If the
         // user was moved between orgs, the new token reflects the new tenant.
-        UUID currentOrgId = user.getOrganizationId();
-
-        // Fetch user roles for new access token
-        String roles = jdbcTemplate.queryForList(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = ?",
-                String.class, userId
-        ).stream().collect(Collectors.joining(","));
-
-        // Fetch user permissions for new access token
-        String permissions = jdbcTemplate.queryForList(
-                "SELECT DISTINCT p.name FROM user_roles ur " +
-                        "JOIN role_permissions rp ON rp.role_id = ur.role_id " +
-                        "JOIN permissions p ON p.id = rp.permission_id " +
-                        "WHERE ur.user_id = ?",
-                String.class, userId
-        ).stream().collect(Collectors.joining(","));
-
-        String newAccessToken = jwtService.generateAccessToken(userId, user.getEmail(), currentOrgId, roles, permissions);
-        String newRefreshToken = jwtService.generateRefreshToken(userId, user.getEmail(), currentOrgId);
-
-        RefreshToken newStored = persistRefreshToken(newRefreshToken, user);
+        IssuedTokenPair issuedTokens = issueTokenPair(user);
         // Link rotation chain
-        stored.setReplacedBy(newStored.getId());
+        stored.setReplacedBy(issuedTokens.refreshToken().getId());
         refreshTokenRepository.save(stored);
 
-        return new TokenResponse(newAccessToken, newRefreshToken, "Bearer", jwtService.getAccessTtlSeconds());
+        return issuedTokens.tokenResponse();
     }
 
     /**
@@ -370,4 +354,6 @@ public class AuthService {
         token.setExpiresAt(LocalDateTime.now().plusSeconds(jwtService.getRefreshTtlSeconds()));
         return refreshTokenRepository.save(token);
     }
+
+    record IssuedTokenPair(TokenResponse tokenResponse, RefreshToken refreshToken, String roles) {}
 }

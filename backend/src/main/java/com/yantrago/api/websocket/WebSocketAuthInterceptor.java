@@ -4,6 +4,7 @@ import com.yantrago.api.service.JwtService;
 import io.jsonwebtoken.Claims;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
@@ -43,9 +44,13 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final boolean forcePasswordChangeEnabled;
 
-    public WebSocketAuthInterceptor(JwtService jwtService) {
+    public WebSocketAuthInterceptor(JwtService jwtService,
+                                    @Value("${security.force-password-change.enabled:false}")
+                                    boolean forcePasswordChangeEnabled) {
         this.jwtService = jwtService;
+        this.forcePasswordChangeEnabled = forcePasswordChangeEnabled;
     }
 
     @Override
@@ -90,6 +95,11 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
             UUID organizationId = jwtService.extractOrganizationId(claims);
             String roles = jwtService.extractRoles(claims);
             String permissions = jwtService.extractPermissions(claims);
+
+            if (forcePasswordChangeEnabled && jwtService.extractMustChangePassword(claims)) {
+                log.warn("WebSocket handshake rejected: password change required for userId={}", userId);
+                return false;
+            }
 
             attributes.put("userId", userId);
             attributes.put("organizationId", organizationId);

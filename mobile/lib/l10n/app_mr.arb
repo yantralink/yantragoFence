@@ -1260,6 +1260,18 @@
   },
   "loginCardHeading": "तुमच्या खात्यात लॉगिन करा",
   "@loginCardHeading": {"description": "Heading of the login card."},
+  "setPasswordTitle": "नवीन पासवर्ड सेट करा",
+  "@setPasswordTitle": {"description": "Title of the mandatory first-login password screen."},
+  "setPasswordMessage": "तुमच्या सुरक्षेसाठी पुढे जाण्यापूर्वी नवीन पासवर्ड निवडा.",
+  "@setPasswordMessage": {"description": "Explanation shown on the mandatory first-login password screen."},
+  "setPasswordNewLabel": "नवीन पासवर्ड",
+  "@setPasswordNewLabel": {"description": "Label of the new password field."},
+  "setPasswordConfirmLabel": "नवीन पासवर्ड पुन्हा टाका",
+  "@setPasswordConfirmLabel": {"description": "Label of the password confirmation field."},
+  "setPasswordSubmit": "पासवर्ड जतन करा",
+  "@setPasswordSubmit": {"description": "Button that submits the new password."},
+  "setPasswordLogout": "लॉग आउट",
+  "@setPasswordLogout": {"description": "Button that logs out from the mandatory password screen."},
   "validationEmailRequired": "ईमेल आवश्यक आहे",
   "@validationEmailRequired": {
     "description": "Validation message when the email field is empty."
@@ -1275,6 +1287,14 @@
   "validationPasswordTooShort": "पासवर्ड किमान 6 अक्षरांचा असावा",
   "@validationPasswordTooShort": {
     "description": "Validation message for a too-short password."
+  },
+  "validationPasswordTooLong": "पासवर्ड जास्तीत जास्त 72 अक्षरांचा असू शकतो",
+  "@validationPasswordTooLong": {
+    "description": "Validation message for a password longer than 72 characters."
+  },
+  "validationPasswordsDoNotMatch": "पासवर्ड जुळत नाहीत",
+  "@validationPasswordsDoNotMatch": {
+    "description": "Validation message when the password confirmation differs."
   },
   "validationRequiredField": "हे फील्ड आवश्यक आहे",
   "@validationRequiredField": {

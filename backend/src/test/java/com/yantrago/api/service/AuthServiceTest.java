@@ -1,6 +1,7 @@
 package com.yantrago.api.service;
 
 import com.yantrago.api.dto.auth.LoginRequest;
+import com.yantrago.api.dto.auth.LoginResponse;
 import com.yantrago.api.dto.auth.RefreshTokenRequest;
 import com.yantrago.api.dto.auth.TokenResponse;
 import com.yantrago.api.model.Organization;
@@ -22,6 +23,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -74,7 +76,7 @@ class AuthServiceTest {
         when(jwtService.hashToken(rawRefreshToken)).thenReturn(tokenHash);
         when(jwtService.getAccessTtlSeconds()).thenReturn(900L);
         when(jwtService.getRefreshTtlSeconds()).thenReturn(2592000L);
-        when(jwtService.generateAccessToken(any(), any(), any(), any(), any())).thenReturn("new-access");
+        when(jwtService.generateAccessToken(any(), any(), any(), any(), any(), anyBoolean())).thenReturn("new-access");
         when(jwtService.generateRefreshToken(any(), any(), any())).thenReturn("new-refresh");
     }
 
@@ -167,7 +169,7 @@ class AuthServiceTest {
                 () -> authService.refresh(refreshRequest()));
         assertTrue(ex.getMessage().contains("deactivated"));
         // No new tokens issued
-        verify(jwtService, never()).generateAccessToken(any(), any(), any(), any(), any());
+        verify(jwtService, never()).generateAccessToken(any(), any(), any(), any(), any(), anyBoolean());
     }
 
     @Test
@@ -219,8 +221,24 @@ class AuthServiceTest {
         authService.refresh(refreshRequest());
 
         // New access token must use currentOrgId, not staleOrgId
-        verify(jwtService).generateAccessToken(eq(userId), any(), eq(currentOrgId), any(), any());
+        verify(jwtService).generateAccessToken(eq(userId), any(), eq(currentOrgId), any(), any(), eq(false));
         verify(jwtService).generateRefreshToken(eq(userId), any(), eq(currentOrgId));
+    }
+
+    @Test
+    @DisplayName("Refresh re-reads mustChangePassword from the current user row")
+    void refresh_rereadsMustChangePassword() {
+        RefreshToken stored = storedToken(orgId, LocalDateTime.now().plusDays(1));
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(stored));
+        when(refreshTokenRepository.revokeIfNotAlready(eq(tokenId), any())).thenReturn(1);
+        User user = activeUser(orgId);
+        user.setMustChangePassword(true);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        authService.refresh(refreshRequest());
+
+        verify(jwtService).generateAccessToken(eq(userId), any(), eq(orgId), any(), any(), eq(true));
     }
 
     // --- SEC-07: rotation grace window ---
@@ -355,6 +373,21 @@ class AuthServiceTest {
         req.setEmail(email);
         req.setPassword(password);
         return req;
+    }
+
+    @Test
+    @DisplayName("Login exposes mustChangePassword and includes it in the access token")
+    void login_markedUser_returnsAndTokensMustChangePassword() {
+        User user = activeUser(orgId);
+        user.setPasswordHash(CORRECT_HASH);
+        user.setMustChangePassword(true);
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(organizationRepository.findById(orgId)).thenReturn(Optional.empty());
+
+        LoginResponse response = authService.login(loginRequest("user@example.com", CORRECT_PASSWORD));
+
+        assertTrue(response.getUser().getMustChangePassword());
+        verify(jwtService).generateAccessToken(eq(userId), any(), eq(orgId), any(), any(), eq(true));
     }
 
     @Test

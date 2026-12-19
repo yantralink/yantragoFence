@@ -33,6 +33,9 @@ public class User extends BaseEntity {
     @Column(name = "is_locked", nullable = false)
     private Boolean isLocked = false;
 
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword = false;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
@@ -55,6 +58,8 @@ public class User extends BaseEntity {
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
     public Boolean getIsLocked() { return isLocked; }
     public void setIsLocked(Boolean isLocked) { this.isLocked = isLocked; }
+    public Boolean getMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(Boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
     public LocalDateTime getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
     public String getPreferredLocale() { return preferredLocale; }

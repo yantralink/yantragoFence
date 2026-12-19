@@ -9,6 +9,7 @@ import com.yantrago.api.repository.CustomerRepository;
 import com.yantrago.api.repository.DeviceRepository;
 import com.yantrago.api.repository.DeviceStateRepository;
 import com.yantrago.api.repository.MachineAssignmentRepository;
+import com.yantrago.api.repository.MachineRegistrationRequestRepository;
 import com.yantrago.api.repository.MachineRepository;
 import com.yantrago.api.security.MachineAccessPolicy;
 import com.yantrago.api.security.TenantGuard;
@@ -62,7 +63,8 @@ class MachineServiceSimValidityTest {
                 mock(TenantGuard.class),
                 machineAccessPolicy,
                 mock(AlertRuleRepository.class),
-                simValidityService);
+                simValidityService,
+                mock(MachineRegistrationRequestRepository.class));
     }
 
     @Test

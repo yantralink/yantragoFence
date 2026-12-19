@@ -14,6 +14,7 @@ import com.yantrago.api.security.TrustedProxyResolver;
 import com.yantrago.api.security.TenantContextFilter;
 import com.yantrago.api.security.TenantGuard;
 import com.yantrago.api.service.AuthService;
+import com.yantrago.api.service.ForcedPasswordChangeService;
 import com.yantrago.api.service.JwtService;
 import com.yantrago.api.service.OwnerContextService;
 import org.junit.jupiter.api.DisplayName;
@@ -75,6 +76,9 @@ class AuthLocaleControllerTest {
 
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private ForcedPasswordChangeService forcedPasswordChangeService;
 
     @MockBean
     private UserRepository userRepository;

@@ -45,7 +45,7 @@ class WebSocketAuthInterceptorTest {
     @BeforeEach
     void setUp() {
         jwtService = mock(JwtService.class);
-        interceptor = new WebSocketAuthInterceptor(jwtService);
+        interceptor = new WebSocketAuthInterceptor(jwtService, false);
         wsHandler = mock(WebSocketHandler.class);
         response = mock(ServerHttpResponse.class);
     }
@@ -160,6 +160,35 @@ class WebSocketAuthInterceptorTest {
 
         assertTrue(result);
         assertEquals(true, attrs.get("isSuperAdmin"));
+    }
+
+    @Test
+    @DisplayName("Handshake is rejected when password change is required and enforcement is on")
+    void handshake_mustChangePassword_enforcementOn_rejected() {
+        stubValidToken();
+        Claims claims = jwtService.parseAccessToken(TOKEN);
+        when(jwtService.extractMustChangePassword(claims)).thenReturn(true);
+        interceptor = new WebSocketAuthInterceptor(jwtService, true);
+
+        boolean result = interceptor.beforeHandshake(
+                mockRequest("Bearer " + TOKEN, null),
+                response, wsHandler, new HashMap<>());
+
+        assertFalse(result);
+    }
+
+    @Test
+    @DisplayName("Handshake remains open when password enforcement is off")
+    void handshake_mustChangePassword_enforcementOff_accepted() {
+        stubValidToken();
+        Claims claims = jwtService.parseAccessToken(TOKEN);
+        when(jwtService.extractMustChangePassword(claims)).thenReturn(true);
+
+        boolean result = interceptor.beforeHandshake(
+                mockRequest("Bearer " + TOKEN, null),
+                response, wsHandler, new HashMap<>());
+
+        assertTrue(result);
     }
 
     @Test

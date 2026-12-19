@@ -5,25 +5,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/ui/card';
 import RenewSimPlanDialog, { RenewSimPlanValues } from '@/components/machines/renew-sim-plan-dialog';
+import MachineQrDialog from '@/components/machines/machine-qr-dialog';
+import MachineTable from '@/components/machines/machine-table';
+import AssignOrganizationCard from '@/components/machines/assign-organization-card';
+import { MachineInventoryItem } from '@/components/machines/machine-inventory-types';
 
-interface Machine {
-  id: string;
-  machineId: string;
-  organizationId: string | null;
-  customerId: string | null;
-  name: string;
-  serialNumber?: string;
-  model?: string;
-  status: string;
-  isOnline: boolean;
-  imei?: string;
-  simNumber?: string;
-  simExpiryDate?: string;
-  protocolType?: string;
-  firmwareVersion?: string;
-  organizationName?: string;
-  customerName?: string;
-}
+type Machine = MachineInventoryItem;
 
 interface Organization {
   id: string;
@@ -42,9 +29,8 @@ export default function SuperAdminMachinesPage() {
   const [model, setModel] = useState('');
   const [serialNumber, setSerialNumber] = useState('');
   const [firmwareVersion, setFirmwareVersion] = useState('');
-  const [assignOrgId, setAssignOrgId] = useState('');
-  const [assignMachineId, setAssignMachineId] = useState('');
   const [renewalMachine, setRenewalMachine] = useState<Machine | null>(null);
+  const [qrMachine, setQrMachine] = useState<Machine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -114,15 +100,6 @@ export default function SuperAdminMachinesPage() {
     },
   });
 
-  const formatDateOnly = (value?: string) => {
-    if (!value) return '—';
-    return new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }).format(new Date(`${value}T00:00:00`));
-  };
-
   const resetForm = () => {
     setShowForm(false);
     setEditingId(null);
@@ -153,22 +130,6 @@ export default function SuperAdminMachinesPage() {
   const handleDelete = (m: Machine) => {
     if (confirm(`Delete machine "${m.machineId}" (${m.name})? This cannot be undone.`)) {
       deleteMutation.mutate(m.id);
-    }
-  };
-
-  const handleAssignOrg = (machineId: string) => {
-    if (!assignOrgId) { setError('Select an organization first'); return; }
-    assignOrgMutation.mutate({ machineId, orgId: assignOrgId });
-    setAssignMachineId('');
-  };
-
-  const statusColor = (status: string) => {
-    switch (status) {
-      case 'ACTIVE': return 'text-green-600';
-      case 'IN_STOCK': return 'text-blue-600';
-      case 'FAULT': return 'text-red-600';
-      case 'OFFLINE': return 'text-gray-500';
-      default: return 'text-gray-500';
     }
   };
 
@@ -268,87 +229,24 @@ export default function SuperAdminMachinesPage() {
         </Card>
       )}
 
-      {/* Assign to Organization section */}
-      <Card title="Assign Machine to Organization">
-        <div className="flex gap-2 items-end">
-          <div className="flex-1">
-            <label className="block text-sm font-medium text-gray-700">Select Organization</label>
-            <select value={assignOrgId} onChange={(e) => setAssignOrgId(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-              <option value="">Select organization...</option>
-              {orgs?.map((org) => (
-                <option key={org.id} value={org.id}>{org.name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex-1">
-            <label className="block text-sm font-medium text-gray-700">Select Machine</label>
-            <select value={assignMachineId} onChange={(e) => setAssignMachineId(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-              <option value="">Select machine...</option>
-              {machines?.filter(m => !m.organizationId).map((m) => (
-                <option key={m.id} value={m.id}>{m.machineId} — {m.name}</option>
-              ))}
-            </select>
-          </div>
-          <button
-            onClick={() => assignMachineId && handleAssignOrg(assignMachineId)}
-            disabled={!assignMachineId || !assignOrgId || assignOrgMutation.isPending}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
-          >
-            Assign
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-gray-500">Only unassigned machines (no organization) are shown in the dropdown.</p>
-      </Card>
+      <AssignOrganizationCard
+        machines={machines}
+        organizations={orgs}
+        isPending={assignOrgMutation.isPending}
+        onAssign={(machineId, organizationId) => assignOrgMutation.mutate({ machineId, orgId: organizationId })}
+      />
 
       <Card title="All Machines">
         {isLoading ? (
           <p className="text-sm text-gray-500">Loading...</p>
         ) : machines && machines.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead>
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Machine ID</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">IMEI</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Organization</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">SIM Expire</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {machines.map((m) => (
-                  <tr key={m.id}>
-                    <td className="px-4 py-2 text-sm font-mono text-gray-900">{m.machineId}</td>
-                    <td className="px-4 py-2 text-sm text-gray-900">{m.name}</td>
-                    <td className="px-4 py-2 text-sm text-gray-500">{m.imei || '—'}</td>
-                    <td className="px-4 py-2 text-sm text-gray-500">{m.organizationName || (m.organizationId ? 'Assigned' : 'Unassigned')}</td>
-                    <td className="px-4 py-2 text-sm text-gray-500">{m.customerName || '—'}</td>
-                    <td className="px-4 py-2 text-sm text-gray-900">{formatDateOnly(m.simExpiryDate)}</td>
-                    <td className={`px-4 py-2 text-sm ${statusColor(m.status)}`}>{m.status}</td>
-                    <td className="px-4 py-2 text-sm">
-                      <div className="flex gap-2">
-                        {m.simExpiryDate && (
-                          <button
-                            onClick={() => { setRenewalMachine(m); setError(null); setSuccessMessage(null); }}
-                            className="text-primary hover:text-primary-dark"
-                          >
-                            Renew Plan
-                          </button>
-                        )}
-                        <button onClick={() => handleEdit(m)} className="text-blue-600 hover:text-blue-800">Edit</button>
-                        <button onClick={() => handleDelete(m)} className="text-red-600 hover:text-red-800">Delete</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <MachineTable
+            machines={machines}
+            onRenewPlan={(machine) => { setRenewalMachine(machine); setError(null); setSuccessMessage(null); }}
+            onShowQr={setQrMachine}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
         ) : (
           <p className="text-sm text-gray-500">No machines yet. Create one to get started.</p>
         )}
@@ -362,6 +260,13 @@ export default function SuperAdminMachinesPage() {
           onSubmit={async (values) => {
             await renewSimPlanMutation.mutateAsync({ machineId: renewalMachine.id, values });
           }}
+        />
+      )}
+
+      {qrMachine && (
+        <MachineQrDialog
+          machine={qrMachine}
+          onClose={() => setQrMachine(null)}
         />
       )}
     </div>

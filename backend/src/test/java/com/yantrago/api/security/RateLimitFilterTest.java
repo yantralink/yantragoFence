@@ -37,8 +37,14 @@ class RateLimitFilterTest {
     }
 
     private MockHttpServletResponse doRequest(String remoteAddr, String path) throws ServletException, IOException {
+        return doRequestWithMethod(remoteAddr, path, "GET");
+    }
+
+    private MockHttpServletResponse doRequestWithMethod(String remoteAddr, String path, String method)
+            throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(remoteAddr);
+        request.setMethod(method);
         request.setRequestURI(path != null ? path : "/api/v1/machines");
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilterInternal(request, response, chain);
@@ -136,6 +142,29 @@ class RateLimitFilterTest {
         }
         assertEquals(429, lastStatus,
                 "Refresh endpoint should be limited at 20/minute");
+    }
+
+    // --- Public machine-registration dedicated global buckets ---
+
+    @Test
+    @DisplayName("Public registration lookup has a dedicated shared bucket across client IPs")
+    void publicRegistrationLookup_sharedGlobalLimit() throws Exception {
+        filter = new RateLimitFilter(new TrustedProxyResolver("127.0.0.1,::1"), 100, 2, 10);
+        String path = "/api/v1/public/machine-registrations/YG000123";
+
+        assertEquals(200, doRequest("203.0.113.1", path).getStatus());
+        assertEquals(200, doRequest("203.0.113.2", path).getStatus());
+        assertEquals(429, doRequest("203.0.113.3", path).getStatus());
+    }
+
+    @Test
+    @DisplayName("Public registration submission has a dedicated shared bucket separate from lookups")
+    void publicRegistrationSubmission_sharedGlobalLimit() throws Exception {
+        filter = new RateLimitFilter(new TrustedProxyResolver("127.0.0.1,::1"), 100, 10, 1);
+        String path = "/api/v1/public/machine-registrations";
+
+        assertEquals(200, doRequestWithMethod("203.0.113.10", path, "POST").getStatus());
+        assertEquals(429, doRequestWithMethod("203.0.113.11", path, "POST").getStatus());
     }
 
     // --- SEC-06: 429 response includes Retry-After ---

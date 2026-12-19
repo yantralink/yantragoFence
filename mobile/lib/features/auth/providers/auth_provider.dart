@@ -190,6 +190,31 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     state = const Unauthenticated();
   }
 
+  /// Sets the first-login password through the auth service.
+  ///
+  /// Returns null on success; otherwise a typed network error the widget
+  /// layer can localize. A successful change clears the user flag, which
+  /// lets the router leave the mandatory password screen.
+  Future<NetworkErrorCode?> setPassword({
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final current = state;
+    if (current is! Authenticated) return NetworkErrorCode.unauthorized;
+    try {
+      await _authService.setPassword(
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      );
+      state = Authenticated(current.user.copyWith(mustChangePassword: false));
+      return null;
+    } catch (e) {
+      return e is DioException
+          ? networkErrorCodeFrom(e) ?? NetworkErrorCode.unexpected
+          : NetworkErrorCode.unexpected;
+    }
+  }
+
   /// Refreshes the current user data.
   Future<void> refreshUser() async {
     if (state is! Authenticated) return;

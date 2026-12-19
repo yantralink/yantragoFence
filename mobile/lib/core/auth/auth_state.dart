@@ -17,6 +17,8 @@ class AuthLoading extends AuthState {
 class Authenticated extends AuthState {
   final User user;
   const Authenticated(this.user);
+
+  bool get mustChangePassword => user.mustChangePassword;
 }
 
 class Unauthenticated extends AuthState {

@@ -8,9 +8,11 @@ class User {
   final String role;
   final String? phoneNumber;
   final bool active;
+
   /// Preferred notification language from the server. Null = unset (the
   /// user has not chosen; notifications fall back to English). Phase 5.
   final String? preferredLocale;
+  final bool mustChangePassword;
 
   const User({
     required this.id,
@@ -22,6 +24,7 @@ class User {
     this.phoneNumber,
     required this.active,
     this.preferredLocale,
+    this.mustChangePassword = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -35,22 +38,40 @@ class User {
       phoneNumber: json['phoneNumber'] as String?,
       active: json['active'] as bool? ?? json['isActive'] as bool? ?? true,
       preferredLocale: json['preferredLocale'] as String?,
+      mustChangePassword: json['mustChangePassword'] as bool? ?? false,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'organizationId': organizationId,
-        'organizationName': organizationName,
-        'email': email,
-        'fullName': fullName,
-        'role': role,
-        'phoneNumber': phoneNumber,
-        'active': active,
-        'preferredLocale': preferredLocale,
-      };
+    'id': id,
+    'organizationId': organizationId,
+    'organizationName': organizationName,
+    'email': email,
+    'fullName': fullName,
+    'role': role,
+    'phoneNumber': phoneNumber,
+    'active': active,
+    'preferredLocale': preferredLocale,
+    'mustChangePassword': mustChangePassword,
+  };
 
-  bool get isAdmin => role == 'ADMIN' || role == 'SUPER_ADMIN' || role == 'ORG_ADMIN';
+  User copyWith({bool? mustChangePassword}) {
+    return User(
+      id: id,
+      organizationId: organizationId,
+      organizationName: organizationName,
+      email: email,
+      fullName: fullName,
+      role: role,
+      phoneNumber: phoneNumber,
+      active: active,
+      preferredLocale: preferredLocale,
+      mustChangePassword: mustChangePassword ?? this.mustChangePassword,
+    );
+  }
+
+  bool get isAdmin =>
+      role == 'ADMIN' || role == 'SUPER_ADMIN' || role == 'ORG_ADMIN';
   bool get isSuperAdmin => role == 'SUPER_ADMIN';
   bool get isCustomer => role == 'CUSTOMER';
 }

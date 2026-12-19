@@ -1,6 +1,8 @@
 package com.yantrago.api.config;
 
 import com.yantrago.api.exception.CommandInProgressException;
+import com.yantrago.api.exception.MachineRegistrationConflictException;
+import com.yantrago.api.exception.MachineRegistrationNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -31,5 +33,28 @@ class GlobalExceptionHandlerTest {
         assertEquals("Conflict", body.get("error"));
         assertNotNull(body.get("message"));
         assertNotNull(body.get("timestamp"));
+    }
+
+    @Test
+    @DisplayName("MachineRegistrationNotFoundException maps to 404")
+    void machineRegistrationNotFound_shouldMapToNotFound() {
+        ResponseEntity<Map<String, Object>> response = handler.handleMachineRegistrationNotFound(
+                new MachineRegistrationNotFoundException("This machine cannot be registered. Please contact your seller."));
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(404, response.getBody().get("status"));
+    }
+
+    @Test
+    @DisplayName("MachineRegistrationConflictException maps to 409 with its error code")
+    void machineRegistrationConflict_shouldMapToConflict() {
+        ResponseEntity<Map<String, Object>> response = handler.handleMachineRegistrationConflict(
+                new MachineRegistrationConflictException("MACHINE_REGISTRATION_PENDING", "Pending"));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(409, response.getBody().get("status"));
+        assertEquals("MACHINE_REGISTRATION_PENDING", response.getBody().get("code"));
     }
 }

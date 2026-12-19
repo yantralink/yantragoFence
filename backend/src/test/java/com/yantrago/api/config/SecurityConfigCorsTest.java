@@ -37,7 +37,8 @@ class SecurityConfigCorsTest {
                 mock(TrustedProxyResolver.class),
                 mock(OwnerContextService.class),
                 origins,
-                profile
+                profile,
+                false
         );
     }
 

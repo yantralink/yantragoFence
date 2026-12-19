@@ -6,10 +6,7 @@ import 'package:yantrago/core/utils/validators.dart';
 /// Widget layer helper — validator callbacks in form fields call this with
 /// the code returned by [Validators]. Never call it from a validator class
 /// itself; codes keep the validation layer context-free.
-String validationErrorMessage(
-  AppLocalizations l10n,
-  ValidationErrorCode code,
-) {
+String validationErrorMessage(AppLocalizations l10n, ValidationErrorCode code) {
   switch (code) {
     case ValidationErrorCode.emailRequired:
       return l10n.validationEmailRequired;
@@ -19,6 +16,10 @@ String validationErrorMessage(
       return l10n.validationPasswordRequired;
     case ValidationErrorCode.passwordTooShort:
       return l10n.validationPasswordTooShort;
+    case ValidationErrorCode.passwordTooLong:
+      return l10n.validationPasswordTooLong;
+    case ValidationErrorCode.passwordsDoNotMatch:
+      return l10n.validationPasswordsDoNotMatch;
     case ValidationErrorCode.requiredField:
       return l10n.validationRequiredField;
     case ValidationErrorCode.imeiRequired:

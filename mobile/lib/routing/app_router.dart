@@ -7,6 +7,7 @@ import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/auth/pages/splash_page.dart';
 import 'package:yantrago/features/auth/pages/login_page.dart';
+import 'package:yantrago/features/auth/pages/set_password_page.dart';
 import 'package:yantrago/features/commands/pages/command_history_page.dart';
 import 'package:yantrago/features/machines/pages/machine_list_page.dart';
 import 'package:yantrago/features/machines/pages/machine_detail_page.dart';
@@ -25,6 +26,26 @@ import 'package:yantrago/features/profile/pages/theft_protection_settings_page.d
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/routing/app_bottom_navigation.dart';
 
+/// Computes the authentication redirect for a location.
+///
+/// Kept pure so the mandatory-password routing rules are unit-testable
+/// without building the production shell and every page beneath it.
+String? authRedirect(AuthState authState, String matchedLocation) {
+  final goingToLogin = matchedLocation == '/login';
+  final goingToSplash = matchedLocation == '/splash';
+  final goingToSetPassword = matchedLocation == '/set-password';
+  if (authState is AuthInitial || authState is AuthLoading) {
+    return goingToSplash ? null : '/splash';
+  }
+  if (authState is Authenticated && authState.mustChangePassword) {
+    return goingToSetPassword ? null : '/set-password';
+  }
+  if (goingToSplash) return null;
+  if (authState is! Authenticated) return goingToLogin ? null : '/login';
+  if (goingToSetPassword || goingToLogin) return '/app/machines';
+  return null;
+}
+
 /// App router — GoRouter with auth guards.
 ///
 /// Per AGENTS.md rule 9: sensitive operations require authorization.
@@ -39,38 +60,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: _AuthStateListenable(ref),
     redirect: (context, state) {
-      // Read (not watch) auth state inside the redirect
-      final authState = ref.read(authStateProvider);
-      final isLoggedIn = authState is Authenticated;
-      final goingToLogin = state.matchedLocation == '/login';
-      final goingToSplash = state.matchedLocation == '/splash';
-
-      // Allow splash page to stay while auth is being checked
-      if (goingToSplash) return null;
-
-      // If auth is still loading (initial check), stay on splash
-      if (authState is AuthInitial || authState is AuthLoading) {
-        return '/splash';
-      }
-
-      if (!isLoggedIn && !goingToLogin) {
-        return '/login';
-      }
-
-      if (isLoggedIn && goingToLogin) {
-        return '/app/machines';
-      }
-
-      return null;
+      // Read (not watch) auth state inside the redirect.
+      return authRedirect(ref.read(authStateProvider), state.matchedLocation);
     },
     routes: [
+      GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
-        path: '/splash',
-        builder: (context, state) => const SplashPage(),
-      ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginPage(),
+        path: '/set-password',
+        builder: (context, state) => const SetPasswordPage(),
       ),
       ShellRoute(
         builder: (context, state, child) => _AppShell(child: child),
@@ -81,27 +79,23 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/app/machines/:id',
-            builder: (context, state) => MachineDetailPage(
-              machineId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                MachineDetailPage(machineId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/app/machines/:id/commands',
-            builder: (context, state) => CommandHistoryPage(
-              machineId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                CommandHistoryPage(machineId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/app/machines/:id/location',
-            builder: (context, state) => MachineLocationMapPage(
-              machineId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                MachineLocationMapPage(machineId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/app/machines/:id/schedule',
-            builder: (context, state) => ScheduleEditPage(
-              machineId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                ScheduleEditPage(machineId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/app/alerts',
@@ -109,9 +103,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/app/alerts/:id',
-            builder: (context, state) => AlertDetailPage(
-              alertId: state.pathParameters['id']!,
-            ),
+            builder: (context, state) =>
+                AlertDetailPage(alertId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/app/notifications',
@@ -123,8 +116,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/app/notifications/preferences',
-            builder: (context, state) =>
-                const NotificationPreferencesPage(),
+            builder: (context, state) => const NotificationPreferencesPage(),
           ),
           GoRoute(
             path: '/app/notifications/:id',
@@ -158,8 +150,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) => Scaffold(
       appBar: AppBar(title: Text(context.l10n.errorPageNotFound)),
       body: AppStatePanel.error(
-        message: context.l10n
-            .errorMessagePageNotFound(state.matchedLocation),
+        message: context.l10n.errorMessagePageNotFound(state.matchedLocation),
         onRetry: () => context.go('/app/machines'),
       ),
     ),

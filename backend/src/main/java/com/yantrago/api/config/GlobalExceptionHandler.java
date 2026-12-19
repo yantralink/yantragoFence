@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.yantrago.api.exception.CommandInProgressException;
 import com.yantrago.api.exception.GeocodingProviderException;
+import com.yantrago.api.exception.MachineRegistrationConflictException;
+import com.yantrago.api.exception.MachineRegistrationNotFoundException;
 import com.yantrago.api.exception.WeatherProviderException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
@@ -42,6 +44,24 @@ public class GlobalExceptionHandler {
         body.put("status", HttpStatus.CONFLICT.value());
         body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
         body.put("code", CommandInProgressException.ERROR_CODE);
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(MachineRegistrationNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleMachineRegistrationNotFound(
+            MachineRegistrationNotFoundException ex) {
+        return buildErrorResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(MachineRegistrationConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleMachineRegistrationConflict(
+            MachineRegistrationConflictException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", HttpStatus.CONFLICT.value());
+        body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
+        body.put("code", ex.getErrorCode());
         body.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }

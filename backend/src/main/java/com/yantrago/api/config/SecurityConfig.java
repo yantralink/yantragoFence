@@ -1,6 +1,7 @@
 package com.yantrago.api.config;
 
 import com.yantrago.api.security.AuditLogInterceptor;
+import com.yantrago.api.security.ForcePasswordChangeFilter;
 import com.yantrago.api.security.JwtAuthFilter;
 import com.yantrago.api.security.PostAuthRateLimitFilter;
 import com.yantrago.api.security.RateLimitFilter;
@@ -38,10 +39,10 @@ import java.util.UUID;
 /**
  * Spring Security filter chain configuration.
  * - Stateless sessions (JWT-based)
- * - Permits: /api/v1/auth/**, /actuator/health, /swagger-ui/**, /v3/api-docs/**, /api/v1/health
+ * - Permits: /api/v1/auth/**, /api/v1/public/machine-registrations/**, health and API docs paths
  * - Requires authentication for everything else
  * - CORS enabled
- * - Filter order: RateLimitFilter → JwtAuthFilter → TenantContextFilter → UsernamePasswordAuthenticationFilter
+ * - Filter order: RateLimitFilter → JwtAuthFilter → ForcePasswordChangeFilter → post-auth/tenant filters → UsernamePasswordAuthenticationFilter
  */
 @Configuration
 @EnableWebSecurity
@@ -54,6 +55,7 @@ public class SecurityConfig {
     private final TenantContextFilter tenantContextFilter;
     private final RateLimitFilter rateLimitFilter;
     private final PostAuthRateLimitFilter postAuthRateLimitFilter;
+    private final ForcePasswordChangeFilter forcePasswordChangeFilter;
     private final ObjectProvider<AuditLogService> auditLogServiceProvider;
     private final TrustedProxyResolver trustedProxyResolver;
     private final OwnerContextService ownerContextService;
@@ -68,7 +70,9 @@ public class SecurityConfig {
                           TrustedProxyResolver trustedProxyResolver,
                           OwnerContextService ownerContextService,
                           @Value("${security.cors.allowed-origins:}") String allowedOriginsRaw,
-                          @Value("${spring.profiles.active:dev}") String activeProfile) {
+                          @Value("${spring.profiles.active:dev}") String activeProfile,
+                          @Value("${security.force-password-change.enabled:false}")
+                          boolean forcePasswordChangeEnabled) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.tenantContextFilter = tenantContextFilter;
         this.rateLimitFilter = rateLimitFilter;
@@ -78,6 +82,7 @@ public class SecurityConfig {
         this.ownerContextService = ownerContextService;
         this.allowedOriginsRaw = allowedOriginsRaw;
         this.activeProfile = activeProfile;
+        this.forcePasswordChangeFilter = new ForcePasswordChangeFilter(forcePasswordChangeEnabled);
     }
 
     @Bean
@@ -110,6 +115,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> {
                 auth.requestMatchers("/api/v1/auth/logout-all").authenticated();
                 auth.requestMatchers("/api/v1/auth/**").permitAll();
+                auth.requestMatchers("/api/v1/public/machine-registrations",
+                        "/api/v1/public/machine-registrations/**").permitAll();
                 auth.requestMatchers("/actuator/health").permitAll();
                 auth.requestMatchers("/actuator/info").permitAll();
                 // Prometheus/metrics are scrape endpoints — the network layer
@@ -127,10 +134,11 @@ public class SecurityConfig {
             })
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(forcePasswordChangeFilter, JwtAuthFilter.class)
             // SEC-06: Post-auth user rate limit runs after JwtAuthFilter
             // so the SecurityContext is populated with the user UUID.
-            .addFilterAfter(postAuthRateLimitFilter, JwtAuthFilter.class)
-            .addFilterAfter(tenantContextFilter, JwtAuthFilter.class)
+            .addFilterAfter(postAuthRateLimitFilter, ForcePasswordChangeFilter.class)
+            .addFilterAfter(tenantContextFilter, ForcePasswordChangeFilter.class)
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(authenticationEntryPoint())
                 // SEC-14: audit filter-layer 403 denials on sensitive paths —

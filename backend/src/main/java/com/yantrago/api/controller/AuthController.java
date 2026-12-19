@@ -9,8 +9,10 @@ import com.yantrago.api.model.User;
 import com.yantrago.api.repository.OrganizationRepository;
 import com.yantrago.api.repository.UserRepository;
 import com.yantrago.api.service.AuthService;
+import com.yantrago.api.service.ForcedPasswordChangeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -32,12 +34,14 @@ import java.util.UUID;
 public class AuthController {
 
     private final AuthService authService;
+    private final ForcedPasswordChangeService forcedPasswordChangeService;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
 
-    public AuthController(AuthService authService, UserRepository userRepository,
-                          OrganizationRepository organizationRepository) {
+    public AuthController(AuthService authService, ForcedPasswordChangeService forcedPasswordChangeService,
+                          UserRepository userRepository, OrganizationRepository organizationRepository) {
         this.authService = authService;
+        this.forcedPasswordChangeService = forcedPasswordChangeService;
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
     }
@@ -72,6 +76,17 @@ public class AuthController {
         UUID userId = (UUID) authentication.getPrincipal();
         authService.logoutAll(userId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/me/password")
+    public ResponseEntity<TokenResponse> setPassword(@Valid @RequestBody SetPasswordRequest request,
+                                                     Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(forcedPasswordChangeService.changePassword(
+                userId, request.newPassword(), request.confirmPassword()));
     }
 
     @GetMapping("/me")
@@ -125,11 +140,16 @@ public class AuthController {
                 role,
                 user.getIsActive(),
                 user.getPreferredLocale(),
-                user.getPhone()
+                user.getPhone(),
+                user.getMustChangePassword()
         );
     }
 
-    public record UserInfoResponse(String id, String email, String fullName, String organizationId, String organizationName, String role, Boolean active, String preferredLocale, String phoneNumber) {}
+    public record UserInfoResponse(String id, String email, String fullName, String organizationId, String organizationName, String role, Boolean active, String preferredLocale, String phoneNumber, Boolean mustChangePassword) {}
+
+    public record SetPasswordRequest(
+            @NotNull(message = "newPassword is required") String newPassword,
+            @NotNull(message = "confirmPassword is required") String confirmPassword) {}
 
     /**
      * Canonical language codes only — region forms ("hi-IN"), blank and

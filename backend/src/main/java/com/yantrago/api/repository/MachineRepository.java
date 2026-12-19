@@ -1,9 +1,11 @@
 package com.yantrago.api.repository;
 
 import com.yantrago.api.model.Machine;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +22,10 @@ public interface MachineRepository extends JpaRepository<Machine, UUID> {
     Optional<Machine> findByOrganizationIdAndSerialNumber(UUID organizationId, String serialNumber);
 
     Optional<Machine> findByMachineId(String machineId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM Machine m WHERE m.id = :id")
+    Optional<Machine> findByIdForUpdate(@Param("id") UUID id);
 
     @Query("SELECT m FROM Machine m WHERE m.organizationId IS NULL")
     Page<Machine> findUnassigned(Pageable pageable);

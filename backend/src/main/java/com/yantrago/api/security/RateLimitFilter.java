@@ -70,12 +70,21 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int LOGIN_LIMIT_PER_MINUTE = 10;
     private static final int REFRESH_LIMIT_PER_MINUTE = 20;
 
+    // Public machine-registration endpoints are intentionally global buckets:
+    // the production stream proxy hides client IPs, so per-IP buckets cannot
+    // protect these unauthenticated endpoints today.
+    private static final int PUBLIC_REGISTRATION_LOOKUP_LIMIT_PER_MINUTE = 60;
+    private static final int PUBLIC_REGISTRATION_SUBMISSION_LIMIT_PER_MINUTE = 30;
+
     // Bucket TTL: entries not accessed for this duration are evicted
     private static final Duration BUCKET_TTL = Duration.ofMinutes(10);
     private static final long CLEANUP_INTERVAL_MS = 60_000;
 
     private final ConcurrentMap<String, Bucket> ipBuckets = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, Long> ipBucketLastAccess = new ConcurrentHashMap<>();
+
+    private final Bucket publicRegistrationLookupBucket;
+    private final Bucket publicRegistrationSubmissionBucket;
 
     private final TrustedProxyResolver proxyResolver;
     private final int ipLimitPerMinute;
@@ -89,8 +98,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // Visible for tests — lets tests exercise the limiting mechanism with a
     // small bucket instead of the production stopgap ceiling.
     RateLimitFilter(TrustedProxyResolver proxyResolver, int ipLimitPerMinute) {
+        this(proxyResolver, ipLimitPerMinute,
+                PUBLIC_REGISTRATION_LOOKUP_LIMIT_PER_MINUTE,
+                PUBLIC_REGISTRATION_SUBMISSION_LIMIT_PER_MINUTE);
+    }
+
+    RateLimitFilter(TrustedProxyResolver proxyResolver,
+                    int ipLimitPerMinute,
+                    int publicRegistrationLookupLimitPerMinute,
+                    int publicRegistrationSubmissionLimitPerMinute) {
         this.proxyResolver = proxyResolver;
         this.ipLimitPerMinute = ipLimitPerMinute;
+        this.publicRegistrationLookupBucket = createBucket(publicRegistrationLookupLimitPerMinute);
+        this.publicRegistrationSubmissionBucket = createBucket(publicRegistrationSubmissionLimitPerMinute);
     }
 
     @Override
@@ -101,6 +121,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String clientIp = proxyResolver.resolveClientIp(request);
         String path = request.getRequestURI();
+
+        if (isPublicMachineRegistrationLookup(request.getMethod(), path)) {
+            ConsumptionProbe probe = publicRegistrationLookupBucket.tryConsumeAndReturnRemaining(1);
+            if (!probe.isConsumed()) {
+                log.warn("Public machine-registration lookup rate limit exceeded");
+                sendTooManyRequests(response, probe);
+                return;
+            }
+        } else if (isPublicMachineRegistrationSubmission(request.getMethod(), path)) {
+            ConsumptionProbe probe = publicRegistrationSubmissionBucket.tryConsumeAndReturnRemaining(1);
+            if (!probe.isConsumed()) {
+                log.warn("Public machine-registration submission rate limit exceeded");
+                sendTooManyRequests(response, probe);
+                return;
+            }
+        }
 
         // SEC-06: Stricter limits for login/refresh endpoints (brute-force protection)
         if (isLoginEndpoint(path)) {
@@ -149,6 +185,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // which runs after JwtAuthFilter so the SecurityContext is populated.
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isPublicMachineRegistrationLookup(String method, String path) {
+        return "GET".equals(method)
+                && path != null
+                && path.startsWith("/api/v1/public/machine-registrations/");
+    }
+
+    private boolean isPublicMachineRegistrationSubmission(String method, String path) {
+        return "POST".equals(method)
+                && ("/api/v1/public/machine-registrations".equals(path)
+                || "/api/v1/public/machine-registrations/".equals(path));
     }
 
     private boolean isWebSocketHandshake(String path) {

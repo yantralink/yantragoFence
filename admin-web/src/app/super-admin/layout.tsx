@@ -11,6 +11,7 @@ const navItems = [
   { href: '/super-admin/organizations', label: 'Organizations', icon: '🏢' },
   { href: '/super-admin/admins', label: 'Admins', icon: '👤' },
   { href: '/super-admin/machines', label: 'Machines', icon: '⚡' },
+  { href: '/super-admin/registration-requests', label: 'Registration Requests', icon: '📝' },
   { href: '/super-admin/customers', label: 'Customers', icon: '👥' },
   { href: '/super-admin/reports', label: 'Reports', icon: '📈' },
   { href: '/super-admin/audit-logs', label: 'Audit Logs', icon: '📋' },

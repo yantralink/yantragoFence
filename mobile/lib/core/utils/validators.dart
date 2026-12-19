@@ -9,6 +9,8 @@ enum ValidationErrorCode {
   emailInvalid,
   passwordRequired,
   passwordTooShort,
+  passwordTooLong,
+  passwordsDoNotMatch,
   requiredField,
   imeiRequired,
   imeiInvalid,
@@ -31,12 +33,28 @@ class Validators {
     return null;
   }
 
-  static ValidationErrorCode? password(String? value) {
+  static ValidationErrorCode? password(String? value, {int? maxLength}) {
     if (value == null || value.isEmpty) {
       return ValidationErrorCode.passwordRequired;
     }
     if (value.length < 6) {
       return ValidationErrorCode.passwordTooShort;
+    }
+    if (maxLength != null && value.length > maxLength) {
+      return ValidationErrorCode.passwordTooLong;
+    }
+    return null;
+  }
+
+  static ValidationErrorCode? passwordConfirmation(
+    String? value,
+    String? password,
+  ) {
+    if (value == null || value.isEmpty) {
+      return ValidationErrorCode.requiredField;
+    }
+    if (value != password) {
+      return ValidationErrorCode.passwordsDoNotMatch;
     }
     return null;
   }
