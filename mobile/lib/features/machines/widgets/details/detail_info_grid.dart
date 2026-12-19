@@ -15,35 +15,29 @@ import 'package:yantrago/features/machines/widgets/listing/machine_status_style.
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
 
-/// Internal battery percentages that mean fence fault — the device
-/// protocol encodes machine states in this channel, exactly as
-/// implemented by the backend BatteryStateAlertService and the former
-/// FaultsWidget. Not a threshold invented for this screen.
-const Set<int> kFenceFaultBatteryLevels = {0, 20, 40};
-
-/// Internal battery percentages that mean charging. 0 is in both sets:
-/// at 0 the fault and charging bulbs are lit together.
-const Set<int> kChargingBatteryLevels = {0, 60};
-
-/// Fence fault state derived from the device's battery-level encoding.
-/// Independent of machine power state — a machine can be ON while the
-/// fence has a fault.
+/// Fence fault state shown by the bulb. Independent of machine power
+/// state — a machine can be ON while the fence has a fault.
 enum FenceFaultState { fault, healthy, unknown }
 
-FenceFaultState fenceFaultState(int? batteryPct) {
-  if (batteryPct == null) return FenceFaultState.unknown;
-  return kFenceFaultBatteryLevels.contains(batteryPct)
-      ? FenceFaultState.fault
-      : FenceFaultState.healthy;
+/// Fence fault state from the backend's input-driven pulse-timeout
+/// machine (docs/FENCE_FAULT_AC_INPUT_DESIGN.md). Null means no data
+/// yet — the device never reported an input event — which is honestly
+/// "unknown", never healthy.
+FenceFaultState fenceFaultState(bool? fenceFaultActive) {
+  if (fenceFaultActive == null) return FenceFaultState.unknown;
+  return fenceFaultActive ? FenceFaultState.fault : FenceFaultState.healthy;
 }
 
-/// Charging state derived from the device's battery-level encoding
-/// only. The device's external-power boolean is deliberately ignored:
-/// per product decision the bulb follows the encoded level even when
-/// external power is connected (e.g. 100 with power connected is off).
-bool? chargingState(int? batteryPct) {
-  if (batteryPct == null) return null;
-  return kChargingBatteryLevels.contains(batteryPct);
+/// Charging state from the backend's AC-input edge machine:
+/// 'ON' charges, 'OFF' does not, anything else (null/'UNKNOWN') is
+/// honestly no-data — the bulb stays unlit with the no-report line.
+bool? chargingState(String? inputChargingState) {
+  if (inputChargingState == null) return null;
+  return switch (inputChargingState) {
+    'ON' => true,
+    'OFF' => false,
+    _ => null,
+  };
 }
 
 /// The six information cards of the Machine Details screen: machine
@@ -76,12 +70,13 @@ class MachineDetailInfoGrid extends ConsumerWidget {
       liveIgnitionOn: telemetry.ignitionOn,
     );
     final style = DetailStatusStyle.of(context, status);
-    final fault = fenceFaultState(telemetry.battery);
-    final charging = chargingState(telemetry.battery);
+    final fault = fenceFaultState(telemetry.fenceFaultActive);
+    final charging = chargingState(telemetry.inputChargingState);
     // Battery means the machine's external battery, derived from the
     // 0x94 voltage report through the documented lead-acid window —
     // exactly what the former battery tile showed. The internal battery
-    // enum is a state-encoding channel, not a percentage.
+    // percentage is the device's own battery, not a percentage of the
+    // fence battery.
     final batteryPct = voltageToExternalBatteryPct(telemetry.voltage);
 
     final cards = <Widget>[
@@ -113,7 +108,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         valueColor: colors.textPrimary,
         valueEmphasized: true,
       ),
-      // 3. Charging status — encoded battery level, else honest.
+      // 3. Charging status — AC-input state machine, else honest.
       DetailInfoCard(
         iconAsset: MachineDetailAssets.plugZap,
         iconColor: charging == true ? colors.tealAccent : colors.statusNeutral,

@@ -1,7 +1,6 @@
 package com.yantrago.api.queue;
 
 import com.yantrago.api.service.AlertGenerationService;
-import com.yantrago.api.service.BatteryStateAlertService;
 import com.yantrago.api.service.DeviceResolverService;
 import com.yantrago.api.service.TelemetryService;
 import com.yantrago.api.websocket.TelemetryBroadcastService;
@@ -39,20 +38,17 @@ public class TelemetryConsumer {
     private final TelemetryBroadcastService telemetryBroadcastService;
     private final DeviceResolverService deviceResolverService;
     private final AlertGenerationService alertGenerationService;
-    private final BatteryStateAlertService batteryStateAlertService;
     private final JdbcTemplate jdbcTemplate;
 
     public TelemetryConsumer(TelemetryService telemetryService,
                              TelemetryBroadcastService telemetryBroadcastService,
                              DeviceResolverService deviceResolverService,
                              AlertGenerationService alertGenerationService,
-                             BatteryStateAlertService batteryStateAlertService,
                              JdbcTemplate jdbcTemplate) {
         this.telemetryService = telemetryService;
         this.telemetryBroadcastService = telemetryBroadcastService;
         this.deviceResolverService = deviceResolverService;
         this.alertGenerationService = alertGenerationService;
-        this.batteryStateAlertService = batteryStateAlertService;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -112,48 +108,32 @@ public class TelemetryConsumer {
 
             log.debug("Persisted telemetry for device={}", message.getDeviceId());
 
-            // Read the previous stored battery level before updating device
-            // state — it is the previous-state input for transition detection.
-            // Skipped entirely for GPS frames (battery == null).
-            Double previousBattery = message.getBattery() != null
-                    ? readBatteryPct(message.getDeviceId())
-                    : null;
-
             if (message.getFencingState() != null) {
                 updateRelayState(message.getDeviceId(), orgId, message.getFencingState(), recordedAt);
             }
 
             // Update latest device state on the devices table for fast API lookup.
             // Only update fields that are present in the message (null = no data).
-            boolean deviceStateUpdated = updateDeviceState(message.getDeviceId(), message.getBattery(),
+            updateDeviceState(message.getDeviceId(), message.getBattery(),
                     message.getCharging(), message.getGsmSignal(),
                     message.getVoltage(), message.getIgnitionOn(), recordedAt);
 
-            // Broadcast to WebSocket subscribers via /topic/telemetry/{machineId}
+            // Broadcast to WebSocket subscribers via /topic/telemetry/{machineId}.
+            // Input states (AC charging / fence fault) are sticky server-side
+            // truth from device_states — attached to every frame so clients
+            // joining mid-stream converge without waiting for a transition.
+            String[] inputState = readInputState(message.getDeviceId());
             telemetryBroadcastService.broadcastTelemetry(
                     machineId, message.getDeviceId(),
                     message.getVoltage(), message.getBattery(), message.getGsmSignal(),
                     message.getCharging(), message.getIgnitionOn(), recordedAt,
-                    message.getFencingState()
+                    message.getFencingState(),
+                    inputState[0], inputState[1] != null ? Boolean.valueOf(inputState[1]) : null
             );
 
-            // Battery-state transition detection (0/20/40% = fence fault).
-            // Notifies only on state transitions — never on repeated values.
-            // Skipped when the state update failed: devices.battery_pct would
-            // still hold the stale value, so evaluating against it could emit
-            // a phantom transition + duplicate push on every heartbeat.
-            if (deviceStateUpdated && message.getBattery() != null) {
-                try {
-                    Instant observedAt = message.getTimestamp() != null
-                            ? message.getTimestamp()
-                            : recordedAt.toInstant(ZoneOffset.UTC);
-                    batteryStateAlertService.evaluate(
-                            orgId, machineId, previousBattery, message.getBattery(), observedAt);
-                } catch (Exception be) {
-                    log.warn("Battery state evaluation failed for machine={} (telemetry still persisted): {}",
-                            machineId, be.getMessage());
-                }
-            }
+            // Fence-fault and charging states are input-driven (BR05 SOS/AC
+            // alarm codes via DeviceEventConsumer → MachineInputStateService),
+            // not battery-encoded. See docs/FENCE_FAULT_AC_INPUT_DESIGN.md.
 
             // Evaluate alert rules after successful ingestion.
             // Per notification plan Phase 2: connect telemetry evaluation after
@@ -170,16 +150,6 @@ public class TelemetryConsumer {
         }
     }
 
-    /**
-     * Reads the currently stored battery_pct for a device. Returns null when
-     * the device has no stored reading yet (first-ever battery observation).
-     */
-    private Double readBatteryPct(UUID deviceId) {
-        List<Double> rows = jdbcTemplate.queryForList(
-                "SELECT battery_pct FROM devices WHERE id = ?", Double.class, deviceId);
-        return rows.isEmpty() ? null : rows.get(0);
-    }
-
     private void updateRelayState(UUID deviceId, UUID orgId,
                                   String fencingState, LocalDateTime recordedAt) {
         String relayState = "ON".equals(fencingState) ? "ON"
@@ -194,6 +164,30 @@ public class TelemetryConsumer {
                         "updated_at = now()",
                 deviceId, orgId, true, relayState, recordedAt
         );
+    }
+
+    /**
+     * Reads the sticky input states (input_charging_state, fence_fault_active)
+     * from device_states for inclusion in live telemetry frames. Returns
+     * [inputChargingState, fenceFaultActive-as-string]; nulls when no row
+     * exists yet (device_states rows are created lazily) or on read failure —
+     * a missing read must never block the telemetry pipeline.
+     */
+    private String[] readInputState(UUID deviceId) {
+        try {
+            List<String[]> rows = jdbcTemplate.query(
+                    "SELECT input_charging_state, fence_fault_active FROM device_states WHERE device_id = ?",
+                    (rs, rowNum) -> new String[]{
+                            rs.getString(1),
+                            rs.getObject(2) != null ? String.valueOf(rs.getBoolean(2)) : null
+                    },
+                    deviceId
+            );
+            return rows.isEmpty() ? new String[]{null, null} : rows.get(0);
+        } catch (Exception e) {
+            log.warn("Failed to read input state for device={}: {}", deviceId, e.getMessage());
+            return new String[]{null, null};
+        }
     }
 
     /**

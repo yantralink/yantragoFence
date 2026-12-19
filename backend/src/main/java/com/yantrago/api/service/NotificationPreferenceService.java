@@ -214,14 +214,17 @@ public class NotificationPreferenceService {
                 new EventCatalogDto("ACC_ON", "Ignition On / Off",
                         "Triggered when the machine ignition turns on (OPEN) or off (RESOLVED) — engine start/stop events from BR05 alarm codes 0xFE / 0xFF.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
-                // Battery-state types: internal battery 0/20/40% = fence fault (red bulb),
-                // 0/60% = charging (green bulb). Only FENCE_FAULT is raised
-                // (BatteryStateAlertService); entry transitions only — no resolved pushes.
+                // Input-driven types (docs/FENCE_FAULT_AC_INPUT_DESIGN.md):
+                // FENCE_FAULT = SOS-input pulse-stream episodes (red bulb) — one
+                // notification per episode, silent resolution. MACHINE_CHARGING
+                // is no longer raised; the charging bulb follows the AC-input
+                // state without a notification. Both entries stay in the catalog
+                // for historical incidents and preferences.
                 new EventCatalogDto("MACHINE_CHARGING", "Machine Charging",
-                        "Triggered when the machine's internal battery reports the charging state (0% or 60%) — green bulb.",
+                        "Legacy event — no longer raised. Charging state is shown on the machine details screen without a notification.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 new EventCatalogDto("FENCE_FAULT", "Fence Fault",
-                        "Triggered when the machine's internal battery reports a fence fault level (0%, 20% or 40%) — red bulb.",
+                        "Triggered once when a fence fault is detected (the machine's fault line pulses the device SOS input) — red bulb.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 // Automatic fence ON/OFF scheduling (ScheduleExecutionService)
                 new EventCatalogDto("SCHEDULED_ON_EXECUTED", "Scheduled Turn On",

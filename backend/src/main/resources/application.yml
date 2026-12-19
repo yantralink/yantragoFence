@@ -189,6 +189,15 @@ notification:
     max-per-minute: ${NOTIFICATION_STORM_MAX_PER_MIN:10}        # per-user push limit per minute
     max-per-type-per-hour: ${NOTIFICATION_STORM_MAX_PER_TYPE:5}  # per-user per-alert-type per hour
 
+# Fence fault & charging input state machines (docs/FENCE_FAULT_AC_INPUT_DESIGN.md).
+# The machine's fault line re-triggers the BR05 SOS input every ~4–5 s while a
+# fault exists; the AC detection input reports charging state as edge pairs.
+# All knobs are runtime-configurable — change requires only a restart, no code change.
+fence-fault:
+  pulse-clear-timeout-seconds: ${FENCE_FAULT_CLEAR_TIMEOUT_SECONDS:35}  # no-pulse window that clears the fault (spec: 30–40)
+  sweeper-interval-ms: ${FENCE_FAULT_SWEEPER_INTERVAL_MS:10000}          # how often open incidents are checked
+  pulse-key-ttl-seconds: ${FENCE_FAULT_PULSE_KEY_TTL_SECONDS:120}        # Redis pulse-key lifetime; must exceed the clear timeout
+
 # Geocoding — SEC-15: machine addresses are resolved server-side so the
 # mobile app never sends farmer-linked coordinates to a third party.
 # Outbound provider calls are globally throttled (default ~1 req/sec, the

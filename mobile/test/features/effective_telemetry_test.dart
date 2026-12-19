@@ -90,4 +90,60 @@ void main() {
       expect(merged.charging, isTrue);
     });
   });
+  group('mergeLiveTelemetry input states', () {
+    test('REST input states survive the merge without a live frame', () {
+      final merged = mergeLiveTelemetry(
+        rest: Telemetry(
+          inputChargingState: 'ON',
+          fenceFaultActive: true,
+          timestamp: DateTime.now(),
+        ),
+      );
+      expect(merged.inputChargingState, 'ON');
+      expect(merged.fenceFaultActive, isTrue);
+    });
+
+    test('a live transition overrides the REST snapshot last-write-wins', () {
+      final merged = mergeLiveTelemetry(
+        rest: Telemetry(
+          inputChargingState: 'OFF',
+          fenceFaultActive: false,
+          timestamp: DateTime.now(),
+        ),
+        live: Telemetry(
+          inputChargingState: 'ON',
+          fenceFaultActive: true,
+          timestamp: DateTime.now(),
+          receivedAt: DateTime.now(),
+        ),
+      );
+      expect(merged.inputChargingState, 'ON');
+      expect(merged.fenceFaultActive, isTrue);
+    });
+
+    test('a live frame without input fields keeps the REST values', () {
+      final merged = mergeLiveTelemetry(
+        rest: Telemetry(
+          inputChargingState: 'OFF',
+          fenceFaultActive: true,
+          timestamp: DateTime.now(),
+        ),
+        live: Telemetry(
+          voltage: 12.4,
+          timestamp: DateTime.now(),
+          receivedAt: DateTime.now(),
+        ),
+      );
+      expect(merged.inputChargingState, 'OFF');
+      expect(merged.fenceFaultActive, isTrue);
+    });
+
+    test('null REST input fields stay null — never fabricated', () {
+      final merged = mergeLiveTelemetry(
+        rest: Telemetry(timestamp: DateTime.now()),
+      );
+      expect(merged.inputChargingState, isNull);
+      expect(merged.fenceFaultActive, isNull);
+    });
+  });
 }

@@ -45,6 +45,8 @@ void main() {
               charging: true,
               gsmSignal: 4,
               voltage: 12.6,
+              inputChargingState: 'ON',
+              fenceFaultActive: false,
               timestamp: DateTime.now(),
             ),
           ),

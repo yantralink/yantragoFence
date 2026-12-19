@@ -4,6 +4,7 @@ import com.yantrago.api.model.Alert;
 import com.yantrago.api.service.CanonicalAlertService;
 import com.yantrago.api.service.DeviceHeartbeatService;
 import com.yantrago.api.service.DeviceResolverService;
+import com.yantrago.api.service.MachineInputStateService;
 import com.yantrago.api.websocket.TelemetryBroadcastService;
 import com.yantrago.shared.queue.DeviceEventMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,7 @@ class DeviceEventConsumerTest {
     private TelemetryBroadcastService telemetryBroadcastService;
     private CanonicalAlertService canonicalAlertService;
     private DeviceResolverService deviceResolverService;
+    private MachineInputStateService machineInputStateService;
     private DeviceEventConsumer consumer;
 
     private final UUID deviceId = UUID.randomUUID();
@@ -49,10 +51,11 @@ class DeviceEventConsumerTest {
         telemetryBroadcastService = mock(TelemetryBroadcastService.class);
         canonicalAlertService = mock(CanonicalAlertService.class);
         deviceResolverService = mock(DeviceResolverService.class);
+        machineInputStateService = mock(MachineInputStateService.class);
 
         consumer = new DeviceEventConsumer(
                 deviceHeartbeatService, telemetryBroadcastService,
-                canonicalAlertService, deviceResolverService
+                canonicalAlertService, deviceResolverService, machineInputStateService
         );
 
         // Default: device resolves to a machine
@@ -188,20 +191,58 @@ class DeviceEventConsumerTest {
     }
 
     @Test
-    @DisplayName("ALARM event with unmapped code (0x01 SOS) should not generate alert but should record heartbeat")
-    void alarmEvent_unmappedCode_shouldNotGenerateAlert() {
+    @DisplayName("ALARM event with input code (0x01 SOS) routes to the input state machine and never reaches the alert map")
+    void alarmEvent_inputCode_routesToInputStateMachine() {
+        when(machineInputStateService.handleInputAlarm(
+                eq(0x01), eq(orgId), eq(machineId), eq(deviceId), eq(imei), any())).thenReturn(true);
         DeviceEventMessage msg = new DeviceEventMessage(
                 deviceId, imei, DeviceEventMessage.EVENT_ALARM, 0x01, Instant.now()
         );
 
         consumer.handleDeviceEvent(msg);
 
-        // Should still record heartbeat
         verify(deviceHeartbeatService).recordHeartbeat(deviceId);
-        // Should NOT generate an alert (0x01 SOS is not in the map)
+        verify(machineInputStateService).handleInputAlarm(
+                eq(0x01), eq(orgId), eq(machineId), eq(deviceId), eq(imei), any());
+        // The canonical alert path is not involved — the input state machine owns these codes.
         verify(canonicalAlertService, never()).processAlertEvent(
                 any(), anyString(), anyString(), anyString(), any(), any(), any(), any()
         );
+    }
+
+    @Test
+    @DisplayName("ALARM event with input codes 0x4C/0x4D (AC edges) routes to the input state machine")
+    void alarmEvent_acCodes_routeToInputStateMachine() {
+        when(machineInputStateService.handleInputAlarm(anyInt(), any(), any(), any(), any(), any())).thenReturn(true);
+
+        consumer.handleDeviceEvent(new DeviceEventMessage(
+                deviceId, imei, DeviceEventMessage.EVENT_ALARM, 0x4C, Instant.now()));
+        consumer.handleDeviceEvent(new DeviceEventMessage(
+                deviceId, imei, DeviceEventMessage.EVENT_ALARM, 0x4D, Instant.now()));
+
+        verify(machineInputStateService).handleInputAlarm(eq(0x4C), eq(orgId), eq(machineId), eq(deviceId), eq(imei), any());
+        verify(machineInputStateService).handleInputAlarm(eq(0x4D), eq(orgId), eq(machineId), eq(deviceId), eq(imei), any());
+    }
+
+    @Test
+    @DisplayName("ALARM event with truly unmapped code (0x03 vibration) writes no alert but is audit-logged")
+    void alarmEvent_unmappedCode_shouldNotGenerateAlert() {
+        // handleInputAlarm returns false by default (mock) — code falls through the map
+        DeviceEventMessage msg = new DeviceEventMessage(
+                deviceId, imei, DeviceEventMessage.EVENT_ALARM, 0x03, Instant.now()
+        );
+
+        consumer.handleDeviceEvent(msg);
+
+        // Should still record heartbeat
+        verify(deviceHeartbeatService).recordHeartbeat(deviceId);
+        // Should NOT generate an alert (0x03 is not in the map)
+        verify(canonicalAlertService, never()).processAlertEvent(
+                any(), anyString(), anyString(), anyString(), any(), any(), any(), any()
+        );
+        // But it lands in the throttled audit log
+        verify(machineInputStateService).logUnmappedAlarm(
+                eq(0x03), eq(orgId), eq(machineId), eq(deviceId), eq(imei), any());
     }
 
     @Test

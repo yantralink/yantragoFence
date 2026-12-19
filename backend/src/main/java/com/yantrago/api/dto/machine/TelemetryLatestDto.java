@@ -23,6 +23,10 @@ public class TelemetryLatestDto {
     private Boolean ignitionOn;   // true = ACC high (engine on), null = unknown
     private LocalDateTime ignitionUpdatedAt; // when the device last reported ACC (V61), null = never
     private LocalDateTime lastTelemetryAt;
+    // Input-driven states from device_states (docs/FENCE_FAULT_AC_INPUT_DESIGN.md).
+    // Null when the device has no device_states row yet (rows are created lazily).
+    private String inputChargingState;   // ON / OFF / UNKNOWN — AC input wire state
+    private Boolean fenceFaultActive;    // true while a fence-fault episode is open
 
     public TelemetryLatestDto() {}
 
@@ -39,6 +43,14 @@ public class TelemetryLatestDto {
     public TelemetryLatestDto(Double batteryPct, Boolean charging, Integer gsmSignal,
                               Double voltage, Boolean ignitionOn, LocalDateTime ignitionUpdatedAt,
                               LocalDateTime lastTelemetryAt) {
+        this(batteryPct, charging, gsmSignal, voltage, ignitionOn, ignitionUpdatedAt,
+                lastTelemetryAt, null, null);
+    }
+
+    public TelemetryLatestDto(Double batteryPct, Boolean charging, Integer gsmSignal,
+                              Double voltage, Boolean ignitionOn, LocalDateTime ignitionUpdatedAt,
+                              LocalDateTime lastTelemetryAt,
+                              String inputChargingState, Boolean fenceFaultActive) {
         this.batteryPct = batteryPct;
         this.charging = charging;
         this.gsmSignal = gsmSignal;
@@ -46,6 +58,8 @@ public class TelemetryLatestDto {
         this.ignitionOn = ignitionOn;
         this.ignitionUpdatedAt = ignitionUpdatedAt;
         this.lastTelemetryAt = lastTelemetryAt;
+        this.inputChargingState = inputChargingState;
+        this.fenceFaultActive = fenceFaultActive;
     }
 
     public Double getBatteryPct() { return batteryPct; }
@@ -62,4 +76,8 @@ public class TelemetryLatestDto {
     public void setIgnitionUpdatedAt(LocalDateTime ignitionUpdatedAt) { this.ignitionUpdatedAt = ignitionUpdatedAt; }
     public LocalDateTime getLastTelemetryAt() { return lastTelemetryAt; }
     public void setLastTelemetryAt(LocalDateTime lastTelemetryAt) { this.lastTelemetryAt = lastTelemetryAt; }
+    public String getInputChargingState() { return inputChargingState; }
+    public void setInputChargingState(String inputChargingState) { this.inputChargingState = inputChargingState; }
+    public Boolean getFenceFaultActive() { return fenceFaultActive; }
+    public void setFenceFaultActive(Boolean fenceFaultActive) { this.fenceFaultActive = fenceFaultActive; }
 }

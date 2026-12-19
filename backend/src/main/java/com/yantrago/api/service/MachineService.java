@@ -150,15 +150,25 @@ public class MachineService {
         Machine machine = machineAccessPolicy.loadAndValidate(machineId);
 
         return deviceRepository.findByMachineId(machineId)
-                .map(device -> new TelemetryLatestDto(
-                        device.getBatteryPct(),
-                        device.getCharging(),
-                        device.getGsmSignal(),
-                        device.getVoltage(),
-                        device.getIgnitionOn(),
-                        device.getIgnitionUpdatedAt(),
-                        device.getLastTelemetryAt()
-                ))
+                .map(device -> {
+                    // device_states rows are created lazily — a device whose
+                    // telemetry never carried fencingState and that has sent no
+                    // input alarm yet may have no row. Missing row = null input
+                    // fields (LEFT JOIN semantics), never an error.
+                    com.yantrago.api.model.DeviceState inputState =
+                            deviceStateRepository.findById(device.getId()).orElse(null);
+                    return new TelemetryLatestDto(
+                            device.getBatteryPct(),
+                            device.getCharging(),
+                            device.getGsmSignal(),
+                            device.getVoltage(),
+                            device.getIgnitionOn(),
+                            device.getIgnitionUpdatedAt(),
+                            device.getLastTelemetryAt(),
+                            inputState != null ? inputState.getInputChargingState() : null,
+                            inputState != null ? inputState.getFenceFaultActive() : null
+                    );
+                })
                 .orElse(new TelemetryLatestDto(null, null, null, null, null, null));
     }
 

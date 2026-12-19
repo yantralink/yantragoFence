@@ -177,4 +177,73 @@ class CanonicalAlertServiceTest {
         verify(alertRepository, never()).save(any(Alert.class));
         verify(jdbcTemplate, never()).update(anyString(), any(), any(), any(), any(), any(), any());
     }
+
+    private Alert openIncident(int occurrenceCount) {
+        Alert existing = new Alert();
+        existing.setId(UUID.randomUUID());
+        existing.setOrganizationId(orgId);
+        existing.setMachineId(machineId);
+        existing.setAlertType(alertType);
+        existing.setSeverity("WARNING");
+        existing.setMessage(message);
+        existing.setIncidentState("OPEN");
+        existing.setOccurrenceCount(occurrenceCount);
+        existing.setTriggeredAt(java.time.LocalDateTime.now());
+        existing.setFirstObservedAt(java.time.LocalDateTime.now());
+        existing.setLastObservedAt(java.time.LocalDateTime.now());
+        return existing;
+    }
+
+    @Test
+    @DisplayName("finalizeIncidentSilently should resolve with final count and write NO outbox event")
+    void finalizeIncidentSilently_shouldFinalizeWithoutOutbox() {
+        Alert existing = openIncident(1);
+
+        when(alertRepository.findOpenIncident(orgId, machineId, alertType)).thenReturn(Optional.of(existing));
+        when(alertRepository.save(any(Alert.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant lastPulse = Instant.now().minusSeconds(35);
+        Alert result = canonicalAlertService.finalizeIncidentSilently(
+                orgId, machineId, alertType, 217, lastPulse, "No fault pulse for 35 s — cleared");
+
+        assertNotNull(result);
+        assertEquals("RESOLVED", result.getIncidentState());
+        assertNotNull(result.getResolvedAt());
+        assertEquals(217, result.getOccurrenceCount());
+        assertEquals("No fault pulse for 35 s — cleared", result.getMessage());
+        assertEquals(java.time.LocalDateTime.ofInstant(lastPulse, java.time.ZoneOffset.UTC),
+                result.getLastObservedAt());
+        verify(alertRepository).save(any(Alert.class));
+        // Silent: the outbox INSERT must never happen — no inbox item, no push.
+        verify(jdbcTemplate, never()).update(anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("finalizeIncidentSilently should keep stored count when final count is zero or negative (Redis data loss)")
+    void finalizeIncidentSilently_shouldKeepStoredCountOnNonPositiveInput() {
+        Alert existing = openIncident(5);
+
+        when(alertRepository.findOpenIncident(orgId, machineId, alertType)).thenReturn(Optional.of(existing));
+        when(alertRepository.save(any(Alert.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Alert result = canonicalAlertService.finalizeIncidentSilently(
+                orgId, machineId, alertType, 0, null, "cleared");
+
+        assertNotNull(result);
+        assertEquals("RESOLVED", result.getIncidentState());
+        assertEquals(5, result.getOccurrenceCount());
+        verify(jdbcTemplate, never()).update(anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("finalizeIncidentSilently should return null when no open incident exists")
+    void finalizeIncidentSilently_shouldReturnNullWhenNoOpenIncident() {
+        when(alertRepository.findOpenIncident(orgId, machineId, alertType)).thenReturn(Optional.empty());
+
+        Alert result = canonicalAlertService.finalizeIncidentSilently(
+                orgId, machineId, alertType, 100, Instant.now(), "cleared");
+
+        assertNull(result);
+        verify(alertRepository, never()).save(any(Alert.class));
+    }
 }

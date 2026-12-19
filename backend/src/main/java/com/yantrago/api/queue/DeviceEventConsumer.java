@@ -3,6 +3,7 @@ package com.yantrago.api.queue;
 import com.yantrago.api.service.CanonicalAlertService;
 import com.yantrago.api.service.DeviceHeartbeatService;
 import com.yantrago.api.service.DeviceResolverService;
+import com.yantrago.api.service.MachineInputStateService;
 import com.yantrago.api.websocket.TelemetryBroadcastService;
 import com.yantrago.shared.queue.DeviceEventMessage;
 import com.yantrago.shared.queue.QueueNames;
@@ -59,24 +60,42 @@ public class DeviceEventConsumer {
     private final TelemetryBroadcastService telemetryBroadcastService;
     private final CanonicalAlertService canonicalAlertService;
     private final DeviceResolverService deviceResolverService;
+    private final MachineInputStateService machineInputStateService;
 
     public DeviceEventConsumer(DeviceHeartbeatService deviceHeartbeatService,
                                 TelemetryBroadcastService telemetryBroadcastService,
                                 CanonicalAlertService canonicalAlertService,
-                                DeviceResolverService deviceResolverService) {
+                                DeviceResolverService deviceResolverService,
+                                MachineInputStateService machineInputStateService) {
         this.deviceHeartbeatService = deviceHeartbeatService;
         this.telemetryBroadcastService = telemetryBroadcastService;
         this.canonicalAlertService = canonicalAlertService;
         this.deviceResolverService = deviceResolverService;
+        this.machineInputStateService = machineInputStateService;
     }
 
     @RabbitListener(queues = QueueNames.DEVICE_EVENT_QUEUE)
     public void handleDeviceEvent(DeviceEventMessage message) {
-        log.info("Received device event: deviceId={} imei={} type={} alarmCode={} timestamp={}",
-                message.getDeviceId(), message.getImei(), message.getEventType(),
-                message.getAlarmCode() != null
-                        ? String.format("0x%02X", message.getAlarmCode()) : "null",
-                message.getTimestamp());
+        // ALARM events can be high-frequency pulse streams (fence-fault SOS
+        // pulses arrive every ~4–5 s per faulting machine — see
+        // docs/FENCE_FAULT_AC_INPUT_DESIGN.md §4.9). Per-event INFO logging
+        // would produce tens of millions of lines/day in a mass-fault wave,
+        // so alarm receipts log at DEBUG; state transitions log downstream
+        // at INFO. LOGIN/HEARTBEAT/DISCONNECT stay at INFO.
+        boolean highVolume = DeviceEventMessage.EVENT_ALARM.equals(message.getEventType());
+        if (highVolume) {
+            log.debug("Received device event: deviceId={} imei={} type={} alarmCode={} timestamp={}",
+                    message.getDeviceId(), message.getImei(), message.getEventType(),
+                    message.getAlarmCode() != null
+                            ? String.format("0x%02X", message.getAlarmCode()) : "null",
+                    message.getTimestamp());
+        } else {
+            log.info("Received device event: deviceId={} imei={} type={} alarmCode={} timestamp={}",
+                    message.getDeviceId(), message.getImei(), message.getEventType(),
+                    message.getAlarmCode() != null
+                            ? String.format("0x%02X", message.getAlarmCode()) : "null",
+                    message.getTimestamp());
+        }
 
         try {
             boolean isOnline = switch (message.getEventType()) {
@@ -139,6 +158,15 @@ public class DeviceEventConsumer {
             return;
         }
 
+        // Hardware input alarms: SOS fence-fault pulses (0x01) and the AC
+        // detection pair (0x4C/0x4D). These drive the input state machines —
+        // they never become canonical alerts through the mapping table.
+        if (machineInputStateService.handleInputAlarm(
+                alarmCode, deviceInfo.organizationId(), deviceInfo.machineId(),
+                deviceId, message.getImei(), message.getTimestamp())) {
+            return;
+        }
+
         // ACC state pair: 0xFE opens the ACC_ON incident, 0xFF closes it.
         if (alarmCode == ALARM_ACC_ON || alarmCode == ALARM_ACC_OFF) {
             handleAccAlarm(alarmCode, deviceInfo, message);
@@ -147,6 +175,9 @@ public class DeviceEventConsumer {
 
         AlarmMapping mapping = ALARM_CODE_MAP.get(alarmCode);
         if (mapping == null) {
+            machineInputStateService.logUnmappedAlarm(
+                    alarmCode, deviceInfo.organizationId(), deviceInfo.machineId(),
+                    deviceId, message.getImei(), message.getTimestamp());
             log.info("Unmapped alarm code 0x{} from deviceId={} — no alert generated",
                     String.format("%02X", alarmCode), message.getDeviceId());
             return;
