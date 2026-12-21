@@ -53,11 +53,10 @@ public class NotificationFeatureSwitches {
     // Phase 10: added GEOFENCE_BREACH for geo-fence breach detection.
     // ACC_ON: ignition on/off state pair from BR05 alarm codes 0xFE (on) / 0xFF (off).
     // A single ACC_ON alert type is used — OPEN = ignition on, RESOLVED = ignition off.
-    // Input-driven types (MachineInputStateService, docs/FENCE_FAULT_AC_INPUT_DESIGN.md):
-    // FENCE_FAULT = SOS-input pulse stream episodes (red bulb). OPEN transitions
-    // only — resolutions are silent by design. MACHINE_CHARGING is no longer
-    // raised (the charging bulb is driven by the AC-input state without a
-    // notification); the family stays registered for historical incidents.
+    // Battery-state types (BatteryStateAlertService): FENCE_FAULT = internal
+    // battery 0/20/40% (red bulb). MACHINE_CHARGING (internal battery 0/60%,
+    // green bulb) is no longer raised. OPEN transitions only — resolutions are
+    // silent by design.
     // Scheduled fence ON/OFF (ScheduleExecutionService): EXECUTED = device
     // confirmed, FAILED = terminally failed after retries, MISSED = stale ON
     // slot not fired for safety.

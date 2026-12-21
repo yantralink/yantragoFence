@@ -68,8 +68,6 @@ Telemetry mergeLiveTelemetry({required Telemetry rest, Telemetry? live}) {
             ignitionUpdatedAt: rest.ignitionUpdatedAt,
             timestamp: rest.timestamp,
             receivedAt: rest.receivedAt,
-            inputChargingState: rest.inputChargingState,
-            fenceFaultActive: rest.fenceFaultActive,
           );
   }
   return Telemetry(
@@ -85,11 +83,6 @@ Telemetry mergeLiveTelemetry({required Telemetry rest, Telemetry? live}) {
         ? (freshLive.timestamp ?? rest.ignitionUpdatedAt)
         : rest.ignitionUpdatedAt,
     timestamp: freshLive.timestamp ?? rest.timestamp,
-    // Input states merge last-write-wins (never by timestamp — the frame
-    // types use different clock domains; see FENCE_FAULT_AC_INPUT_DESIGN).
-    // The REST snapshot is server truth, so it is the correct base.
-    inputChargingState: freshLive.inputChargingState ?? rest.inputChargingState,
-    fenceFaultActive: freshLive.fenceFaultActive ?? rest.fenceFaultActive,
     receivedAt: freshLive.receivedAt,
   );
 }

@@ -55,15 +55,6 @@ public class TelemetryBroadcastService {
                                     Double voltage, Double battery, Integer gsmSignal,
                                     Boolean charging, Boolean ignitionOn,
                                     LocalDateTime recordedAt, String fencingState) {
-        broadcastTelemetry(machineId, deviceId, voltage, battery, gsmSignal,
-                charging, ignitionOn, recordedAt, fencingState, null, null);
-    }
-
-    public void broadcastTelemetry(UUID machineId, UUID deviceId,
-                                    Double voltage, Double battery, Integer gsmSignal,
-                                    Boolean charging, Boolean ignitionOn,
-                                    LocalDateTime recordedAt, String fencingState,
-                                    String inputChargingState, Boolean fenceFaultActive) {
         if (machineId == null) {
             log.debug("Skipping telemetry broadcast: machineId is null (device={})", deviceId);
             return;
@@ -81,46 +72,11 @@ public class TelemetryBroadcastService {
         payload.put("charging", charging);
         payload.put("ignitionOn", ignitionOn);
         payload.put("fencingState", fencingState);
-        payload.put("inputChargingState", inputChargingState);
-        payload.put("fenceFaultActive", fenceFaultActive);
         payload.put("timestamp", recordedAt.toString());
 
         messagingTemplate.convertAndSend(destination, payload);
         log.debug("Broadcasted telemetry to {} voltage={} battery={} charging={} ignition={}",
                 destination, voltage, battery, charging, ignitionOn);
-    }
-
-    /**
-     * Broadcasts an input-state transition (AC charging edge or fence fault
-     * open/clear) to /topic/telemetry/{machineId}. Partial payload: only the
-     * changed field is non-null; clients must merge null fields as "unchanged".
-     *
-     * Input states are server-side truth (device_states), so the timestamp is
-     * server time — same clock domain as the REST snapshot.
-     *
-     * @param machineId the machine whose input state changed
-     * @param deviceId the bound device
-     * @param inputChargingState ON/OFF when an AC edge transitioned, else null
-     * @param fenceFaultActive true/false when a fault opened/cleared, else null
-     */
-    public void broadcastInputState(UUID machineId, UUID deviceId,
-                                    String inputChargingState, Boolean fenceFaultActive) {
-        if (machineId == null) {
-            log.debug("Skipping input-state broadcast: machineId is null (device={})", deviceId);
-            return;
-        }
-
-        String destination = "/topic/telemetry/" + machineId;
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("machineId", machineId.toString());
-        payload.put("deviceId", deviceId != null ? deviceId.toString() : null);
-        payload.put("inputChargingState", inputChargingState);
-        payload.put("fenceFaultActive", fenceFaultActive);
-        payload.put("timestamp", LocalDateTime.now().toString());
-
-        messagingTemplate.convertAndSend(destination, payload);
-        log.debug("Broadcasted input state to {} charging={} fault={}",
-                destination, inputChargingState, fenceFaultActive);
     }
 
     /**

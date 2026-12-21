@@ -221,52 +221,6 @@ public class CanonicalAlertService {
         return resolveIncidentInternal(orgId, machineId, alertType, resolutionMessage, false);
     }
 
-    /**
-     * Writes the final occurrence count and last-observed time of an open
-     * incident and resolves it in one transaction — without an outbox event.
-     *
-     * Used by the fence-fault timeout sweeper to close pulse-stream episodes:
-     * the pulse count accumulates in Redis during the episode (zero DB writes
-     * per pulse) and is transferred to the incident row exactly once, here,
-     * at episode close. occurrenceCount then approximates fault duration
-     * (pulses × pulse period) without the per-pulse write cost.
-     *
-     * @param finalOccurrenceCount total pulses observed during the episode;
-     *                             values ≤ 0 leave the stored count untouched
-     *                             (e.g. Redis data loss — resolution correctness
-     *                             must never depend on Redis)
-     * @param lastObservedAt       time of the last observed pulse; null = now
-     * @return the resolved Alert, or null if no open incident exists
-     */
-    @Transactional
-    public Alert finalizeIncidentSilently(UUID orgId, UUID machineId, String alertType,
-                                          int finalOccurrenceCount, Instant lastObservedAt,
-                                          String resolutionMessage) {
-        Alert existing = alertRepository.findOpenIncident(orgId, machineId, alertType).orElse(null);
-        if (existing == null) {
-            log.debug("No open incident to finalize for org={} machine={} type={}", orgId, machineId, alertType);
-            return null;
-        }
-
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        existing.setIncidentState("RESOLVED");
-        existing.setResolvedAt(now);
-        existing.setLastObservedAt(lastObservedAt != null
-                ? LocalDateTime.ofInstant(lastObservedAt, ZoneOffset.UTC)
-                : now);
-        if (finalOccurrenceCount > 0) {
-            existing.setOccurrenceCount(finalOccurrenceCount);
-        }
-        if (resolutionMessage != null) {
-            existing.setMessage(resolutionMessage);
-        }
-        Alert resolved = alertRepository.save(existing);
-
-        log.info("Finalized incident alertId={} type={} machineId={} occurrences={} (silent)",
-                resolved.getId(), alertType, machineId, resolved.getOccurrenceCount());
-        return resolved;
-    }
-
     private Alert resolveIncidentInternal(UUID orgId, UUID machineId, String alertType,
                                            String resolutionMessage, boolean publishEvent) {
         Alert existing = alertRepository.findOpenIncident(orgId, machineId, alertType).orElse(null);

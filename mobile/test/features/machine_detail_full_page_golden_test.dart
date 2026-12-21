@@ -101,8 +101,6 @@ void main() {
               charging: false,
               gsmSignal: 4,
               voltage: 0,
-              inputChargingState: 'ON',
-              fenceFaultActive: false,
               timestamp: DateTime.now(),
             ),
           ),

@@ -171,12 +171,6 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
       // Merge with existing state — GPS packets arrive with null for
       // battery/voltage/gsm/charging/ignition, so we keep the last known
       // values for fields that are null in the new frame.
-      //
-      // Input-state fields (inputChargingState/fenceFaultActive) merge
-      // last-write-wins exactly like the others — never by timestamp:
-      // transition broadcasts stamp server time while measurement frames
-      // stamp device time, and the two clocks are not comparable
-      // (docs/FENCE_FAULT_AC_INPUT_DESIGN.md, Phase 2 review notes).
       final prev = state;
       state = Telemetry(
         id: incoming.id ?? prev?.id,
@@ -188,9 +182,6 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
         charging: incoming.charging ?? prev?.charging,
         ignitionOn: incoming.ignitionOn ?? prev?.ignitionOn,
         timestamp: incoming.timestamp ?? prev?.timestamp,
-        inputChargingState:
-            incoming.inputChargingState ?? prev?.inputChargingState,
-        fenceFaultActive: incoming.fenceFaultActive ?? prev?.fenceFaultActive,
         receivedAt: DateTime.now(),
       );
       if (prev == null) {

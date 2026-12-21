@@ -33,13 +33,6 @@ public interface AlertRepository extends JpaRepository<Alert, UUID> {
                                       @Param("alertType") String alertType);
 
     /**
-     * All incidents of one type in a given state — used by the fence-fault
-     * timeout sweeper, which iterates open FENCE_FAULT incidents only
-     * (never a fleet-wide scan).
-     */
-    List<Alert> findByAlertTypeAndIncidentState(String alertType, String incidentState);
-
-    /**
      * Fault timeline (Analytics): all incidents of a type that overlap
      * the range — triggered inside it, or opened earlier and resolved
      * inside/after it.

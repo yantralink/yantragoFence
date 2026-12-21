@@ -41,18 +41,6 @@ public class DeviceState {
     @Column(name = "last_seen_at")
     private LocalDateTime lastSeenAt;
 
-    @Column(name = "input_charging_state", nullable = false, length = 8)
-    private String inputChargingState = "UNKNOWN";
-
-    @Column(name = "input_charging_updated_at")
-    private LocalDateTime inputChargingUpdatedAt;
-
-    @Column(name = "fence_fault_active", nullable = false)
-    private Boolean fenceFaultActive = false;
-
-    @Column(name = "fence_fault_since")
-    private LocalDateTime fenceFaultSince;
-
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
@@ -78,14 +66,6 @@ public class DeviceState {
     public void setGsmSignal(Integer gsmSignal) { this.gsmSignal = gsmSignal; }
     public LocalDateTime getLastSeenAt() { return lastSeenAt; }
     public void setLastSeenAt(LocalDateTime lastSeenAt) { this.lastSeenAt = lastSeenAt; }
-    public String getInputChargingState() { return inputChargingState; }
-    public void setInputChargingState(String inputChargingState) { this.inputChargingState = inputChargingState; }
-    public LocalDateTime getInputChargingUpdatedAt() { return inputChargingUpdatedAt; }
-    public void setInputChargingUpdatedAt(LocalDateTime inputChargingUpdatedAt) { this.inputChargingUpdatedAt = inputChargingUpdatedAt; }
-    public Boolean getFenceFaultActive() { return fenceFaultActive; }
-    public void setFenceFaultActive(Boolean fenceFaultActive) { this.fenceFaultActive = fenceFaultActive; }
-    public LocalDateTime getFenceFaultSince() { return fenceFaultSince; }
-    public void setFenceFaultSince(LocalDateTime fenceFaultSince) { this.fenceFaultSince = fenceFaultSince; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

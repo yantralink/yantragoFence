@@ -34,16 +34,6 @@ class Telemetry {
   final bool? charging;
   final bool? ignitionOn; // true = ACC high (engine on), null = unknown
 
-  /// AC-input charging state from the backend input-state machine:
-  /// 'ON' / 'OFF' / 'UNKNOWN'. Null when the device has never reported an
-  /// AC edge (absent from REST JSON — Jackson non_null — and absent from
-  /// live frames that carry no input-state change).
-  final String? inputChargingState;
-
-  /// Fence-fault episode state from the backend pulse-timeout machine.
-  /// Null means no data yet — never interpret as healthy.
-  final bool? fenceFaultActive;
-
   /// When the device last reported ACC (V61, REST snapshots only — live
   /// socket frames do not carry it; a usable live frame is fresh by
   /// definition). Drives the ACC staleness check.
@@ -67,8 +57,6 @@ class Telemetry {
     this.ignitionUpdatedAt,
     this.timestamp,
     this.receivedAt,
-    this.inputChargingState,
-    this.fenceFaultActive,
   });
 
   /// Creates a Telemetry from the backend TelemetryLatestDto JSON.
@@ -92,8 +80,6 @@ class Telemetry {
       timestamp:
           AppDateUtils.parse(json['lastTelemetryAt'] as String?) ??
           AppDateUtils.parse(json['timestamp'] as String?),
-      inputChargingState: json['inputChargingState'] as String?,
-      fenceFaultActive: json['fenceFaultActive'] as bool?,
     );
   }
 

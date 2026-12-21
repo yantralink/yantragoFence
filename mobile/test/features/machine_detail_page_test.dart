@@ -641,10 +641,7 @@ void main() {
       tester,
       _overrides(
         machine: _machine(ignitionOn: true, isOnline: true),
-        restTelemetry: Telemetry(
-          fenceFaultActive: true,
-          timestamp: DateTime.now(),
-        ),
+        restTelemetry: Telemetry(battery: 20, timestamp: DateTime.now()),
       ),
     );
     // Machine power and fence fault are independent: the hero is green
@@ -663,10 +660,7 @@ void main() {
       tester,
       _overrides(
         machine: _machine(ignitionOn: false),
-        restTelemetry: Telemetry(
-          fenceFaultActive: false,
-          timestamp: DateTime.now(),
-        ),
+        restTelemetry: Telemetry(battery: 100, timestamp: DateTime.now()),
       ),
     );
     expect(find.text('Machine Stopped'), findsOneWidget);
@@ -686,58 +680,49 @@ void main() {
     expect(find.text('Strong signal'), findsNothing);
   });
 
-  testWidgets(
-    'input charging ON lights the charging bulb regardless of the power boolean',
-    (tester) async {
-      await _pump(
-        tester,
-        _overrides(
-          machine: _machine(),
-          restTelemetry: Telemetry(
-            charging: false,
-            inputChargingState: 'ON',
-            fenceFaultActive: false,
-            timestamp: DateTime.now(),
-          ),
-        ),
-      );
-      // The AC-input state machine decides; the terminal-info boolean is ignored.
-      // Charging is signaled by the lit bulb alone — no text label.
-      expect(find.bySemanticsLabel('Charging'), findsOneWidget);
-      expect(find.text('Charging'), findsNothing);
-      expect(find.bySemanticsLabel('Not charging'), findsNothing);
-      expect(find.bySemanticsLabel('No fault'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'input charging OFF keeps the bulb unlit regardless of the power boolean',
-    (tester) async {
-      await _pump(
-        tester,
-        _overrides(
-          machine: _machine(),
-          restTelemetry: Telemetry(
-            charging: true,
-            inputChargingState: 'OFF',
-            fenceFaultActive: false,
-            timestamp: DateTime.now(),
-          ),
-        ),
-      );
-      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
-      expect(find.bySemanticsLabel('Charging'), findsNothing);
-      expect(find.bySemanticsLabel('No fault'), findsOneWidget);
-    },
-  );
-
-  testWidgets('battery percentage no longer drives either bulb', (
+  testWidgets('battery level 60 lights charging despite charging=false', (
     tester,
   ) async {
-    // Regression guard for the retired battery-level encoding: with input
-    // states present, even the old fault levels (0/20/40) and charging
-    // levels (0/60) must not influence the bulbs.
-    for (final level in [0, 20, 40, 60, 100]) {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: false,
+          battery: 60,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    // The encoded level (60) decides; the device boolean is ignored.
+    // Charging is signaled by the lit bulb alone — no text label.
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    expect(find.text('Charging'), findsNothing);
+    expect(find.bySemanticsLabel('Not charging'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+  });
+
+  testWidgets('battery level 100 keeps charging off despite charging=true', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          charging: true,
+          battery: 100,
+          timestamp: DateTime.now(),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    expect(find.bySemanticsLabel('Charging'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+  });
+
+  testWidgets('battery levels 10/80/100 light neither bulb', (tester) async {
+    for (final level in [10, 80, 100]) {
       await _pump(
         tester,
         _overrides(
@@ -745,8 +730,6 @@ void main() {
           restTelemetry: Telemetry(
             charging: true,
             battery: level,
-            inputChargingState: 'OFF',
-            fenceFaultActive: false,
             timestamp: DateTime.now(),
           ),
         ),
@@ -758,26 +741,7 @@ void main() {
     }
   });
 
-  testWidgets(
-    'fault and charging bulbs light together when both input states say so',
-    (tester) async {
-      await _pump(
-        tester,
-        _overrides(
-          machine: _machine(),
-          restTelemetry: Telemetry(
-            inputChargingState: 'ON',
-            fenceFaultActive: true,
-            timestamp: DateTime.now(),
-          ),
-        ),
-      );
-      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
-      expect(find.bySemanticsLabel('Charging'), findsOneWidget);
-    },
-  );
-
-  testWidgets('unknown input states light neither bulb and show no-report', (
+  testWidgets('battery level 0 lights both fault and charging bulbs', (
     tester,
   ) async {
     await _pump(
@@ -785,15 +749,32 @@ void main() {
       _overrides(
         machine: _machine(),
         restTelemetry: Telemetry(
-          inputChargingState: 'UNKNOWN',
+          charging: false,
+          battery: 0,
           timestamp: DateTime.now(),
         ),
       ),
     );
-    expect(find.bySemanticsLabel('Charging'), findsNothing);
-    expect(find.bySemanticsLabel('Not charging'), findsNothing);
-    expect(find.bySemanticsLabel('Fault present'), findsNothing);
-    expect(find.bySemanticsLabel('No fault'), findsNothing);
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+  });
+
+  testWidgets('fault levels 20/40 light the fault bulb only', (tester) async {
+    for (final level in [20, 40]) {
+      await _pump(
+        tester,
+        _overrides(
+          machine: _machine(),
+          restTelemetry: Telemetry(
+            charging: true,
+            battery: level,
+            timestamp: DateTime.now(),
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    }
   });
 
   testWidgets('battery card derives percentage from the voltage window', (
@@ -932,20 +913,15 @@ void main() {
         tester,
         _overrides(
           machine: _machine(),
-          restTelemetry: Telemetry(
-            fenceFaultActive: true,
-            inputChargingState: 'OFF',
-            timestamp: now,
-          ),
+          restTelemetry: Telemetry(battery: 40, timestamp: now),
           liveTelemetry: Telemetry(
-            fenceFaultActive: false,
-            inputChargingState: 'ON',
+            battery: 60,
             timestamp: now.subtract(const Duration(minutes: 3)),
             receivedAt: now,
           ),
         ),
       );
-      // The live frame is older than the REST measurement — REST wins.
+      // REST battery=40 wins: 40 is a fault level, not a charging level.
       expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
       expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
       expect(find.bySemanticsLabel('No fault'), findsNothing);
@@ -960,19 +936,13 @@ void main() {
       _overrides(
         machine: _machine(),
         restTelemetry: Telemetry(
-          inputChargingState: 'OFF',
-          fenceFaultActive: false,
+          battery: 40,
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
-        liveTelemetry: Telemetry(
-          inputChargingState: 'ON',
-          fenceFaultActive: false,
-          timestamp: now,
-          receivedAt: now,
-        ),
+        liveTelemetry: Telemetry(battery: 60, timestamp: now, receivedAt: now),
       ),
     );
-    // Live input-state frame wins: charging ON, fence healthy.
+    // Live battery=60 wins: 60 is a charging level, not a fault level.
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
     expect(find.bySemanticsLabel('Fault present'), findsNothing);
@@ -1014,17 +984,17 @@ void main() {
       _overrides(
         machine: _machine(),
         restTelemetry: Telemetry(
-          fenceFaultActive: true,
+          battery: 40,
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
         liveTelemetry: Telemetry(
-          fenceFaultActive: false,
+          battery: 60,
           timestamp: now,
           receivedAt: now.subtract(const Duration(minutes: 6)),
         ),
       ),
     );
-    // Socket frame is stale, so the REST fault state wins.
+    // Socket frame is stale, so REST battery=40 wins: fault level.
     expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
     expect(find.bySemanticsLabel('No fault'), findsNothing);
   });
