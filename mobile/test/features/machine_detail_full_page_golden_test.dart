@@ -27,6 +27,8 @@ import 'package:yantrago/models/machine.dart';
 import 'package:yantrago/models/machine_location.dart';
 import 'package:yantrago/models/telemetry.dart';
 
+import 'status_fixture.dart';
+
 import '../support/golden_fonts.dart';
 
 Machine _machine({required bool ignitionOn}) {
@@ -97,6 +99,7 @@ void main() {
           ).overrideWith((ref) async => _machine(ignitionOn: ignitionOn)),
           machineTelemetryProvider('m1').overrideWith(
             (ref) async => Telemetry(
+              machineStatus: decision(false, true),
               battery: 60,
               charging: false,
               gsmSignal: 4,

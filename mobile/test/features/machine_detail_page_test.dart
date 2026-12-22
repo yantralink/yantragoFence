@@ -6,6 +6,7 @@
 // tests never contact the network, secure storage, or maps.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,8 @@ import 'package:yantrago/features/schedules/providers/schedule_provider.dart';
 import 'package:yantrago/models/machine.dart';
 import 'package:yantrago/models/machine_location.dart';
 import 'package:yantrago/models/telemetry.dart';
+
+import 'status_fixture.dart';
 
 Machine _machine({
   String id = 'm1',
@@ -300,7 +303,12 @@ void main() {
       tester,
       _overrides(
         machine: _machine(),
-        liveTelemetry: Telemetry(ignitionOn: true, receivedAt: DateTime.now()),
+        liveTelemetry: Telemetry(
+          ignitionOn: true,
+          ignitionUpdatedAt: DateTime.now(),
+          timestamp: DateTime.now(),
+          receivedAt: DateTime.now(),
+        ),
       ),
     );
     final hero = find.byType(MachineStatusHero);
@@ -322,6 +330,7 @@ void main() {
         restTelemetry: Telemetry(ignitionOn: true, timestamp: DateTime.now()),
         liveTelemetry: Telemetry(
           ignitionOn: false,
+          ignitionUpdatedAt: DateTime.now(),
           timestamp: DateTime.now(),
           receivedAt: DateTime.now(),
         ),
@@ -334,6 +343,63 @@ void main() {
     );
     expect(find.text('OFF'), findsOneWidget);
     expect(find.text('ON'), findsNothing);
+  });
+
+  testWidgets('rule reload updates the open screen without new raw telemetry', (
+    tester,
+  ) async {
+    final deadline = DateTime.now().toUtc().add(const Duration(minutes: 15));
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          deviceId: 'd1',
+          battery: 40,
+          voltage: 12,
+          ignitionOn: true,
+          ignitionUpdatedAt: DateTime.now(),
+          machineStatus: decision(false, true, validUntil: deadline),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('No fault'), findsOneWidget);
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MachineDetailPage)),
+    );
+    final controller = container.read(telemetrySocketProvider('m1').notifier);
+    void send(int revision, String fault, String charging) {
+      controller.handleTelemetryFrame(
+        StompFrame(
+          command: 'MESSAGE',
+          headers: const {},
+          body: jsonEncode({
+            'machineId': 'm1',
+            'deviceId': 'd1',
+            'machineStatus': {
+              'revision': revision,
+              'rulesVersion': 2,
+              'fenceFault': fault,
+              'charging': charging,
+              'validUntil': deadline.toIso8601String(),
+            },
+          }),
+        ),
+      );
+    }
+
+    send(2, 'ON', 'ON');
+    await tester.pump();
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    send(3, 'UNKNOWN', 'UNKNOWN');
+    send(2, 'ON', 'ON');
+    await tester.pump();
+    expect(find.bySemanticsLabel('Fault present'), findsNothing);
+    expect(find.bySemanticsLabel('Charging'), findsNothing);
+    expect(find.bySemanticsLabel('No fault'), findsNothing);
   });
 
   testWidgets('hero and status card switch when a live ACC frame arrives', (
@@ -364,7 +430,8 @@ void main() {
           StompFrame(
             command: 'MESSAGE',
             headers: const {},
-            body: '{"machineId":"m1","ignitionOn":true}',
+            body:
+                '{"machineId":"m1","ignitionOn":true,"timestamp":"${DateTime.now().toUtc().toIso8601String()}"}',
           ),
         );
     await tester.pump();
@@ -641,7 +708,7 @@ void main() {
       tester,
       _overrides(
         machine: _machine(ignitionOn: true, isOnline: true),
-        restTelemetry: Telemetry(battery: 20, timestamp: DateTime.now()),
+        restTelemetry: Telemetry(machineStatus: decision(true, false)),
       ),
     );
     // Machine power and fence fault are independent: the hero is green
@@ -660,7 +727,7 @@ void main() {
       tester,
       _overrides(
         machine: _machine(ignitionOn: false),
-        restTelemetry: Telemetry(battery: 100, timestamp: DateTime.now()),
+        restTelemetry: Telemetry(machineStatus: decision(false, false)),
       ),
     );
     expect(find.text('Machine Stopped'), findsOneWidget);
@@ -680,7 +747,7 @@ void main() {
     expect(find.text('Strong signal'), findsNothing);
   });
 
-  testWidgets('battery level 60 lights charging despite charging=false', (
+  testWidgets('server charging wins over both raw power and battery', (
     tester,
   ) async {
     await _pump(
@@ -689,12 +756,12 @@ void main() {
         machine: _machine(),
         restTelemetry: Telemetry(
           charging: false,
-          battery: 60,
+          battery: 20,
+          machineStatus: decision(false, true),
           timestamp: DateTime.now(),
         ),
       ),
     );
-    // The encoded level (60) decides; the device boolean is ignored.
     // Charging is signaled by the lit bulb alone — no text label.
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
     expect(find.text('Charging'), findsNothing);
@@ -702,7 +769,7 @@ void main() {
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
   });
 
-  testWidgets('battery level 100 keeps charging off despite charging=true', (
+  testWidgets('server OFF keeps both bulbs off despite raw power', (
     tester,
   ) async {
     await _pump(
@@ -711,7 +778,8 @@ void main() {
         machine: _machine(),
         restTelemetry: Telemetry(
           charging: true,
-          battery: 100,
+          battery: 0,
+          machineStatus: decision(false, false),
           timestamp: DateTime.now(),
         ),
       ),
@@ -721,27 +789,60 @@ void main() {
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
   });
 
-  testWidgets('battery levels 10/80/100 light neither bulb', (tester) async {
-    for (final level in [10, 80, 100]) {
+  testWidgets(
+    'absent, expired or unknown decisions never fall back to raw levels',
+    (tester) async {
+      for (final snapshot in [
+        null,
+        decision(null, null),
+        decision(true, true, validUntil: DateTime.utc(2000)),
+      ]) {
+        await _pump(
+          tester,
+          _overrides(
+            machine: _machine(),
+            restTelemetry: Telemetry(
+              charging: true,
+              battery: 0,
+              machineStatus: snapshot,
+              timestamp: DateTime.now(),
+            ),
+          ),
+        );
+        expect(find.bySemanticsLabel('Not charging'), findsNothing);
+        expect(find.bySemanticsLabel('No fault'), findsNothing);
+        expect(find.bySemanticsLabel('Charging'), findsNothing);
+        expect(find.bySemanticsLabel('Fault present'), findsNothing);
+      }
+    },
+  );
+
+  testWidgets(
+    'server validForMs countdown is preferred over the absolute deadline',
+    (tester) async {
       await _pump(
         tester,
         _overrides(
           machine: _machine(),
-          restTelemetry: Telemetry(
-            charging: true,
-            battery: level,
-            timestamp: DateTime.now(),
-          ),
+          restTelemetry: Telemetry.fromJson({
+            'deviceId': 'd1',
+            'machineStatus': {
+              'revision': 1,
+              'rulesVersion': 1,
+              'fenceFault': 'ON',
+              'charging': 'ON',
+              'validUntil': '2000-01-01T00:00:00Z',
+              'validForMs': 900000,
+            },
+          }),
         ),
       );
-      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
-      expect(find.bySemanticsLabel('No fault'), findsOneWidget);
-      expect(find.bySemanticsLabel('Charging'), findsNothing);
-      expect(find.bySemanticsLabel('Fault present'), findsNothing);
-    }
-  });
+      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+      expect(find.bySemanticsLabel('Charging'), findsOneWidget);
+    },
+  );
 
-  testWidgets('battery level 0 lights both fault and charging bulbs', (
+  testWidgets('both server flags light the bulbs without a battery report', (
     tester,
   ) async {
     await _pump(
@@ -750,7 +851,7 @@ void main() {
         machine: _machine(),
         restTelemetry: Telemetry(
           charging: false,
-          battery: 0,
+          machineStatus: decision(true, true),
           timestamp: DateTime.now(),
         ),
       ),
@@ -759,8 +860,8 @@ void main() {
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
   });
 
-  testWidgets('fault levels 20/40 light the fault bulb only', (tester) async {
-    for (final level in [20, 40]) {
+  testWidgets('fault-only decision ignores raw percentage', (tester) async {
+    for (final level in [60, 100]) {
       await _pump(
         tester,
         _overrides(
@@ -768,6 +869,7 @@ void main() {
           restTelemetry: Telemetry(
             charging: true,
             battery: level,
+            machineStatus: decision(true, false),
             timestamp: DateTime.now(),
           ),
         ),
@@ -900,34 +1002,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // Live-vs-REST merge: a stale socket frame must never outrank a newer
-  // REST snapshot, and a genuinely newer live frame must override it.
-  // Assertions read the fence-fault and charging card values, which the
-  // merged battery level drives through the documented level encoding.
-
-  testWidgets(
-    'stale live frame (older timestamp) is rejected in favor of REST',
-    (tester) async {
-      final now = DateTime.now();
-      await _pump(
-        tester,
-        _overrides(
-          machine: _machine(),
-          restTelemetry: Telemetry(battery: 40, timestamp: now),
-          liveTelemetry: Telemetry(
-            battery: 60,
-            timestamp: now.subtract(const Duration(minutes: 3)),
-            receivedAt: now,
-          ),
+  testWidgets('lower live revision is rejected in favor of REST', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await _pump(
+      tester,
+      _overrides(
+        machine: _machine(),
+        restTelemetry: Telemetry(
+          machineStatus: decision(true, false, revision: 2),
+          timestamp: now,
         ),
-      );
-      // REST battery=40 wins: 40 is a fault level, not a charging level.
-      expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
-      expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
-      expect(find.bySemanticsLabel('No fault'), findsNothing);
-      expect(find.bySemanticsLabel('Charging'), findsNothing);
-    },
-  );
+        liveTelemetry: Telemetry(
+          machineStatus: decision(false, true),
+          timestamp: now.subtract(const Duration(minutes: 3)),
+          receivedAt: now,
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('Not charging'), findsOneWidget);
+    expect(find.bySemanticsLabel('No fault'), findsNothing);
+    expect(find.bySemanticsLabel('Charging'), findsNothing);
+  });
 
   testWidgets('newer live frame overrides REST snapshot', (tester) async {
     final now = DateTime.now();
@@ -936,13 +1034,16 @@ void main() {
       _overrides(
         machine: _machine(),
         restTelemetry: Telemetry(
-          battery: 40,
+          machineStatus: decision(true, false),
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
-        liveTelemetry: Telemetry(battery: 60, timestamp: now, receivedAt: now),
+        liveTelemetry: Telemetry(
+          machineStatus: decision(false, true, revision: 2),
+          timestamp: now,
+          receivedAt: now,
+        ),
       ),
     );
-    // Live battery=60 wins: 60 is a charging level, not a fault level.
     expect(find.bySemanticsLabel('Charging'), findsOneWidget);
     expect(find.bySemanticsLabel('No fault'), findsOneWidget);
     expect(find.bySemanticsLabel('Fault present'), findsNothing);
@@ -975,7 +1076,7 @@ void main() {
     expect(sizes.toSet(), hasLength(1));
   });
 
-  testWidgets('live frame older than 5 min by receivedAt falls back to REST', (
+  testWidgets('expired higher revision cannot restore older REST certainty', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -984,18 +1085,22 @@ void main() {
       _overrides(
         machine: _machine(),
         restTelemetry: Telemetry(
-          battery: 40,
+          machineStatus: decision(true, false),
           timestamp: now.subtract(const Duration(minutes: 10)),
         ),
         liveTelemetry: Telemetry(
-          battery: 60,
+          machineStatus: decision(
+            false,
+            true,
+            revision: 2,
+            validUntil: DateTime.utc(2000),
+          ),
           timestamp: now,
           receivedAt: now.subtract(const Duration(minutes: 6)),
         ),
       ),
     );
-    // Socket frame is stale, so REST battery=40 wins: fault level.
-    expect(find.bySemanticsLabel('Fault present'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fault present'), findsNothing);
     expect(find.bySemanticsLabel('No fault'), findsNothing);
   });
 

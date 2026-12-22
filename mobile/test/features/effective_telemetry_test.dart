@@ -12,11 +12,15 @@ Telemetry _rest({
   timestamp: timestamp ?? DateTime.now(),
 );
 
-Telemetry _live({bool? ignitionOn}) => Telemetry(
-  ignitionOn: ignitionOn,
-  timestamp: DateTime.now(),
-  receivedAt: DateTime.now(),
-);
+Telemetry _live({bool? ignitionOn}) {
+  final at = DateTime.now();
+  return Telemetry(
+    ignitionOn: ignitionOn,
+    ignitionUpdatedAt: ignitionOn == null ? null : at,
+    timestamp: at,
+    receivedAt: at,
+  );
+}
 
 void main() {
   group('mergeLiveTelemetry ACC freshness', () {
@@ -89,5 +93,31 @@ void main() {
       expect(merged.gsmSignal, 4);
       expect(merged.charging, isTrue);
     });
+
+    test(
+      'raw live fields are ordered independently against REST observations',
+      () {
+        final now = DateTime.now();
+        final merged = mergeLiveTelemetry(
+          rest: Telemetry(
+            battery: 100,
+            batteryUpdatedAt: now.subtract(const Duration(minutes: 1)),
+            voltage: 11.0,
+            voltageUpdatedAt: now.subtract(const Duration(minutes: 10)),
+            timestamp: now,
+          ),
+          live: Telemetry(
+            battery: 20,
+            batteryUpdatedAt: now.subtract(const Duration(minutes: 2)),
+            voltage: 12.0,
+            voltageUpdatedAt: now,
+            timestamp: now,
+            receivedAt: now,
+          ),
+        );
+        expect(merged.battery, 100);
+        expect(merged.voltage, 12.0);
+      },
+    );
   });
 }

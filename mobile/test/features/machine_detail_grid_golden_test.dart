@@ -10,6 +10,8 @@ import 'package:yantrago/features/machines/widgets/details/detail_info_grid.dart
 import 'package:yantrago/models/machine.dart';
 import 'package:yantrago/models/telemetry.dart';
 
+import 'status_fixture.dart';
+
 import '../support/golden_fonts.dart';
 
 class _StubSocket extends TelemetrySocketController {
@@ -41,6 +43,7 @@ void main() {
         overrides: [
           machineTelemetryProvider('m1').overrideWith(
             (ref) async => Telemetry(
+              machineStatus: decision(false, true),
               battery: 60,
               charging: true,
               gsmSignal: 4,

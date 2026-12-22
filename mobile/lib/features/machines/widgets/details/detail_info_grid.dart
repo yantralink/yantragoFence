@@ -15,37 +15,6 @@ import 'package:yantrago/features/machines/widgets/listing/machine_status_style.
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/models/machine.dart';
 
-/// Internal battery percentages that mean fence fault — the device
-/// protocol encodes machine states in this channel, exactly as
-/// implemented by the backend BatteryStateAlertService and the former
-/// FaultsWidget. Not a threshold invented for this screen.
-const Set<int> kFenceFaultBatteryLevels = {0, 20, 40};
-
-/// Internal battery percentages that mean charging. 0 is in both sets:
-/// at 0 the fault and charging bulbs are lit together.
-const Set<int> kChargingBatteryLevels = {0, 60};
-
-/// Fence fault state derived from the device's battery-level encoding.
-/// Independent of machine power state — a machine can be ON while the
-/// fence has a fault.
-enum FenceFaultState { fault, healthy, unknown }
-
-FenceFaultState fenceFaultState(int? batteryPct) {
-  if (batteryPct == null) return FenceFaultState.unknown;
-  return kFenceFaultBatteryLevels.contains(batteryPct)
-      ? FenceFaultState.fault
-      : FenceFaultState.healthy;
-}
-
-/// Charging state derived from the device's battery-level encoding
-/// only. The device's external-power boolean is deliberately ignored:
-/// per product decision the bulb follows the encoded level even when
-/// external power is connected (e.g. 100 with power connected is off).
-bool? chargingState(int? batteryPct) {
-  if (batteryPct == null) return null;
-  return kChargingBatteryLevels.contains(batteryPct);
-}
-
 /// The six information cards of the Machine Details screen: machine
 /// status, battery, charging, fence fault, device signal and voltage.
 ///
@@ -76,8 +45,11 @@ class MachineDetailInfoGrid extends ConsumerWidget {
       liveIgnitionOn: telemetry.ignitionOn,
     );
     final style = DetailStatusStyle.of(context, status);
-    final fault = fenceFaultState(telemetry.battery);
-    final charging = chargingState(telemetry.battery);
+    final decision = telemetry.machineStatus;
+    final deadline = decision?.clientValidUntil ?? decision?.validUntil;
+    final valid = deadline != null && ref.watch(statusFreshProvider(deadline));
+    final fault = valid ? decision?.fenceFault : null;
+    final charging = valid ? decision?.charging : null;
     // Battery means the machine's external battery, derived from the
     // 0x94 voltage report through the documented lead-acid window —
     // exactly what the former battery tile showed. The internal battery
@@ -113,7 +85,7 @@ class MachineDetailInfoGrid extends ConsumerWidget {
         valueColor: colors.textPrimary,
         valueEmphasized: true,
       ),
-      // 3. Charging status — encoded battery level, else honest.
+      // 3. Charging status comes from the server, never the raw power bit.
       DetailInfoCard(
         iconAsset: MachineDetailAssets.plugZap,
         iconColor: charging == true ? colors.tealAccent : colors.statusNeutral,
@@ -128,33 +100,33 @@ class MachineDetailInfoGrid extends ConsumerWidget {
           semanticLabel: switch (charging) {
             true => l10n.batteryCharging,
             false => l10n.batteryNotCharging,
-            null => null,
+            null => l10n.metricNoReport,
           },
         ),
       ),
-      // 4. Fence fault — independent of machine power state.
+      // 4. Fence fault follows the same snapshot as charging.
       DetailInfoCard(
         iconAsset: switch (fault) {
-          FenceFaultState.fault => MachineDetailAssets.shieldAlert,
+          true => MachineDetailAssets.shieldAlert,
           _ => MachineDetailAssets.shieldCheck,
         },
         iconColor: switch (fault) {
-          FenceFaultState.fault => colors.statusOff,
-          FenceFaultState.healthy => colors.statusOn,
-          FenceFaultState.unknown => colors.statusNeutral,
+          true => colors.statusOff,
+          false => colors.statusOn,
+          null => colors.statusNeutral,
         },
         label: l10n.metricLabelFenceFault,
         value: null,
         valueColor: colors.textPrimary,
         valueEmphasized: true,
-        detail: fault == FenceFaultState.unknown ? l10n.metricNoReport : null,
+        detail: fault == null ? l10n.metricNoReport : null,
         trailing: DetailGlowBulb(
           size: MachineDetailDims.statusBulb,
-          activeColor: fault == FenceFaultState.fault ? colors.statusOff : null,
+          activeColor: fault == true ? colors.statusOff : null,
           semanticLabel: switch (fault) {
-            FenceFaultState.fault => l10n.detailFaultPresent,
-            FenceFaultState.healthy => l10n.detailNoFault,
-            FenceFaultState.unknown => null,
+            true => l10n.detailFaultPresent,
+            false => l10n.detailNoFault,
+            null => l10n.metricNoReport,
           },
         ),
       ),

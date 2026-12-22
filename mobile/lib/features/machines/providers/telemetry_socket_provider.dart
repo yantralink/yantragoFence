@@ -12,6 +12,7 @@ import 'package:yantrago/core/websocket/reconnect_backoff.dart';
 import 'package:yantrago/core/config/app_config.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/machines/providers/machine_provider.dart';
+import 'package:yantrago/features/machines/providers/machine_telemetry_provider.dart';
 import 'package:yantrago/models/telemetry.dart';
 
 /// Real-time telemetry socket controller.
@@ -102,32 +103,31 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
         heartbeatOutgoing: const Duration(seconds: 10),
         heartbeatIncoming: const Duration(seconds: 10),
         onConnect: (frame) {
+          if (_disposed) return;
           _backoff.reset();
           debugPrint('TelemetrySocket: connected, subscribing for $machineId');
-          // Clear any stale state carried over a reconnect — fresh frames
-          // will repopulate it.
-          state = null;
           _lastFencingState = null;
           _lastIgnitionOn = null;
           _client?.subscribe(
             destination: AppConfig.wsTopicTelemetryMachine(machineId),
             callback: handleTelemetryFrame,
           );
+          onSubscribed();
         },
         onDisconnect: (frame) {
           debugPrint('TelemetrySocket: disconnected (STOMP)');
-          state = null;
+          _retainDecision();
           _scheduleReconnect();
         },
         onStompError: (frame) {
           debugPrint('TelemetrySocket: STOMP error received');
-          state = null;
+          _retainDecision();
           _scheduleReconnect();
         },
         onWebSocketError: (error) {
           // SEC-08: Don't log error details — may contain connection info.
           debugPrint('TelemetrySocket: WebSocket error');
-          state = null;
+          _retainDecision();
           _scheduleReconnect();
         },
         onWebSocketDone: () {
@@ -136,7 +136,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
           // onDisconnect entirely. Clear state so the UI falls back to
           // the REST snapshot instead of showing frozen telemetry.
           debugPrint('TelemetrySocket: WebSocket done — clearing stale state');
-          state = null;
+          _retainDecision();
           _scheduleReconnect();
         },
       ),
@@ -145,12 +145,47 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
   }
 
   @visibleForTesting
+  void onSubscribed() {
+    // The first subscription must also close the REST/socket connect race: a
+    // decision committed just before SUBSCRIBE would otherwise wait for the next frame.
+    _ref.invalidate(machineTelemetryProvider(machineId));
+  }
+
+  void _retainDecision() {
+    if (_disposed) return;
+    final previous = state;
+    state = previous?.machineStatus == null
+        ? null
+        : Telemetry(
+            deviceId: previous!.deviceId,
+            machineStatus: previous.machineStatus,
+          );
+  }
+
+  @visibleForTesting
   void handleTelemetryFrame(StompFrame frame) {
     try {
-      if (frame.body == null) return;
+      if (_disposed || frame.body == null) return;
       final json = jsonDecode(frame.body!) as Map<String, dynamic>;
       final frameMachineId = json['machineId'] as String?;
       if (frameMachineId != machineId) return;
+      final incoming = Telemetry.fromJson(json);
+      var prev = state;
+      if (prev != null && prev.differentBinding(incoming)) {
+        final unorderedBinding =
+            incoming.machineStatus?.boundAt == null ||
+            prev.machineStatus?.boundAt == null;
+        if (!incoming.newerBindingThan(prev) && !unorderedBinding) return;
+        // A frame without a status snapshot cannot be ordered by boundAt.
+        // Adopt the topic's current device identity, discard prior measurements,
+        // and reconcile once against the authorized REST snapshot.
+        if (unorderedBinding) {
+          _ref.invalidate(machineTelemetryProvider(machineId));
+        }
+        prev = null;
+        _lastIgnitionOn = null;
+        _lastFencingState = null;
+      }
       final fencingState = json['fencingState'] as String?;
       final ignitionOn = json['ignitionOn'] as bool?;
       final fencingChanged =
@@ -167,22 +202,62 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
         _ref.invalidate(machineDetailProvider(machineId));
         _ref.invalidate(machineListProvider);
       }
-      final incoming = Telemetry.fromJson(json);
       // Merge with existing state — GPS packets arrive with null for
       // battery/voltage/gsm/charging/ignition, so we keep the last known
       // values for fields that are null in the new frame.
-      final prev = state;
+      final statusOnly =
+          incoming.machineStatus != null && incoming.timestamp == null;
+      final observedAt = incoming.timestamp;
+      bool acceptsObservation(Object? value, DateTime? previousAt) =>
+          value != null &&
+          observedAt != null &&
+          (previousAt == null || observedAt.isAfter(previousAt));
+      final acceptsAcc = acceptsObservation(
+        incoming.ignitionOn,
+        prev?.ignitionUpdatedAt,
+      );
+      final acceptsVoltage = acceptsObservation(
+        incoming.voltage,
+        prev?.voltageUpdatedAt,
+      );
+      final acceptsBattery = acceptsObservation(
+        incoming.battery,
+        prev?.batteryUpdatedAt,
+      );
+      final acceptsCharging = acceptsObservation(
+        incoming.charging,
+        prev?.chargingUpdatedAt,
+      );
+      final acceptsGsm = acceptsObservation(
+        incoming.gsmSignal,
+        prev?.gsmUpdatedAt,
+      );
       state = Telemetry(
+        machineStatus: prev == null
+            ? incoming.machineStatus
+            : prev.mergedStatus(incoming),
         id: incoming.id ?? prev?.id,
         deviceId: incoming.deviceId ?? prev?.deviceId,
         imei: incoming.imei ?? prev?.imei,
-        voltage: incoming.voltage ?? prev?.voltage,
-        battery: incoming.battery ?? prev?.battery,
-        gsmSignal: incoming.gsmSignal ?? prev?.gsmSignal,
-        charging: incoming.charging ?? prev?.charging,
-        ignitionOn: incoming.ignitionOn ?? prev?.ignitionOn,
-        timestamp: incoming.timestamp ?? prev?.timestamp,
-        receivedAt: DateTime.now(),
+        voltage: acceptsVoltage ? incoming.voltage : prev?.voltage,
+        voltageUpdatedAt: acceptsVoltage ? observedAt : prev?.voltageUpdatedAt,
+        battery: acceptsBattery ? incoming.battery : prev?.battery,
+        batteryUpdatedAt: acceptsBattery ? observedAt : prev?.batteryUpdatedAt,
+        gsmSignal: acceptsGsm ? incoming.gsmSignal : prev?.gsmSignal,
+        gsmUpdatedAt: acceptsGsm ? observedAt : prev?.gsmUpdatedAt,
+        charging: acceptsCharging ? incoming.charging : prev?.charging,
+        chargingUpdatedAt: acceptsCharging
+            ? observedAt
+            : prev?.chargingUpdatedAt,
+        ignitionOn: acceptsAcc ? incoming.ignitionOn : prev?.ignitionOn,
+        ignitionUpdatedAt: acceptsAcc ? observedAt : prev?.ignitionUpdatedAt,
+        timestamp:
+            observedAt != null &&
+                (prev?.timestamp == null ||
+                    observedAt.isAfter(prev!.timestamp!))
+            ? observedAt
+            : prev?.timestamp ?? observedAt,
+        receivedAt: statusOnly ? prev?.receivedAt : DateTime.now(),
       );
       if (prev == null) {
         debugPrint('TelemetrySocket: first frame received for $machineId');
@@ -203,6 +278,7 @@ class TelemetrySocketController extends StateNotifier<Telemetry?> {
   }
 
   void disconnect() {
+    state = null;
     _backoff.reset();
     _reconnectTimer?.cancel();
     _client?.deactivate();

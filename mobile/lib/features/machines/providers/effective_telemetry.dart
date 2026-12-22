@@ -1,7 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yantrago/models/machine.dart';
 import 'package:yantrago/models/telemetry.dart';
+
+/// Expire cached decisions even if the socket goes silent. No HTTP polling.
+final statusFreshProvider = Provider.autoDispose.family<bool, DateTime>((
+  ref,
+  deadline,
+) {
+  final remaining = deadline.difference(DateTime.now());
+  if (remaining <= Duration.zero) return false;
+  final timer = Timer(remaining, ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return true;
+});
 
 /// Shared REST + live-socket telemetry merge.
 ///
@@ -46,44 +60,99 @@ Telemetry effectiveTelemetry({
 /// per field only when the frame is usable; null live fields never
 /// erase a REST value. REST-sourced ACC is dropped when stale (older
 /// than [kAccFreshnessWindow] or never timestamped) so consumers never
-/// mistake a dead device's last state for a current one; live-sourced
-/// ACC is fresh by definition (the usability guard).
+/// mistake a dead device's last state for a current one. Live ACC and raw
+/// measurements are ordered by their independent observation times.
 Telemetry mergeLiveTelemetry({required Telemetry rest, Telemetry? live}) {
+  if (live != null && rest.differentBinding(live)) {
+    if (live.newerBindingThan(rest)) {
+      rest = Telemetry.empty;
+    } else {
+      live = null;
+    }
+  }
+  final decision = rest.mergedStatus(live);
   final freshLive = isLiveTelemetryUsable(live, rest) ? live : null;
   final freshRestIgnition = isAccFresh(rest.ignitionUpdatedAt)
       ? rest.ignitionOn
       : null;
+  final freshLiveIgnition =
+      freshLive != null && isAccFresh(freshLive.ignitionUpdatedAt)
+      ? freshLive.ignitionOn
+      : null;
+  final liveAccNewer =
+      freshLiveIgnition != null &&
+      (rest.ignitionUpdatedAt == null ||
+          freshLive!.ignitionUpdatedAt == null ||
+          !freshLive.ignitionUpdatedAt!.isBefore(rest.ignitionUpdatedAt!));
   if (freshLive == null) {
-    return freshRestIgnition == rest.ignitionOn
+    return freshRestIgnition == rest.ignitionOn &&
+            decision == rest.machineStatus
         ? rest
         : Telemetry(
             id: rest.id,
-            deviceId: rest.deviceId,
+            deviceId: rest.deviceId ?? live?.deviceId,
+            machineStatus: decision,
             imei: rest.imei,
             voltage: rest.voltage,
             battery: rest.battery,
             gsmSignal: rest.gsmSignal,
             charging: rest.charging,
+            batteryUpdatedAt: rest.batteryUpdatedAt,
+            voltageUpdatedAt: rest.voltageUpdatedAt,
+            chargingUpdatedAt: rest.chargingUpdatedAt,
+            gsmUpdatedAt: rest.gsmUpdatedAt,
             ignitionOn: freshRestIgnition,
             ignitionUpdatedAt: rest.ignitionUpdatedAt,
             timestamp: rest.timestamp,
             receivedAt: rest.receivedAt,
           );
   }
+  final usableLive = freshLive;
+  bool liveFieldNewer(DateTime? exactLive, DateTime? exactRest) {
+    final liveAt = exactLive ?? usableLive.timestamp;
+    final restAt = exactRest ?? rest.timestamp;
+    return liveAt != null && (restAt == null || !liveAt.isBefore(restAt));
+  }
+
+  final useLiveVoltage =
+      freshLive.voltage != null &&
+      liveFieldNewer(freshLive.voltageUpdatedAt, rest.voltageUpdatedAt);
+  final useLiveBattery =
+      freshLive.battery != null &&
+      liveFieldNewer(freshLive.batteryUpdatedAt, rest.batteryUpdatedAt);
+  final useLiveGsm =
+      freshLive.gsmSignal != null &&
+      liveFieldNewer(freshLive.gsmUpdatedAt, rest.gsmUpdatedAt);
+  final useLiveCharging =
+      freshLive.charging != null &&
+      liveFieldNewer(freshLive.chargingUpdatedAt, rest.chargingUpdatedAt);
   return Telemetry(
-    id: freshLive.id ?? rest.id,
-    deviceId: freshLive.deviceId ?? rest.deviceId,
-    imei: freshLive.imei ?? rest.imei,
-    voltage: freshLive.voltage ?? rest.voltage,
-    battery: freshLive.battery ?? rest.battery,
-    gsmSignal: freshLive.gsmSignal ?? rest.gsmSignal,
-    charging: freshLive.charging ?? rest.charging,
-    ignitionOn: freshLive.ignitionOn ?? freshRestIgnition,
-    ignitionUpdatedAt: freshLive.ignitionOn != null
-        ? (freshLive.timestamp ?? rest.ignitionUpdatedAt)
+    machineStatus: decision,
+    id: usableLive.id ?? rest.id,
+    deviceId: usableLive.deviceId ?? rest.deviceId,
+    imei: usableLive.imei ?? rest.imei,
+    voltage: useLiveVoltage ? usableLive.voltage : rest.voltage,
+    voltageUpdatedAt: useLiveVoltage
+        ? usableLive.voltageUpdatedAt ?? usableLive.timestamp
+        : rest.voltageUpdatedAt,
+    battery: useLiveBattery ? usableLive.battery : rest.battery,
+    batteryUpdatedAt: useLiveBattery
+        ? usableLive.batteryUpdatedAt ?? usableLive.timestamp
+        : rest.batteryUpdatedAt,
+    gsmSignal: useLiveGsm ? usableLive.gsmSignal : rest.gsmSignal,
+    gsmUpdatedAt: useLiveGsm
+        ? usableLive.gsmUpdatedAt ?? usableLive.timestamp
+        : rest.gsmUpdatedAt,
+    charging: useLiveCharging ? usableLive.charging : rest.charging,
+    chargingUpdatedAt: useLiveCharging
+        ? usableLive.chargingUpdatedAt ?? usableLive.timestamp
+        : rest.chargingUpdatedAt,
+    ignitionOn: liveAccNewer ? freshLiveIgnition : freshRestIgnition,
+    ignitionUpdatedAt: liveAccNewer
+        ? usableLive.ignitionUpdatedAt
         : rest.ignitionUpdatedAt,
-    timestamp: freshLive.timestamp ?? rest.timestamp,
-    receivedAt: freshLive.receivedAt,
+    timestamp: usableLive.timestamp ?? rest.timestamp,
+    receivedAt: usableLive.receivedAt,
   );
 }
 

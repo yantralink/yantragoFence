@@ -123,5 +123,41 @@ void main() {
 
       expect(telemetry.ignitionOn, isNull);
     });
+
+    test(
+      'validForMs creates a countdown independent of the absolute clock',
+      () {
+        final before = DateTime.now();
+        final telemetry = Telemetry.fromJson({
+          'machineStatus': {
+            'revision': 1,
+            'rulesVersion': 1,
+            'fenceFault': 'ON',
+            'charging': 'OFF',
+            'validUntil': '2000-01-01T00:00:00Z',
+            'validForMs': 60000,
+          },
+          'batteryObservedAt': '2026-12-22T12:00:00Z',
+          'voltageObservedAt': '2026-12-22T12:01:00Z',
+        });
+        final status = telemetry.machineStatus!;
+        expect(status.validUntil!.year, 2000);
+        expect(status.validForMs, 60000);
+        expect(
+          telemetry.batteryUpdatedAt!.microsecondsSinceEpoch,
+          DateTime.utc(2026, 12, 22, 12).microsecondsSinceEpoch,
+        );
+        expect(
+          telemetry.voltageUpdatedAt!.microsecondsSinceEpoch,
+          DateTime.utc(2026, 12, 22, 12, 1).microsecondsSinceEpoch,
+        );
+        expect(
+          status.clientValidUntil!.isAfter(
+            before.add(const Duration(seconds: 59)),
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 }
