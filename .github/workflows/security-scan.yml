@@ -36,7 +36,7 @@ on:
       # Workflows
       - '.github/workflows/security-scan.yml'
       - '.github/workflows/build-apk.yml'
-      - '.github/workflows/deploy-production.yml'
+      - '.github/workflows/deploy-production.yml.disabled'
       - '.github/workflows/deploy-staging.yml'
   workflow_dispatch:
 

@@ -1,4 +1,11 @@
-# Deploy Staging — build JARs in CI, upload to Vultr server, restart services
+# Deploy Live Server — build JARs in CI, upload to the live Vultr server,
+# restart services.
+#
+# IMPORTANT: despite the historical file/secret names, this is currently the
+# live yantrago.com deployment path. Operational evidence indicates that
+# STAGING_HOST points at the single live server; no separate staging server is
+# verified. deploy-production.yml is archived as deploy-production.yml.disabled
+# and is not part of routine deployment.
 #
 # Server layout (see /opt/yantrago):
 #   backend/app.jar, gateway/app.jar — run as systemd services
@@ -6,9 +13,9 @@
 #   config/ — application-prod.yml, push.env, etc. (managed on the server)
 #
 # There is no Docker on the server: CI builds the bootJars, uploads them
-# over SCP, and restarts the systemd services. Flyway migrations (V49/V50)
-# apply automatically when the backend boots.
-name: Deploy Staging
+# over SCP, and restarts the systemd services. Flyway migrations apply
+# automatically when the backend boots.
+name: Deploy Live Server
 
 on:
   push:
@@ -20,8 +27,10 @@ permissions:
 
 jobs:
   deploy:
-    name: Deploy to Staging
+    name: Deploy to Live Server
     runs-on: ubuntu-latest
+    # Keep this environment name unchanged: the live-deployment secrets are
+    # already stored in the GitHub "staging" environment.
     environment: staging
 
     steps:

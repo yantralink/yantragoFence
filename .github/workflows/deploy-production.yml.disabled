@@ -1,5 +1,13 @@
-# Deploy Production — build JARs in CI, upload to the production server,
-# restart services. Same proven flow as deploy-staging.yml, different host.
+# Deploy Dedicated Production — manual-only workflow for a future separate
+# production server.
+#
+# IMPORTANT: this is not the routine live deployment path today. The live
+# yantrago.com server is deployed by deploy-staging.yml (displayed as
+# "Deploy Live Server"). This workflow's production secrets/host are not
+# currently verified, and its automatic runs historically failed before upload.
+# It is archived with a .disabled extension so GitHub does not run it. If a
+# separate production server is created later, verify these secrets/host first,
+# restore the .yml extension and test the workflow manually before automation.
 #
 # Server layout (see /opt/yantrago):
 #   backend/app.jar, gateway/app.jar — systemd services
@@ -7,13 +15,9 @@
 #   config/ — application-prod.yml, push.env, etc. (managed on the server)
 #
 # Flyway migrations apply automatically when the backend boots.
-name: Deploy Production
+name: Deploy Dedicated Production (Manual)
 
 on:
-  release:
-    types: [published]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
