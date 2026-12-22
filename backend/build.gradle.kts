@@ -24,6 +24,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-amqp")       // RabbitMQ
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-mail")
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
 
     // JWT
     implementation("io.jsonwebtoken:jjwt-api:0.11.5")
@@ -60,6 +61,14 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+tasks.register<JavaExec>("validateMachineStatusRules") {
+    group = "verification"
+    description = "Validate a BR05 rules file without starting Spring or changing active rules"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.yantrago.api.service.machinestatus.RuleFileValidator")
+    workingDir = rootProject.projectDir
 }
 
 // Sync Flyway migrations from database/migrations/ into the classpath.

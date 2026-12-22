@@ -67,6 +67,27 @@ class CanonicalAlertServiceTest {
     }
 
     @Test
+    void configurationReconciliationOpensSilentlyAndPreservesExistingIncident() {
+        when(machineRepository.findById(machineId)).thenReturn(Optional.of(createMachine(orgId)));
+        when(alertRepository.save(any(Alert.class))).thenAnswer(i -> i.getArgument(0));
+        Alert opened = canonicalAlertService.reconcileFenceFault(orgId, machineId, Instant.now(), 20d);
+        assertEquals("OPEN", opened.getIncidentState());
+        when(alertRepository.findOpenIncident(orgId, machineId, "FENCE_FAULT")).thenReturn(Optional.of(opened));
+        assertSame(opened, canonicalAlertService.reconcileFenceFault(orgId, machineId, Instant.now(), 20d));
+        assertEquals(1, opened.getOccurrenceCount());
+        verify(alertRepository).save(any(Alert.class));
+        verifyNoInteractions(jdbcTemplate);
+    }
+
+    @Test
+    void refusesReconciliationForAnotherTenant() {
+        when(machineRepository.findById(machineId)).thenReturn(Optional.of(createMachine(UUID.randomUUID())));
+        assertThrows(IllegalStateException.class,
+                () -> canonicalAlertService.reconcileFenceFault(orgId, machineId, Instant.now(), 20d));
+        verifyNoInteractions(alertRepository, jdbcTemplate);
+    }
+
+    @Test
     @DisplayName("processAlertEvent should create new open incident when none exists")
     void processAlertEvent_shouldCreateNewIncident() {
         when(machineRepository.findById(machineId)).thenReturn(Optional.of(createMachine(orgId)));

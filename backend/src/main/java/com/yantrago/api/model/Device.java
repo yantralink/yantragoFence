@@ -3,11 +3,14 @@ package com.yantrago.api.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate
 @Table(name = "devices", indexes = {
         @jakarta.persistence.Index(name = "idx_devices_organization_id", columnList = "organization_id"),
         @jakarta.persistence.Index(name = "idx_devices_machine_id", columnList = "machine_id"),
@@ -69,6 +72,45 @@ public class Device extends BaseEntity {
     // Drives mobile freshness: older than the freshness window = status unknown.
     @Column(name = "ignition_updated_at")
     private LocalDateTime ignitionUpdatedAt;
+
+    // Telemetry writes these under the device lock; JPA is read-only here.
+    @Column(name = "battery_observed_at", insertable = false, updatable = false)
+    private Instant batteryObservedAt;
+    @Column(name = "voltage_observed_at", insertable = false, updatable = false)
+    private Instant voltageObservedAt;
+    @Column(name = "charging_observed_at", insertable = false, updatable = false)
+    private Instant chargingObservedAt;
+    @Column(name = "gsm_observed_at", insertable = false, updatable = false)
+    private Instant gsmObservedAt;
+    @Column(name = "status_bound_at", insertable = false, updatable = false)
+    private Instant statusBoundAt;
+    @Column(name = "status_evaluated_at", insertable = false, updatable = false)
+    private Instant statusEvaluatedAt;
+    @Column(name = "status_next_expiry", insertable = false, updatable = false)
+    private Instant statusNextExpiry;
+    @Column(name = "status_server_owned", insertable = false, updatable = false)
+    private boolean statusServerOwned;
+    @Column(name = "status_fault", insertable = false, updatable = false)
+    private String statusFault;
+    @Column(name = "status_charging", insertable = false, updatable = false)
+    private String statusCharging;
+    @Column(name = "status_rules_version", insertable = false, updatable = false)
+    private long statusRulesVersion;
+    @Column(name = "status_revision", insertable = false, updatable = false)
+    private long statusRevision;
+
+    public Instant getBatteryObservedAt() { return batteryObservedAt; }
+    public Instant getVoltageObservedAt() { return voltageObservedAt; }
+    public Instant getChargingObservedAt() { return chargingObservedAt; }
+    public Instant getGsmObservedAt() { return gsmObservedAt; }
+    public Instant getStatusBoundAt() { return statusBoundAt; }
+    public Instant getStatusEvaluatedAt() { return statusEvaluatedAt; }
+    public Instant getStatusNextExpiry() { return statusNextExpiry; }
+    public boolean isStatusServerOwned() { return statusServerOwned; }
+    public String getStatusFault() { return statusFault; }
+    public String getStatusCharging() { return statusCharging; }
+    public long getStatusRulesVersion() { return statusRulesVersion; }
+    public long getStatusRevision() { return statusRevision; }
 
     public java.util.UUID getOrganizationId() { return organizationId; }
     public void setOrganizationId(java.util.UUID organizationId) { this.organizationId = organizationId; }

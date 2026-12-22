@@ -1,0 +1,16 @@
+machine-status:
+  version: 1
+  fence-fault:
+    enabled: true
+    require-acc-on: true
+    conditions:
+      - battery-percentages: [20]
+      - battery-percentages: [0]
+        minimum-voltage: 10.0
+  charging:
+    enabled: true
+    require-acc-on: false
+    conditions:
+      - battery-percentages: [40]
+      - battery-percentages: [0]
+        minimum-voltage: 10.0

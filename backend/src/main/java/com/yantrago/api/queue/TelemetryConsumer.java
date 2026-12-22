@@ -1,22 +1,27 @@
 package com.yantrago.api.queue;
 
+import com.yantrago.api.dto.machine.MachineStatusSnapshot;
 import com.yantrago.api.service.AlertGenerationService;
 import com.yantrago.api.service.BatteryStateAlertService;
 import com.yantrago.api.service.DeviceResolverService;
 import com.yantrago.api.service.TelemetryService;
+import com.yantrago.api.service.machinestatus.MachineStatusProcessor;
 import com.yantrago.api.websocket.TelemetryBroadcastService;
 import com.yantrago.shared.queue.QueueNames;
 import com.yantrago.shared.queue.TelemetryMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
+import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,23 +46,35 @@ public class TelemetryConsumer {
     private final AlertGenerationService alertGenerationService;
     private final BatteryStateAlertService batteryStateAlertService;
     private final JdbcTemplate jdbcTemplate;
+    private final MachineStatusProcessor status;
+    private final TelemetryRecovery recovery;
+    private final RetryTemplate statusRetry = RetryTemplate.builder().maxAttempts(3)
+            .exponentialBackoff(100, 2, 500).build();
 
     public TelemetryConsumer(TelemetryService telemetryService,
                              TelemetryBroadcastService telemetryBroadcastService,
                              DeviceResolverService deviceResolverService,
                              AlertGenerationService alertGenerationService,
                              BatteryStateAlertService batteryStateAlertService,
-                             JdbcTemplate jdbcTemplate) {
+                             JdbcTemplate jdbcTemplate, @Nullable MachineStatusProcessor status,
+                             @Nullable TelemetryRecovery recovery) {
         this.telemetryService = telemetryService;
         this.telemetryBroadcastService = telemetryBroadcastService;
         this.deviceResolverService = deviceResolverService;
         this.alertGenerationService = alertGenerationService;
         this.batteryStateAlertService = batteryStateAlertService;
         this.jdbcTemplate = jdbcTemplate;
+        this.status = status;
+        this.recovery = recovery;
+        if (status != null && recovery == null) throw new IllegalArgumentException("Telemetry recovery required");
     }
 
     @RabbitListener(queues = QueueNames.TELEMETRY_QUEUE)
     public void handleTelemetry(TelemetryMessage message) {
+        if (status != null) {
+            ingestWithStatus(message);
+            return;
+        }
         log.debug("Received telemetry: deviceId={} imei={} voltage={} battery={} gsm={}",
                 message.getDeviceId(), message.getImei(),
                 message.getVoltage(), message.getBattery(), message.getGsmSignal());
@@ -80,35 +97,7 @@ public class TelemetryConsumer {
                     ? LocalDateTime.ofInstant(message.getTimestamp(), ZoneOffset.UTC)
                     : LocalDateTime.now();
 
-            // Batch insert expects rows as:
-            // [id, orgId, deviceId, machineId, imei, value, recordedAt, receivedAt]
-
-            if (message.getVoltage() != null) {
-                List<Object[]> voltageRows = new ArrayList<>();
-                voltageRows.add(new Object[]{
-                        UUID.randomUUID(), orgId, message.getDeviceId(), machineId, imei,
-                        message.getVoltage(), recordedAt, LocalDateTime.now()
-                });
-                telemetryService.storeVoltageReadings(voltageRows);
-            }
-
-            if (message.getBattery() != null) {
-                List<Object[]> batteryRows = new ArrayList<>();
-                batteryRows.add(new Object[]{
-                        UUID.randomUUID(), orgId, message.getDeviceId(), machineId, imei,
-                        message.getBattery(), recordedAt, LocalDateTime.now()
-                });
-                telemetryService.storeBatteryReadings(batteryRows);
-            }
-
-            if (message.getGsmSignal() != null) {
-                List<Object[]> gsmRows = new ArrayList<>();
-                gsmRows.add(new Object[]{
-                        UUID.randomUUID(), orgId, message.getDeviceId(), machineId, imei,
-                        message.getGsmSignal(), recordedAt, LocalDateTime.now()
-                });
-                telemetryService.storeGsmReadings(gsmRows);
-            }
+            persistHistory(message, orgId, machineId, imei, recordedAt);
 
             log.debug("Persisted telemetry for device={}", message.getDeviceId());
 
@@ -125,16 +114,17 @@ public class TelemetryConsumer {
 
             // Update latest device state on the devices table for fast API lookup.
             // Only update fields that are present in the message (null = no data).
-            boolean deviceStateUpdated = updateDeviceState(message.getDeviceId(), message.getBattery(),
-                    message.getCharging(), message.getGsmSignal(),
-                    message.getVoltage(), message.getIgnitionOn(), recordedAt);
+            var snapshot = updateDeviceState(message, orgId, machineId, recordedAt);
+            boolean rejectedBattery = message.getBattery() != null && snapshot == null;
 
-            // Broadcast to WebSocket subscribers via /topic/telemetry/{machineId}
+            // Broadcast to WebSocket subscribers via /topic/telemetry/{machineId}.
+            // A rejected delayed battery is omitted so client-side merging keeps
+            // the newer stored value; independent fields still follow the legacy contract.
             telemetryBroadcastService.broadcastTelemetry(
                     machineId, message.getDeviceId(),
-                    message.getVoltage(), message.getBattery(), message.getGsmSignal(),
+                    message.getVoltage(), rejectedBattery ? null : message.getBattery(), message.getGsmSignal(),
                     message.getCharging(), message.getIgnitionOn(), recordedAt,
-                    message.getFencingState()
+                    message.getFencingState(), snapshot
             );
 
             // Battery-state transition detection (0/20/40% = fence fault).
@@ -142,7 +132,7 @@ public class TelemetryConsumer {
             // Skipped when the state update failed: devices.battery_pct would
             // still hold the stale value, so evaluating against it could emit
             // a phantom transition + duplicate push on every heartbeat.
-            if (deviceStateUpdated && message.getBattery() != null) {
+            if (snapshot != null) {
                 try {
                     Instant observedAt = message.getTimestamp() != null
                             ? message.getTimestamp()
@@ -168,6 +158,58 @@ public class TelemetryConsumer {
             log.error("Failed to persist telemetry for deviceId={}: {}",
                     message.getDeviceId(), e.getMessage(), e);
         }
+    }
+
+    private void ingestWithStatus(TelemetryMessage message) {
+        Instant at = message.getTimestamp() == null ? Instant.now() : message.getTimestamp();
+        LocalDateTime recorded = LocalDateTime.ofInstant(at, ZoneOffset.UTC);
+        // Retry the entire transaction, never just the incident after the baseline has advanced.
+        MachineStatusProcessor.Committed result;
+        try {
+            result = statusRetry.execute(context -> status.ingest(message,
+                    binding -> persistHistory(message, binding.organizationId(), binding.machineId(), binding.imei(), recorded),
+                    binding -> updateRelayState(message.getDeviceId(), binding.organizationId(),
+                            message.getFencingState(), recorded)));
+        } catch (RuntimeException failure) {
+            recovery.park(message, failure);
+            return;
+        }
+        if (result == null) return;
+        UUID machine = result.binding().machineId();
+        if (machine == null) return;
+        try {
+            if (result.battery() == null && result.voltage() == null && result.acc() == null
+                    && result.charging() == null && result.gsm() == null && result.relay() == null) {
+                telemetryBroadcastService.broadcastStatus(machine, message.getDeviceId(), result.status());
+                return;
+            }
+            telemetryBroadcastService.broadcastTelemetry(machine, message.getDeviceId(), result.voltage(),
+                    result.battery(), result.gsm(), result.charging(), result.acc(), recorded, result.relay(), result.status());
+        } catch (RuntimeException ex) {
+            log.warn("Committed telemetry broadcast failed for machine={}", machine, ex);
+        }
+        try {
+            alertGenerationService.evaluateAlertsForMachine(result.binding().organizationId(), machine);
+        } catch (RuntimeException ex) {
+            log.warn("Alert evaluation failed for machine={}", machine, ex);
+        }
+    }
+
+    private void persistHistory(TelemetryMessage message, UUID org, UUID machine, String imei, LocalDateTime at) {
+        if (message.getVoltage() != null) {
+            telemetryService.storeVoltageReadings(row(message.getDeviceId(), org, machine, imei, message.getVoltage(), at));
+        }
+        if (message.getBattery() != null) {
+            telemetryService.storeBatteryReadings(row(message.getDeviceId(), org, machine, imei, message.getBattery(), at));
+        }
+        if (message.getGsmSignal() != null) {
+            telemetryService.storeGsmReadings(row(message.getDeviceId(), org, machine, imei, message.getGsmSignal(), at));
+        }
+    }
+
+    private List<Object[]> row(UUID device, UUID org, UUID machine, String imei, Number value, LocalDateTime at) {
+        return List.<Object[]>of(new Object[]{UUID.randomUUID(), org, device, machine, imei, value, at,
+                LocalDateTime.now(ZoneOffset.UTC)});
     }
 
     /**
@@ -198,43 +240,63 @@ public class TelemetryConsumer {
 
     /**
      * Updates the latest device state (battery_pct, charging, gsm_signal,
-     * voltage, ignition_on, last_telemetry_at) on the devices table. Uses
-     * COALESCE so that null fields in the message do not overwrite existing
-     * values.
+     * voltage, ignition_on, last_telemetry_at) on the devices table. Each
+     * observation is ordered independently so a delayed packet cannot replace
+     * a newer value for an unrelated input.
      *
      * Per AGENTS.md rule 7: this is a RabbitMQ consumer with no HTTP/JWT context;
      * the deviceId is trusted because it was resolved from the device's IMEI
      * by the gateway's device mapping cache.
      */
-    private boolean updateDeviceState(UUID deviceId, Double battery,
-                                       Boolean charging, Integer gsmSignal,
-                                       Double voltage, Boolean ignitionOn, LocalDateTime recordedAt) {
+    private MachineStatusSnapshot updateDeviceState(TelemetryMessage message, UUID orgId, UUID machineId,
+                                                     LocalDateTime recordedAt) {
+        Timestamp observed = Timestamp.from(recordedAt.toInstant(ZoneOffset.UTC));
+        updateObservation("voltage", "voltage_observed_at", message.getVoltage(), observed,
+                message.getDeviceId(), orgId, machineId);
+        updateObservation("gsm_signal", "gsm_observed_at", message.getGsmSignal(), observed,
+                message.getDeviceId(), orgId, machineId);
+        updateObservation("charging", "charging_observed_at", message.getCharging(), observed,
+                message.getDeviceId(), orgId, machineId);
+        updateObservation("ignition_on", "ignition_updated_at", message.getIgnitionOn(), observed,
+                message.getDeviceId(), orgId, machineId);
+        jdbcTemplate.update("""
+                UPDATE devices SET last_telemetry_at=?, updated_at=now()
+                WHERE id=? AND organization_id=? AND machine_id IS NOT DISTINCT FROM ?
+                  AND (last_telemetry_at IS NULL OR ? > last_telemetry_at)
+                  AND (status_bound_at IS NULL OR ? >= status_bound_at)
+                  AND ? <= now() + interval '30 seconds'
+                """, observed, message.getDeviceId(), orgId, machineId, observed, observed, observed);
+        if (message.getBattery() == null) return null;
+        // Return the exact committed revision without a second, racing SELECT. An older,
+        // pre-binding or future-skewed battery report must not claim a newer revision.
         try {
-            // ignition_updated_at advances only when the message actually
-            // carries ACC — it is the freshness timestamp the mobile app
-            // uses to expire a stale ON/OFF display. Null ignitionOn (GPS-
-            // only frames) must not touch it, hence the COALESCE on a
-            // conditional value.
-            LocalDateTime ignitionUpdatedAt = ignitionOn != null ? recordedAt : null;
-            jdbcTemplate.update(
-                    "UPDATE devices SET " +
-                            "battery_pct = COALESCE(?, battery_pct), " +
-                            "charging = COALESCE(?, charging), " +
-                            "gsm_signal = COALESCE(?, gsm_signal), " +
-                            "voltage = COALESCE(?, voltage), " +
-                            "ignition_on = COALESCE(?, ignition_on), " +
-                            "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
-                            "last_telemetry_at = ?, " +
-                            "updated_at = now() " +
-                            "WHERE id = ?",
-                    battery, charging, gsmSignal, voltage, ignitionOn, ignitionUpdatedAt, recordedAt, deviceId
-            );
-            log.debug("Updated device state: deviceId={} battery={} charging={} gsm={} voltage={} ignition={}",
-                    deviceId, battery, charging, gsmSignal, voltage, ignitionOn);
-            return true;
-        } catch (Exception e) {
-            log.error("Failed to update device state for deviceId={}: {}", deviceId, e.getMessage());
-            return false;
+            return jdbcTemplate.queryForObject("""
+                    UPDATE devices SET battery_pct=?, battery_observed_at=?,
+                      status_revision=status_revision+1, status_server_owned=false, updated_at=now()
+                    WHERE id=? AND organization_id=? AND machine_id IS NOT DISTINCT FROM ?
+                      AND (battery_observed_at IS NULL OR ? > battery_observed_at)
+                      AND (status_bound_at IS NULL OR ? >= status_bound_at)
+                      AND ? <= now() + interval '30 seconds'
+                    RETURNING status_revision,battery_observed_at,status_bound_at
+                    """, (rs, row) -> {
+                Timestamp bound = rs.getTimestamp("status_bound_at");
+                return MachineStatusSnapshot.legacy(message.getBattery(), rs.getLong("status_revision"),
+                        rs.getTimestamp("battery_observed_at").toInstant(), bound == null ? null : bound.toInstant());
+            }, message.getBattery(), observed, message.getDeviceId(), orgId, machineId,
+                    observed, observed, observed);
+        } catch (EmptyResultDataAccessException rejected) {
+            return null;
         }
+    }
+
+    private void updateObservation(String column, String observedColumn, Object value, Timestamp observed,
+                                   UUID deviceId, UUID orgId, UUID machineId) {
+        if (value == null) return;
+        jdbcTemplate.update("UPDATE devices SET " + column + "=?, " + observedColumn + "=?, updated_at=now() " +
+                "WHERE id=? AND organization_id=? AND machine_id IS NOT DISTINCT FROM ? " +
+                "AND (" + observedColumn + " IS NULL OR ? > " + observedColumn + ") " +
+                "AND (status_bound_at IS NULL OR ? >= status_bound_at) " +
+                "AND ? <= now() + interval '30 seconds'",
+                value, observed, deviceId, orgId, machineId, observed, observed, observed);
     }
 }

@@ -70,6 +70,21 @@ public class CanonicalAlertService {
                                     Double observedValue,
                                     String observedUnit,
                                     UUID sourceEventId) {
+        return recordEvent(machineId, alertType, severity, message, triggeredAt, observedValue,
+                observedUnit, sourceEventId, null);
+    }
+
+    /** Configuration reconciliation must never enqueue a customer notification. */
+    @Transactional
+    public Alert reconcileFenceFault(UUID orgId, UUID machineId, Instant at, Double battery) {
+        return recordEvent(machineId, BatteryStateAlertService.ALERT_TYPE_FAULT, "WARNING",
+                "Fence fault detected (configuration reconciliation)", at, battery, "PERCENT",
+                null, java.util.Objects.requireNonNull(orgId));
+    }
+
+    private Alert recordEvent(UUID machineId, String alertType, String severity, String message,
+                              Instant triggeredAt, Double observedValue, String observedUnit,
+                              UUID sourceEventId, UUID reconcileOrg) {
         // Resolve organization from the machine (never from input)
         UUID orgId = machineRepository.findById(machineId)
                 .map(m -> m.getOrganizationId())
@@ -80,6 +95,9 @@ public class CanonicalAlertService {
             return null;
         }
 
+        if (reconcileOrg != null && !reconcileOrg.equals(orgId)) {
+            throw new IllegalStateException("Machine organization changed during reconciliation");
+        }
         String incidentKey = buildIncidentKey(orgId, machineId, alertType);
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         LocalDateTime observedAt = triggeredAt != null
@@ -88,6 +106,7 @@ public class CanonicalAlertService {
 
         // Check for existing open incident
         Alert existing = alertRepository.findOpenIncident(orgId, machineId, alertType).orElse(null);
+        if (existing != null && reconcileOrg != null) return existing;
 
         Alert alert;
         String incidentState;
@@ -132,7 +151,7 @@ public class CanonicalAlertService {
         }
 
         // Write outbox event in the same transaction
-        writeOutboxEvent(alert, incidentState, triggeredAt, sourceEventId);
+        if (reconcileOrg == null) writeOutboxEvent(alert, incidentState, triggeredAt, sourceEventId);
 
         return alert;
     }

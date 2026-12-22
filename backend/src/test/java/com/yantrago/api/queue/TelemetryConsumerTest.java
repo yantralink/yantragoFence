@@ -1,17 +1,20 @@
 package com.yantrago.api.queue;
 
+import com.yantrago.api.dto.machine.MachineStatusSnapshot;
 import com.yantrago.api.model.Alert;
 import com.yantrago.api.service.AlertGenerationService;
 import com.yantrago.api.service.BatteryStateAlertService;
 import com.yantrago.api.service.DeviceResolverService;
 import com.yantrago.api.service.TelemetryService;
+import com.yantrago.api.service.machinestatus.MachineStatusProcessor;
 import com.yantrago.api.websocket.TelemetryBroadcastService;
 import com.yantrago.shared.queue.TelemetryMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
 import java.time.Instant;
 import java.util.List;
@@ -51,6 +54,10 @@ class TelemetryConsumerTest {
     private final UUID machineId = UUID.randomUUID();
     private final String imei = "123456789012345";
 
+    private static RowMapper<MachineStatusSnapshot> snapshotMapper() {
+        return ArgumentMatchers.any();
+    }
+
     @BeforeEach
     void setUp() {
         telemetryService = mock(TelemetryService.class);
@@ -63,12 +70,48 @@ class TelemetryConsumerTest {
         consumer = new TelemetryConsumer(
                 telemetryService, telemetryBroadcastService,
                 deviceResolverService, alertGenerationService,
-                batteryStateAlertService, jdbcTemplate
+                batteryStateAlertService, jdbcTemplate, null, null
         );
 
         // Default: device resolves successfully
         when(deviceResolverService.resolve(deviceId))
                 .thenReturn(new DeviceResolverService.DeviceInfo(orgId, machineId, imei));
+        when(jdbcTemplate.queryForObject(contains("RETURNING status_revision"),
+                snapshotMapper(), any(Object[].class)))
+                .thenReturn(MachineStatusSnapshot.legacy(60d, 1, Instant.now(), null));
+    }
+
+    @Test
+    void statusPathRetriesBeforeBroadcastAndDoesNotRunTheLegacyWriter() {
+        var processor = mock(MachineStatusProcessor.class);
+        var binding = new DeviceResolverService.DeviceInfo(orgId, machineId, imei);
+        var packet = new TelemetryMessage(deviceId, imei, 10d, null, null, null, true, Instant.now());
+        when(processor.ingest(eq(packet), any(), any()))
+                .thenThrow(new IllegalStateException("transient transaction failure"))
+                .thenReturn(new MachineStatusProcessor.Committed(binding, null, 10d, true, null, null, null, null));
+        var enabled = new TelemetryConsumer(telemetryService, telemetryBroadcastService, deviceResolverService,
+                alertGenerationService, batteryStateAlertService, jdbcTemplate, processor, mock(TelemetryRecovery.class));
+        enabled.handleTelemetry(packet);
+        var order = inOrder(processor, telemetryBroadcastService);
+        order.verify(processor, times(2)).ingest(eq(packet), any(), any());
+        order.verify(telemetryBroadcastService).broadcastTelemetry(eq(machineId), eq(deviceId), eq(10d),
+                isNull(), isNull(), isNull(), eq(true), any(), isNull(), isNull());
+        verifyNoInteractions(deviceResolverService, batteryStateAlertService);
+    }
+
+    @Test
+    void exhaustedStatusFailureIsParkedOnceWithoutBroadcast() {
+        var processor = mock(MachineStatusProcessor.class);
+        var packet = new TelemetryMessage(deviceId, imei, null, 20d, null, Instant.now());
+        var recovery = mock(TelemetryRecovery.class);
+        var failure = new IllegalStateException("outbox unavailable");
+        when(processor.ingest(eq(packet), any(), any())).thenThrow(failure);
+        var enabled = new TelemetryConsumer(telemetryService, telemetryBroadcastService, deviceResolverService,
+                alertGenerationService, batteryStateAlertService, jdbcTemplate, processor, recovery);
+        enabled.handleTelemetry(packet);
+        verify(processor, times(3)).ingest(eq(packet), any(), any());
+        verify(recovery).park(packet, failure);
+        verifyNoInteractions(telemetryBroadcastService, batteryStateAlertService, alertGenerationService);
     }
 
     @Test
@@ -84,19 +127,14 @@ class TelemetryConsumerTest {
         verify(telemetryService).storeBatteryReadings(any());
 
         // Verify device state updated with battery, charging, gsm, voltage, ignition
-        verify(jdbcTemplate).update(
-                eq("UPDATE devices SET " +
-                        "battery_pct = COALESCE(?, battery_pct), " +
-                        "charging = COALESCE(?, charging), " +
-                        "gsm_signal = COALESCE(?, gsm_signal), " +
-                        "voltage = COALESCE(?, voltage), " +
-                        "ignition_on = COALESCE(?, ignition_on), " +
-                        "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
-                        "last_telemetry_at = ?, " +
-                        "updated_at = now() " +
-                        "WHERE id = ?"),
-                eq(60.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId)
+        verify(jdbcTemplate).queryForObject(
+                contains("RETURNING status_revision"), snapshotMapper(),
+                eq(60.0), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any()
         );
+        verify(jdbcTemplate).update(contains("charging=?, charging_observed_at=?"),
+                eq(true), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
+        verify(jdbcTemplate).update(contains("gsm_signal=?, gsm_observed_at=?"),
+                eq(3), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
     }
 
     @Test
@@ -110,7 +148,7 @@ class TelemetryConsumerTest {
 
         verify(telemetryBroadcastService).broadcastTelemetry(
                 eq(machineId), eq(deviceId),
-                eq(null), eq(60.0), eq(3), eq(true), eq(null), any(), eq(null)
+                eq(null), eq(60.0), eq(3), eq(true), eq(null), any(), eq(null), any(MachineStatusSnapshot.class)
         );
     }
 
@@ -124,14 +162,12 @@ class TelemetryConsumerTest {
         consumer.handleTelemetry(msg);
 
         // Verify device state update carries ignition_on = true
-        verify(jdbcTemplate).update(
-                contains("ignition_on = COALESCE(?, ignition_on)"),
-                eq(60.0), eq(true), eq(3), eq(null), eq(true), any(), any(), eq(deviceId)
-        );
+        verify(jdbcTemplate).update(contains("ignition_on=?, ignition_updated_at=?"),
+                eq(true), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
         // Verify broadcast carries ignitionOn = true
         verify(telemetryBroadcastService).broadcastTelemetry(
                 eq(machineId), eq(deviceId),
-                eq(null), eq(60.0), eq(3), eq(true), eq(true), any(), eq(null)
+                eq(null), eq(60.0), eq(3), eq(true), eq(true), any(), eq(null), any(MachineStatusSnapshot.class)
         );
     }
 
@@ -145,14 +181,10 @@ class TelemetryConsumerTest {
 
         consumer.handleTelemetry(msg);
 
-        // Parameter order: battery, charging, gsm, voltage, ignitionOn,
-        // ignitionUpdatedAt, lastTelemetryAt, deviceId. With ACC present,
-        // ignitionUpdatedAt must be the measurement time — never null.
-        verify(jdbcTemplate).update(
-                contains("ignition_updated_at = COALESCE(?, ignition_updated_at)"),
-                eq(60.0), eq(true), eq(3), eq(null), eq(true),
-                argThat(ts -> ts != null), any(), eq(deviceId)
-        );
+        // With ACC present, ignition_updated_at must be the measurement time —
+        // never null or the packet receipt time.
+        verify(jdbcTemplate).update(contains("ignition_on=?, ignition_updated_at=?"),
+                eq(true), argThat(ts -> ts != null), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
     }
 
     @Test
@@ -164,13 +196,9 @@ class TelemetryConsumerTest {
 
         consumer.handleTelemetry(msg);
 
-        // ACC is null — the freshness timestamp parameter must be null so
-        // COALESCE keeps the previous value instead of fabricating freshness.
-        verify(jdbcTemplate).update(
-                anyString(),
-                eq(null), eq(false), eq(null), eq(null), eq(null),
-                eq(null), any(), eq(deviceId)
-        );
+        // ACC is absent — the ignition observation must not be touched at all.
+        verify(jdbcTemplate, never()).update(contains("ignition_on=?, ignition_updated_at=?"),
+                any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -189,7 +217,7 @@ class TelemetryConsumerTest {
         );
         verify(telemetryBroadcastService).broadcastTelemetry(
                 eq(machineId), eq(deviceId), eq(null), eq(null), eq(null),
-                eq(null), eq(null), any(), eq("OFF"));
+                eq(null), eq(null), any(), eq("OFF"), isNull());
     }
 
     @Test
@@ -219,13 +247,9 @@ class TelemetryConsumerTest {
         verify(telemetryService, never()).storeBatteryReadings(any());
         verify(telemetryService, never()).storeGsmReadings(any());
 
-        // But device state should still be updated (COALESCE preserves existing values,
-        // only charging=false is new). voltage=null and ignitionOn=null are also passed
-        // (COALESCE preserves).
-        verify(jdbcTemplate).update(
-                anyString(),
-                eq(null), eq(false), eq(null), eq(null), eq(null), eq(null), any(), eq(deviceId)
-        );
+        // Charging=false is still an independent ordered observation.
+        verify(jdbcTemplate).update(contains("charging=?, charging_observed_at=?"),
+                eq(false), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
     }
 
     @Test
@@ -253,7 +277,7 @@ class TelemetryConsumerTest {
 
         // Telemetry should still be persisted despite alert evaluation failure
         verify(telemetryService).storeBatteryReadings(any());
-        verify(jdbcTemplate).update(anyString(), eq(60.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
+        verify(jdbcTemplate).queryForObject(contains("RETURNING status_revision"), snapshotMapper(), any(Object[].class));
     }
 
     @Test
@@ -293,8 +317,7 @@ class TelemetryConsumerTest {
                 eq("SELECT battery_pct FROM devices WHERE id = ?"), eq(Double.class), eq(deviceId)))
                 .thenReturn(List.of(10.0));
         doThrow(new RuntimeException("db down"))
-                .when(jdbcTemplate).update(contains("UPDATE devices SET"),
-                        eq(100.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
+                .when(jdbcTemplate).queryForObject(contains("UPDATE devices SET"), snapshotMapper(), any(Object[].class));
         TelemetryMessage msg = new TelemetryMessage(
                 deviceId, imei, null, 100.0, 3, true, Instant.now()
         );
@@ -322,7 +345,7 @@ class TelemetryConsumerTest {
 
         // Telemetry should still be persisted despite battery evaluation failure
         verify(telemetryService).storeBatteryReadings(any());
-        verify(jdbcTemplate).update(anyString(), eq(100.0), eq(true), eq(3), eq(null), eq(null), eq(null), any(), eq(deviceId));
+        verify(jdbcTemplate).queryForObject(contains("RETURNING status_revision"), snapshotMapper(), any(Object[].class));
     }
 
     @Test
@@ -340,19 +363,8 @@ class TelemetryConsumerTest {
         verify(telemetryService, never()).storeBatteryReadings(any());
         verify(telemetryService, never()).storeGsmReadings(any());
 
-        // Verify device state updated with voltage (COALESCE preserves other fields)
-        verify(jdbcTemplate).update(
-                eq("UPDATE devices SET " +
-                        "battery_pct = COALESCE(?, battery_pct), " +
-                        "charging = COALESCE(?, charging), " +
-                        "gsm_signal = COALESCE(?, gsm_signal), " +
-                        "voltage = COALESCE(?, voltage), " +
-                        "ignition_on = COALESCE(?, ignition_on), " +
-                        "ignition_updated_at = COALESCE(?, ignition_updated_at), " +
-                        "last_telemetry_at = ?, " +
-                        "updated_at = now() " +
-                        "WHERE id = ?"),
-                eq(null), eq(null), eq(null), eq(12.22), eq(null), eq(null), any(), eq(deviceId)
-        );
+        // Verify voltage is written as an independent ordered observation.
+        verify(jdbcTemplate).update(contains("voltage=?, voltage_observed_at=?"),
+                eq(12.22), any(), eq(deviceId), eq(orgId), eq(machineId), any(), any(), any());
     }
 }

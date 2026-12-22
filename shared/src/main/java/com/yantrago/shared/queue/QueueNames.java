@@ -24,6 +24,7 @@ public final class QueueNames {
     public static final String COMMAND_QUEUE = "yantrago.command.queue";
     public static final String COMMAND_RESULT_QUEUE = "yantrago.command.result.queue";
     public static final String TELEMETRY_QUEUE = "yantrago.telemetry.queue";
+    public static final String TELEMETRY_DLQ = "yantrago.telemetry.dlq";
     public static final String DEVICE_EVENT_QUEUE = "yantrago.device.event.queue";
     public static final String ALERT_EVENT_QUEUE = "yantrago.alert.event.queue";
     public static final String LOCATION_QUEUE = "yantrago.location.queue";

@@ -139,6 +139,14 @@ class StompChannelInterceptorTest {
     }
 
     @Test
+    void subscribe_crossCustomerTelemetry_denied() {
+        when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))
+                .thenThrow(new SecurityException("Customer not assigned to machine"));
+        assertNull(interceptor.preSend(buildSubscribeMessage(
+                "/topic/telemetry/" + MACHINE_ID, validSessionAttrs()), channel));
+    }
+
+    @Test
     @DisplayName("SEC-03: SUBSCRIBE to another customer's machine topic denied")
     void subscribe_crossCustomerMachine_denied() {
         when(machineAccessPolicy.loadAndValidate(eq(MACHINE_ID), any(), any(), anyBoolean(), anyBoolean()))

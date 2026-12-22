@@ -1,5 +1,6 @@
 package com.yantrago.api.websocket;
 
+import com.yantrago.api.dto.machine.MachineStatusSnapshot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -55,6 +56,19 @@ public class TelemetryBroadcastService {
                                     Double voltage, Double battery, Integer gsmSignal,
                                     Boolean charging, Boolean ignitionOn,
                                     LocalDateTime recordedAt, String fencingState) {
+        broadcastTelemetry(machineId, deviceId, voltage, battery, gsmSignal, charging, ignitionOn,
+                recordedAt, fencingState, null);
+    }
+
+    public void broadcastStatus(UUID machineId, UUID deviceId, MachineStatusSnapshot status) {
+        messagingTemplate.convertAndSend("/topic/telemetry/" + machineId, (Object) Map.of(
+                "machineId", machineId.toString(), "deviceId", deviceId.toString(), "machineStatus", status));
+    }
+
+    public void broadcastTelemetry(UUID machineId, UUID deviceId,
+                                    Double voltage, Double battery, Integer gsmSignal,
+                                    Boolean charging, Boolean ignitionOn,
+                                    LocalDateTime recordedAt, String fencingState, MachineStatusSnapshot status) {
         if (machineId == null) {
             log.debug("Skipping telemetry broadcast: machineId is null (device={})", deviceId);
             return;
@@ -73,6 +87,7 @@ public class TelemetryBroadcastService {
         payload.put("ignitionOn", ignitionOn);
         payload.put("fencingState", fencingState);
         payload.put("timestamp", recordedAt.toString());
+        if (status != null) payload.put("machineStatus", status);
 
         messagingTemplate.convertAndSend(destination, payload);
         log.debug("Broadcasted telemetry to {} voltage={} battery={} charging={} ignition={}",

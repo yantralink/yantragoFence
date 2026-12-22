@@ -214,14 +214,12 @@ public class NotificationPreferenceService {
                 new EventCatalogDto("ACC_ON", "Ignition On / Off",
                         "Triggered when the machine ignition turns on (OPEN) or off (RESOLVED) — engine start/stop events from BR05 alarm codes 0xFE / 0xFF.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
-                // Battery-state types: internal battery 0/20/40% = fence fault (red bulb),
-                // 0/60% = charging (green bulb). Only FENCE_FAULT is raised
-                // (BatteryStateAlertService); entry transitions only — no resolved pushes.
+                // Charging is display-only. Fault notification eligibility follows the active policy.
                 new EventCatalogDto("MACHINE_CHARGING", "Machine Charging",
-                        "Triggered when the machine's internal battery reports the charging state (0% or 60%) — green bulb.",
+                        "Charging status is shown on Machine Details. Charging notifications are not sent.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 new EventCatalogDto("FENCE_FAULT", "Fence Fault",
-                        "Triggered when the machine's internal battery reports a fence fault level (0%, 20% or 40%) — red bulb.",
+                        "Triggered when the machine enters a fence fault state. Faults clear silently.",
                         List.of("PUSH", "EMAIL", "SMS", "IN_APP")),
                 // Automatic fence ON/OFF scheduling (ScheduleExecutionService)
                 new EventCatalogDto("SCHEDULED_ON_EXECUTED", "Scheduled Turn On",

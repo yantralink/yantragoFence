@@ -106,7 +106,11 @@ public class BatteryStateAlertService {
         }
     }
 
+    public static boolean isFault(double batteryPct) {
+        return FAULT_PCTS.contains(batteryPct);
+    }
+
     private static BatteryState toState(double batteryPct) {
-        return FAULT_PCTS.contains(batteryPct) ? BatteryState.FAULT : BatteryState.NORMAL;
+        return isFault(batteryPct) ? BatteryState.FAULT : BatteryState.NORMAL;
     }
 }

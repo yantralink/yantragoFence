@@ -9,6 +9,7 @@ import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -87,6 +88,12 @@ public class RabbitMqConfig {
     @Bean
     public Queue telemetryQueue() {
         return QueueBuilder.durable(QueueNames.TELEMETRY_QUEUE).build();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "machine-status.processing-enabled", havingValue = "true")
+    public Queue telemetryDlq() {
+        return QueueBuilder.durable(QueueNames.TELEMETRY_DLQ).build();
     }
 
     @Bean

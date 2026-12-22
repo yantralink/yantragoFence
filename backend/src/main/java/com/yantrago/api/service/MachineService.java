@@ -3,6 +3,7 @@ package com.yantrago.api.service;
 import com.yantrago.api.dto.machine.CreateMachineRequest;
 import com.yantrago.api.dto.machine.MachineDto;
 import com.yantrago.api.dto.machine.MachineStatusDto;
+import com.yantrago.api.dto.machine.MachineStatusSnapshot;
 import com.yantrago.api.dto.machine.SimRenewalRequest;
 import com.yantrago.api.dto.machine.SimRenewalResponse;
 import com.yantrago.api.dto.machine.TelemetryLatestDto;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -150,16 +152,20 @@ public class MachineService {
         Machine machine = machineAccessPolicy.loadAndValidate(machineId);
 
         return deviceRepository.findByMachineId(machineId)
-                .map(device -> new TelemetryLatestDto(
-                        device.getBatteryPct(),
-                        device.getCharging(),
-                        device.getGsmSignal(),
-                        device.getVoltage(),
-                        device.getIgnitionOn(),
-                        device.getIgnitionUpdatedAt(),
-                        device.getLastTelemetryAt()
-                ))
-                .orElse(new TelemetryLatestDto(null, null, null, null, null, null));
+                .filter(device -> Objects.equals(machine.getOrganizationId(), device.getOrganizationId()))
+                .map(device -> {
+                    var dto = new TelemetryLatestDto(device.getBatteryPct(), device.getCharging(),
+                            device.getGsmSignal(), device.getVoltage(), device.getIgnitionOn(),
+                            device.getIgnitionUpdatedAt(), device.getLastTelemetryAt());
+                    dto.setDeviceId(device.getId());
+                    dto.setBatteryObservedAt(device.getBatteryObservedAt());
+                    dto.setVoltageObservedAt(device.getVoltageObservedAt());
+                    dto.setChargingObservedAt(device.getChargingObservedAt());
+                    dto.setGsmObservedAt(device.getGsmObservedAt());
+                    dto.setMachineStatus(MachineStatusSnapshot.fromDevice(device));
+                    return dto;
+                })
+                .orElseGet(TelemetryLatestDto::new);
     }
 
     @Transactional

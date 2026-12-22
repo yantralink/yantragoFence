@@ -1,6 +1,8 @@
 package com.yantrago.api.dto.machine;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Latest telemetry snapshot for a machine's bound device.
@@ -16,15 +18,26 @@ import java.time.LocalDateTime;
  */
 public class TelemetryLatestDto {
 
+    private UUID deviceId;
+    private MachineStatusSnapshot machineStatus;
     private Double batteryPct;
     private Boolean charging;
     private Integer gsmSignal;
     private Double voltage;
     private Boolean ignitionOn;   // true = ACC high (engine on), null = unknown
     private LocalDateTime ignitionUpdatedAt; // when the device last reported ACC (V61), null = never
+    private Instant batteryObservedAt;
+    private Instant voltageObservedAt;
+    private Instant chargingObservedAt;
+    private Instant gsmObservedAt;
     private LocalDateTime lastTelemetryAt;
 
     public TelemetryLatestDto() {}
+
+    public UUID getDeviceId() { return deviceId; }
+    public void setDeviceId(UUID deviceId) { this.deviceId = deviceId; }
+    public MachineStatusSnapshot getMachineStatus() { return machineStatus; }
+    public void setMachineStatus(MachineStatusSnapshot machineStatus) { this.machineStatus = machineStatus; }
 
     public TelemetryLatestDto(Double batteryPct, Boolean charging, Integer gsmSignal,
                               Double voltage, LocalDateTime lastTelemetryAt) {
@@ -60,6 +73,14 @@ public class TelemetryLatestDto {
     public void setIgnitionOn(Boolean ignitionOn) { this.ignitionOn = ignitionOn; }
     public LocalDateTime getIgnitionUpdatedAt() { return ignitionUpdatedAt; }
     public void setIgnitionUpdatedAt(LocalDateTime ignitionUpdatedAt) { this.ignitionUpdatedAt = ignitionUpdatedAt; }
+    public Instant getBatteryObservedAt() { return batteryObservedAt; }
+    public void setBatteryObservedAt(Instant batteryObservedAt) { this.batteryObservedAt = batteryObservedAt; }
+    public Instant getVoltageObservedAt() { return voltageObservedAt; }
+    public void setVoltageObservedAt(Instant voltageObservedAt) { this.voltageObservedAt = voltageObservedAt; }
+    public Instant getChargingObservedAt() { return chargingObservedAt; }
+    public void setChargingObservedAt(Instant chargingObservedAt) { this.chargingObservedAt = chargingObservedAt; }
+    public Instant getGsmObservedAt() { return gsmObservedAt; }
+    public void setGsmObservedAt(Instant gsmObservedAt) { this.gsmObservedAt = gsmObservedAt; }
     public LocalDateTime getLastTelemetryAt() { return lastTelemetryAt; }
     public void setLastTelemetryAt(LocalDateTime lastTelemetryAt) { this.lastTelemetryAt = lastTelemetryAt; }
 }
