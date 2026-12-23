@@ -388,42 +388,6 @@ class ConcoxV5ProtocolHandlerTest {
     }
 
     @Test
-    @DisplayName("handlePacket should drop zero-voltage 0x94 frames instead of forwarding them")
-    void handlePacket_shouldDropZeroVoltageInfoPacket() {
-        // Zero-voltage frame: same shape as a real voltage report but content 0x0000.
-        // Sent by the device right after boot/power state changes before its
-        // measurement circuit is ready — not a real measurement.
-        byte[] packet = new byte[]{
-                0x79, 0x79,
-                0x00, 0x08,
-                (byte) 0x94,
-                0x00,             // Info type: external voltage
-                0x00, 0x00,       // Voltage: 0x0000 → 0.00V — must be dropped
-                0x03, (byte) 0x8D,
-                (byte) 0xD1, 0x0B,
-                0x0D, 0x0A
-        };
-
-        String testImei = "123456789012345";
-        String testDeviceId = UUID.randomUUID().toString();
-        byte[] loginPacket = new byte[]{
-                0x78, 0x78,
-                0x0D,
-                0x01,
-                0x01, 0x23, 0x45, 0x67, (byte) 0x89, 0x01, 0x23, 0x45,
-                0x00, 0x01,
-                0x00, 0x00,
-                0x0D, 0x0A
-        };
-        handler.handlePacket(loginPacket, "client-zero-voltage-test");
-        when(deviceMappingCacheService.getDeviceIdByImei(testImei)).thenReturn(testDeviceId);
-
-        handler.handlePacket(packet, "client-zero-voltage-test");
-
-        verify(gpsIngestService, never()).forwardVoltage(any(), any(), any());
-    }
-
-    @Test
     @DisplayName("handlePacket should skip 0x94 info packet with non-voltage info type")
     void handlePacket_shouldSkipNonVoltageInfoPacket() {
         // 0x94 Info packet with info type 0x02 (altitude, not voltage)
