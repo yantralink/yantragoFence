@@ -783,6 +783,19 @@ public class ConcoxV5ProtocolHandler implements ProtocolHandler {
         try {
             // Extract voltage: 2-byte big-endian value at bytes [6-7]
             int voltageRaw = ((packet[6] & 0xFF) << 8) | (packet[7] & 0xFF);
+
+            // Zero-value frames are not measurements: right after boot or a power
+            // state change the device transmits before its measurement circuit is
+            // ready, and those packets carry 0x0000. A real 12 V supply cannot
+            // oscillate between ~12 V and 0 V within minutes, and genuine power
+            // loss is signalled through alarm codes plus device silence — never
+            // through a zero volt reading. Forwarding zero would overwrite the
+            // last good measurement downstream, so drop it here.
+            if (voltageRaw == 0) {
+                log.debug("[V5] Info packet: zero-voltage frame from imei={}, dropping (measurement not ready)", imei);
+                return null;
+            }
+
             double voltage = voltageRaw / 100.0;
 
             log.info("[V5] Info packet: external voltage from imei={} voltage={}V (raw=0x{})",
