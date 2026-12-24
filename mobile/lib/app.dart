@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yantrago/core/auth/auth_service.dart';
 import 'package:yantrago/core/config/theme.dart';
 import 'package:yantrago/core/locale/locale_controller.dart';
+import 'package:yantrago/core/update/update_platform.dart';
 import 'package:yantrago/core/locale/locale_sync_provider.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/l10n/generated/app_localizations.dart';
@@ -46,7 +47,23 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
       // Initialize push notifications (Phase 5)
       // This is best-effort — app works without push permission.
       _initializePush();
+      // Update gate cold-start check — fired alongside (never blocking)
+      // splash/auth work, so the 2-second startup budget is unaffected:
+      // a slow or failed check simply never gates.
+      _checkUpdateGate();
     });
+  }
+
+  /// Best-effort update evaluation. All failure paths inside the
+  /// controller fail open, and provider construction degrades gracefully
+  /// when Firebase is absent — but a defensive catch keeps a broken
+  /// plugin from ever affecting app startup.
+  void _checkUpdateGate() {
+    try {
+      unawaited(ref.read(updateGateProvider.notifier).check());
+    } catch (_) {
+      // Never gate — or crash — on update-check plumbing failures.
+    }
   }
 
   /// Initializes push notifications and handles pending navigation
@@ -124,6 +141,12 @@ class _YantraGoAppState extends ConsumerState<YantraGoApp>
       ref.read(localeSyncProvider.notifier).resumed();
       // Phase 5: converge with the server's last-accepted preference.
       unawaited(_refreshLocaleFromServer());
+      // Update gate resume re-check. Firebase throttles the policy fetch
+      // to its 1-hour minimum interval, so the network cost of frequent
+      // resumes is nil, while the Play-flow half of the check (in-progress
+      // update resumption) runs independently of that cooldown — exactly
+      // as the plan requires. Concurrent triggers are coalesced.
+      _checkUpdateGate();
     }
   }
 

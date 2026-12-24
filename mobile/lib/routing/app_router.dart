@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yantrago/core/auth/auth_state.dart';
 import 'package:yantrago/core/services/map_consent_service.dart';
+import 'package:yantrago/core/update/update_platform.dart';
+import 'package:yantrago/core/update/update_provider.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/auth/pages/splash_page.dart';
 import 'package:yantrago/features/auth/pages/login_page.dart';
 import 'package:yantrago/features/auth/pages/set_password_page.dart';
 import 'package:yantrago/features/commands/pages/command_history_page.dart';
+import 'package:yantrago/features/commands/providers/command_provider.dart';
 import 'package:yantrago/features/machines/pages/machine_list_page.dart';
 import 'package:yantrago/features/machines/pages/machine_detail_page.dart';
 import 'package:yantrago/features/machines/pages/machine_location_map_page.dart';
@@ -23,6 +26,9 @@ import 'package:yantrago/features/profile/pages/profile_page.dart';
 import 'package:yantrago/features/profile/pages/account_details_page.dart';
 import 'package:yantrago/features/profile/pages/language_settings_page.dart';
 import 'package:yantrago/features/profile/pages/theft_protection_settings_page.dart';
+import 'package:yantrago/features/update/pages/update_required_page.dart';
+import 'package:yantrago/features/update/widgets/update_available_dialog.dart';
+import 'package:yantrago/features/update/widgets/update_ready_dialog.dart';
 import 'package:yantrago/l10n/l10n.dart';
 import 'package:yantrago/routing/app_bottom_navigation.dart';
 
@@ -46,6 +52,28 @@ String? authRedirect(AuthState authState, String matchedLocation) {
   return null;
 }
 
+/// Redirect combining the mandatory update gate with authentication.
+///
+/// The gate wins over EVERYTHING — splash timers, login, password reset,
+/// deep links and notification navigation — because an enforced-outdated
+/// build must not reach any protected screen. When the gate releases while
+/// the user sits on it, they are sent to /splash so the auth state machine
+/// re-resolves from scratch: mandatory password changes are preserved and
+/// stale deep links are never replayed. Kept pure for unit tests.
+String? updateAwareRedirect(
+  UpdateGateState gate,
+  AuthState authState,
+  String matchedLocation,
+) {
+  const gatePath = '/update-required';
+  final onGate = matchedLocation == gatePath;
+  if (gate.isRequiredActive) {
+    return onGate ? null : gatePath;
+  }
+  if (onGate) return '/splash';
+  return authRedirect(authState, matchedLocation);
+}
+
 /// App router — GoRouter with auth guards.
 ///
 /// Per AGENTS.md rule 9: sensitive operations require authorization.
@@ -58,10 +86,14 @@ String? authRedirect(AuthState authState, String matchedLocation) {
 final goRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: _AuthStateListenable(ref),
+    refreshListenable: _RouterRefreshListenable(ref),
     redirect: (context, state) {
-      // Read (not watch) auth state inside the redirect.
-      return authRedirect(ref.read(authStateProvider), state.matchedLocation);
+      // Read (not watch) auth and gate state inside the redirect.
+      return updateAwareRedirect(
+        ref.read(updateGateProvider),
+        ref.read(authStateProvider),
+        state.matchedLocation,
+      );
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
@@ -69,6 +101,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/set-password',
         builder: (context, state) => const SetPasswordPage(),
+      ),
+      GoRoute(
+        path: '/update-required',
+        builder: (context, state) => const UpdateRequiredPage(),
       ),
       ShellRoute(
         builder: (context, state, child) => _AppShell(child: child),
@@ -157,10 +193,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _AuthStateListenable extends ChangeNotifier {
-  _AuthStateListenable(Ref ref) {
+/// Triggers redirect re-evaluation on auth changes and on update-gate
+/// decisions. Gate notifications fire only when the required/optional
+/// posture actually changes — checking-flag flaps must not churn the
+/// router.
+class _RouterRefreshListenable extends ChangeNotifier {
+  _RouterRefreshListenable(Ref ref) {
     ref.listen<AuthState>(authStateProvider, (_, __) {
       notifyListeners();
+    });
+    ref.listen<UpdateGateState>(updateGateProvider, (previous, next) {
+      final wasRequired = previous?.isRequiredActive ?? false;
+      if (wasRequired != next.isRequiredActive ||
+          previous?.decision == null && next.decision != null) {
+        notifyListeners();
+      }
     });
   }
 }
@@ -187,12 +234,98 @@ class _AppShellState extends ConsumerState<_AppShell> {
   /// once per authenticated session.
   bool _mapConsentPrompted = false;
 
+  /// Dedupe for the optional update prompt — one presentation per offered
+  /// build per session; the persisted dismissal covers cross-session.
+  int? _optionalPromptedBuild;
+  bool _optionalDialogOpen = false;
+
+  /// The restart prompt for a completed flexible download is shown at most
+  /// once per session — the download stays pending, so a Later is not a
+  /// refusal, only a delay.
+  bool _readyPrompted = false;
+  bool _readyDialogOpen = false;
+
+  /// Routes where the optional prompt may appear — stable tab-level
+  /// screens only, never detail pages, forms or command flows.
+  static const _stableRoutes = {
+    '/app/machines',
+    '/app/alerts',
+    '/app/notifications',
+    '/app/analytics',
+    '/app/profile',
+  };
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybePromptMapConsent(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybePromptMapConsent();
+      _maybeShowReadyDialog();
+      _maybeShowOptionalUpdate();
+    });
+  }
+
+  /// Shared presentation conditions for non-blocking update prompts:
+  /// authenticated, consent settled, no outstanding command, stable tab
+  /// route. Missing the moment is the safe direction — the next resume
+  /// re-check offers it again.
+  bool _canPresentUpdatePrompt() {
+    if (!mounted) return false;
+    if (ref.read(currentUserProvider) == null) return false;
+    // The consent prompt wins; update prompts must not stack on it.
+    if (ref.read(mapConsentProvider).valueOrNull == MapConsent.undecided) {
+      return false;
+    }
+    // Plan rule 4.1.7: never prompt over an outstanding control operation —
+    // defer until the command lifecycle reaches a safe point. The command
+    // listener below re-arms presentation when the pending flag clears.
+    if (ref.read(commandProvider).pending) return false;
+    final location = GoRouterState.of(context).matchedLocation;
+    return _stableRoutes.contains(location);
+  }
+
+  /// Presents the optional update dialog when every condition holds.
+  void _maybeShowOptionalUpdate() {
+    if (_optionalDialogOpen || _readyDialogOpen || !mounted) return;
+    final gate = ref.read(updateGateProvider);
+    if (!gate.isOptionalPresentable) return;
+    final offered = gate.decision?.offeredBuild;
+    if (offered == null || _optionalPromptedBuild == offered) return;
+    if (!_canPresentUpdatePrompt()) return;
+    _optionalPromptedBuild = offered;
+    _optionalDialogOpen = true;
+    showDialog<bool>(
+      context: context,
+      builder: (_) => const UpdateAvailableDialog(),
+    ).then((accepted) {
+      _optionalDialogOpen = false;
+      if (!mounted) return;
+      // Any dismissal — Later, tap-outside, Back — starts the cooldown.
+      // An accepted update does not.
+      if (accepted != true) {
+        ref.read(updateGateProvider.notifier).dismissOptional();
+      }
+    });
+  }
+
+  /// Presents the restart prompt for a completed flexible download. Once
+  /// per session per the plan — the user chose to update; the restart
+  /// timing is theirs. Priority over the optional prompt: a committed
+  /// download matters more than a recommendation.
+  void _maybeShowReadyDialog() {
+    if (_readyDialogOpen || _optionalDialogOpen || !mounted) return;
+    if (_readyPrompted) return;
+    final gate = ref.read(updateGateProvider);
+    if (!gate.flexibleReadyToInstall) return;
+    if (!_canPresentUpdatePrompt()) return;
+    _readyPrompted = true;
+    _readyDialogOpen = true;
+    showDialog<bool>(
+      context: context,
+      builder: (_) => const UpdateReadyDialog(),
+    ).then((_) {
+      _readyDialogOpen = false;
+    });
   }
 
   int _currentIndex(BuildContext context) {
@@ -263,6 +396,39 @@ class _AppShellState extends ConsumerState<_AppShell> {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _maybePromptMapConsent(),
         );
+      }
+    });
+
+    // Optional update prompt and restart prompt — evaluate when a decision
+    // arrives or prompt state changes. Conditions are checked inside.
+    ref.listen(updateGateProvider, (previous, next) {
+      // Non-gated launch failures (optional flexible/store paths) have no
+      // inline surface — the dialog is already closed — so a snackbar is
+      // the only feedback. The mandatory gate shows failure copy inline
+      // and is excluded here.
+      final wasFailed = previous?.launchFailed ?? false;
+      if (!wasFailed &&
+          next.launchFailed &&
+          !next.isRequiredActive &&
+          mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.updateFailedTitle)));
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _maybeShowReadyDialog();
+        _maybeShowOptionalUpdate();
+      });
+    });
+
+    // A prompt deferred because of an outstanding command becomes due the
+    // moment the command lifecycle settles.
+    ref.listen(commandProvider, (previous, next) {
+      if ((previous?.pending ?? false) && !next.pending) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _maybeShowReadyDialog();
+          _maybeShowOptionalUpdate();
+        });
       }
     });
 
