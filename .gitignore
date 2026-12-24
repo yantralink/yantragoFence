@@ -1,5 +1,10 @@
 # Build outputs
 backend/build/
+backend/bin/
+device-gateway/bin/
+shared/bin/
+simulator/bin/
+release-artifacts/
 device-gateway/build/
 shared/build/
 simulator/build/
