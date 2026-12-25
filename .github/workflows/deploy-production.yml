@@ -57,46 +57,69 @@ jobs:
           cp device-gateway/build/libs/device-gateway-1.0.0.jar deploy/gateway/app.jar
           ls -la deploy/backend deploy/gateway
 
-      - name: Inject WEATHER_API_KEY into backend env
-        # Best-effort: never blocks the deploy. If SSH/env injection
-        # fails, JAR upload still proceeds and the key can be set
-        # manually on the server.
-        continue-on-error: true
-        # SEC-12: key arrives via GitHub Actions secret (repo Settings →
-        # Secrets), never committed. Runs BEFORE jar upload so a failed
-        # upload can't block env config (the deployed backend already
-        # ships the weather endpoint). Discovers the service's
-        # EnvironmentFile on the server at deploy time; skips cleanly
-        # when the secret is unset or the file is not writable.
+      - name: Inject secrets and recovery config into backend env
+        # Secrets arrive via GitHub Actions secrets, never committed. Runs
+        # BEFORE jar upload and restart so the new boot picks up the config.
+        # FAILS THE DEPLOY if required recovery secrets are missing or the
+        # env file cannot be written — a silent miss ships a dead feature.
+        # Values are never echoed; only key names appear in logs.
         env:
           WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
+          SMS_USERNAME: ${{ secrets.SMS_USERNAME }}
+          SMS_PASSWORD: ${{ secrets.SMS_PASSWORD }}
+          PASSWORD_RESET_HMAC_SECRET: ${{ secrets.PASSWORD_RESET_HMAC_SECRET }}
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262
         with:
           host: ${{ secrets.PRODUCTION_HOST }}
           username: ${{ secrets.PRODUCTION_USER }}
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
-          envs: WEATHER_API_KEY
+          envs: WEATHER_API_KEY,SMS_USERNAME,SMS_PASSWORD,PASSWORD_RESET_HMAC_SECRET
           script: |
             set -e
-            if [ -z "$WEATHER_API_KEY" ]; then
-              echo "WEATHER_API_KEY secret not set — skipping injection"
-              exit 0
-            fi
+            for v in SMS_USERNAME SMS_PASSWORD PASSWORD_RESET_HMAC_SECRET; do
+              eval "val=\${$v}"
+              if [ -z "$val" ]; then
+                echo "::error::$v is empty — set it in GitHub repo secrets before deploying"
+                exit 1
+              fi
+            done
             ENV_FILE=$( (systemctl cat yantrago-backend 2>/dev/null || true) | sed -n 's/^EnvironmentFile=//p' | head -1)
             if [ -z "$ENV_FILE" ]; then
-              echo "::warning::No EnvironmentFile in yantrago-backend unit — set WEATHER_API_KEY manually"
-              exit 0
+              echo "::error::No EnvironmentFile in yantrago-backend unit"
+              exit 1
             fi
-            if grep -q "^WEATHER_API_KEY=" "$ENV_FILE" 2>/dev/null; then
-              sed -i "s|^WEATHER_API_KEY=.*|WEATHER_API_KEY=$WEATHER_API_KEY|" "$ENV_FILE" 2>/dev/null \
-                || sudo -n sed -i "s|^WEATHER_API_KEY=.*|WEATHER_API_KEY=$WEATHER_API_KEY|" "$ENV_FILE" 2>/dev/null \
-                || { echo "::warning::Cannot write $ENV_FILE — set WEATHER_API_KEY manually"; exit 0; }
-            else
-              (echo "WEATHER_API_KEY=$WEATHER_API_KEY" >> "$ENV_FILE") 2>/dev/null \
-                || (echo "WEATHER_API_KEY=$WEATHER_API_KEY" | sudo -n tee -a "$ENV_FILE" >/dev/null) 2>/dev/null \
-                || { echo "::warning::Cannot write $ENV_FILE — set WEATHER_API_KEY manually"; exit 0; }
+            MANAGED="WEATHER_API_KEY|SMS_PROVIDER|SMS_USERNAME|SMS_PASSWORD|PASSWORD_RESET_ENABLED|PASSWORD_RESET_HMAC_SECRET|PASSWORD_RESET_SENDS_PER_MINUTE|PASSWORD_RESET_COMPLETIONS_PER_MINUTE|PASSWORD_RESET_DAILY_SMS_BUDGET"
+            TMPF=$(mktemp)
+            trap 'rm -f "$TMPF"' EXIT
+            if [ -f "$ENV_FILE" ]; then
+              if [ ! -r "$ENV_FILE" ]; then
+                echo "::error::$ENV_FILE exists but is not readable — aborting to avoid wiping existing config"
+                exit 1
+              fi
+              grep -vE "^($MANAGED)=" "$ENV_FILE" > "$TMPF"
             fi
-            echo "WEATHER_API_KEY injected into $ENV_FILE"
+            if [ -n "$WEATHER_API_KEY" ]; then
+              printf 'WEATHER_API_KEY=%s\n' "$WEATHER_API_KEY" >> "$TMPF"
+            fi
+            # Non-secret operational values are literals here by design:
+            # provider selection, feature enablement and anti-abuse limits.
+            # The zero defaults in application.yml block all traffic; these
+            # positive values are required for the feature to function.
+            cat >> "$TMPF" <<EOF
+            SMS_PROVIDER=threebits
+            SMS_USERNAME=$SMS_USERNAME
+            SMS_PASSWORD=$SMS_PASSWORD
+            PASSWORD_RESET_ENABLED=true
+            PASSWORD_RESET_HMAC_SECRET=$PASSWORD_RESET_HMAC_SECRET
+            PASSWORD_RESET_SENDS_PER_MINUTE=5
+            PASSWORD_RESET_COMPLETIONS_PER_MINUTE=10
+            PASSWORD_RESET_DAILY_SMS_BUDGET=100
+            EOF
+            if ! cat "$TMPF" > "$ENV_FILE" 2>/dev/null; then
+              sudo -n cp "$TMPF" "$ENV_FILE" 2>/dev/null \
+                || { echo "::error::Cannot write $ENV_FILE"; exit 1; }
+            fi
+            echo "Backend env configured in $ENV_FILE (weather, sms, password-reset)"
 
       - name: Upload backend JAR
         # SEC-12: Pinned to immutable commit SHA (not @v0.1.7 tag).
