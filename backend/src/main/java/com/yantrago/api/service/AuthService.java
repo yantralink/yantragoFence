@@ -94,7 +94,7 @@ public class AuthService {
         // (an attacker cannot distinguish "user not found" from "user
         // exists but is deactivated/locked" without knowing the password).
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            log.warn("Failed login attempt for email={}", request.getEmail());
+            log.warn("Failed login attempt for user={}", user.getId());
             throw new IllegalArgumentException("Invalid email or password");
         }
 
@@ -138,7 +138,7 @@ public class AuthService {
                 user.getMustChangePassword()
         );
 
-        log.info("User {} logged in successfully", user.getEmail());
+        log.info("User {} logged in successfully", user.getId());
         return new LoginResponse(issuedTokens.tokenResponse().getAccessToken(),
                 issuedTokens.tokenResponse().getRefreshToken(), "Bearer", expiresIn, userInfo);
     }
@@ -198,6 +198,8 @@ public class AuthService {
         Claims claims = jwtService.parseRefreshToken(rawToken);
         String tokenHash = jwtService.hashToken(rawToken);
 
+        // Lock in the same order as reset: user before refresh tokens, before loading rotation state.
+        userRepository.lockRefreshOwner(tokenHash);
         RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new IllegalArgumentException("Refresh token not found"));
 

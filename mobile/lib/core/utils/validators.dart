@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Input validators — form field validation helpers.
 ///
 /// Validators return a [ValidationErrorCode] instead of English text so
@@ -17,10 +19,41 @@ enum ValidationErrorCode {
   imeiDigits,
   phoneRequired,
   phoneInvalid,
+  recoveryMobile,
+  recoveryOtp,
+  recoveryPasswordShort,
+  recoveryPasswordLong,
 }
 
 class Validators {
   Validators._();
+
+  static ValidationErrorCode? recoveryMobile(String value) =>
+      RegExp(r'^[6-9][0-9]{9}$').hasMatch(value)
+      ? null
+      : ValidationErrorCode.recoveryMobile;
+
+  static ValidationErrorCode? recoveryOtp(String value) =>
+      RegExp(r'^[0-9]{6}$').hasMatch(value)
+      ? null
+      : ValidationErrorCode.recoveryOtp;
+
+  /// Mirrors the backend recovery password rules: at least 8 Unicode
+  /// code points (runes in Dart) and at most 72 UTF-8 bytes — matching
+  /// ResetPasswordRequest.isPasswordLengthValid exactly so the app never
+  /// offers a password the server would reject.
+  static ValidationErrorCode? recoveryPassword(String? value) {
+    if (value == null || value.isEmpty || value.trim().isEmpty) {
+      return ValidationErrorCode.passwordRequired;
+    }
+    if (value.runes.length < 8) {
+      return ValidationErrorCode.recoveryPasswordShort;
+    }
+    if (utf8.encode(value).length > 72) {
+      return ValidationErrorCode.recoveryPasswordLong;
+    }
+    return null;
+  }
 
   static ValidationErrorCode? email(String? value) {
     if (value == null || value.isEmpty) {

@@ -29,6 +29,24 @@ void main() {
   });
 
   group('authRedirect', () {
+    test('recovery is only available after resolving a signed-out session', () {
+      for (final path in [
+        '/forgot-password',
+        '/forgot-password/verify',
+        '/forgot-password/reset',
+      ]) {
+        expect(authRedirect(const Unauthenticated(), path), isNull);
+        expect(authRedirect(const AuthLoading(), path), '/splash');
+        expect(
+          authRedirect(const Authenticated(_markedUser), path),
+          '/set-password',
+        );
+        expect(
+          authRedirect(const Authenticated(_normalUser), path),
+          '/app/machines',
+        );
+      }
+    });
     test('keeps splash reachable while the session is resolving', () {
       expect(authRedirect(const AuthInitial(), '/splash'), isNull);
       expect(authRedirect(const AuthLoading(), '/splash'), isNull);

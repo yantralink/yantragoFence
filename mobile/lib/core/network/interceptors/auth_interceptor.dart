@@ -20,12 +20,26 @@ class AuthInterceptor extends Interceptor {
 
   AuthInterceptor(this._ref);
 
+  bool _isRecovery(RequestOptions request) =>
+      request.method == 'POST' &&
+      const {
+        '/api/v1/auth/forgot-password/send-otp',
+        '/api/v1/auth/forgot-password/resend-otp',
+        '/api/v1/auth/forgot-password/verify-otp',
+        '/api/v1/auth/forgot-password/reset-password',
+      }.contains(request.uri.path);
+
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    // Skip auth header for login endpoint
+    if (_isRecovery(options)) {
+      options.headers.removeWhere(
+        (key, _) => key.toLowerCase() == 'authorization',
+      );
+      return handler.next(options);
+    }
     if (options.path.contains('/auth/login')) {
       return handler.next(options);
     }
@@ -42,7 +56,7 @@ class AuthInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    if (err.response?.statusCode != 401) {
+    if (_isRecovery(err.requestOptions) || err.response?.statusCode != 401) {
       return handler.next(err);
     }
 

@@ -7,6 +7,10 @@ import 'package:yantrago/core/update/update_platform.dart';
 import 'package:yantrago/core/update/update_provider.dart';
 import 'package:yantrago/core/widgets/app_state_panel.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
+import 'package:yantrago/features/auth/providers/password_reset_provider.dart';
+import 'package:yantrago/features/auth/pages/forgot_password_page.dart';
+import 'package:yantrago/features/auth/pages/new_password_page.dart';
+import 'package:yantrago/features/auth/pages/otp_verification_page.dart';
 import 'package:yantrago/features/auth/pages/splash_page.dart';
 import 'package:yantrago/features/auth/pages/login_page.dart';
 import 'package:yantrago/features/auth/pages/set_password_page.dart';
@@ -38,6 +42,10 @@ import 'package:yantrago/routing/app_bottom_navigation.dart';
 /// without building the production shell and every page beneath it.
 String? authRedirect(AuthState authState, String matchedLocation) {
   final goingToLogin = matchedLocation == '/login';
+  final recovery =
+      matchedLocation == '/forgot-password' ||
+      matchedLocation == '/forgot-password/verify' ||
+      matchedLocation == '/forgot-password/reset';
   final goingToSplash = matchedLocation == '/splash';
   final goingToSetPassword = matchedLocation == '/set-password';
   if (authState is AuthInitial || authState is AuthLoading) {
@@ -47,8 +55,12 @@ String? authRedirect(AuthState authState, String matchedLocation) {
     return goingToSetPassword ? null : '/set-password';
   }
   if (goingToSplash) return null;
-  if (authState is! Authenticated) return goingToLogin ? null : '/login';
-  if (goingToSetPassword || goingToLogin) return '/app/machines';
+  if (authState is! Authenticated) {
+    return goingToLogin || recovery ? null : '/login';
+  }
+  if (goingToSetPassword || goingToLogin || recovery) {
+    return '/app/machines';
+  }
   return null;
 }
 
@@ -98,6 +110,25 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (_, _) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: '/forgot-password/verify',
+        redirect: (_, _) => ref.read(passwordResetProvider).maskedPhone == null
+            ? '/forgot-password'
+            : null,
+        builder: (_, _) => const OtpVerificationPage(),
+      ),
+      GoRoute(
+        path: '/forgot-password/reset',
+        redirect: (_, _) {
+          final s = ref.read(passwordResetProvider);
+          return s.resetReady || s.success ? null : '/forgot-password';
+        },
+        builder: (_, _) => const NewPasswordPage(),
+      ),
       GoRoute(
         path: '/set-password',
         builder: (context, state) => const SetPasswordPage(),

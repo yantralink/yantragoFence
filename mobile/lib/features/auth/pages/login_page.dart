@@ -13,6 +13,7 @@ import 'package:yantrago/core/widgets/language_picker_row.dart';
 import 'package:yantrago/core/widgets/privacy_policy_link.dart';
 import 'package:yantrago/features/auth/providers/auth_provider.dart';
 import 'package:yantrago/features/auth/widgets/login_brand_header.dart';
+import 'package:yantrago/features/auth/widgets/login_field_decoration.dart';
 import 'package:yantrago/l10n/l10n.dart';
 
 /// Login page — full implementation with form validation and auth flow.
@@ -171,7 +172,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           style: LoginText.inputValue(
                             base,
                           ).copyWith(color: loginColors.textPrimary),
-                          decoration: _fieldDecoration(
+                          decoration: loginFieldDecoration(
                             colors: loginColors,
                             base: base,
                             hint: l10n.loginIdentifierHint,
@@ -197,7 +198,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           style: LoginText.inputValue(
                             base,
                           ).copyWith(color: loginColors.textPrimary),
-                          decoration: _fieldDecoration(
+                          decoration: loginFieldDecoration(
                             colors: loginColors,
                             base: base,
                             hint: l10n.loginPasswordLabel,
@@ -219,7 +220,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                           validator: (v) => validate(v, Validators.password(v)),
                         ),
-                        const SizedBox(height: 18),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: loginColors.primaryGreen,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: _isLoading
+                                ? null
+                                : () {
+                                    FocusScope.of(context).unfocus();
+                                    context.push('/forgot-password');
+                                  },
+                            child: Text(l10n.forgotPassword),
+                          ),
+                        ),
 
                         // Login button — green primary action with the
                         // decorative arrow. Handler, busy spinner and
@@ -331,56 +347,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           },
         ),
       ),
-    );
-  }
-
-  /// Field decoration per the Login UI spec: white fill, 14dp radius,
-  /// 1dp #E2E8E5 outline, deep-green prefix icon. Visual only — the
-  /// surrounding TextFormField keeps its controller and validator.
-  InputDecoration _fieldDecoration({
-    required LoginTheme colors,
-    required TextStyle? base,
-    required String hint,
-    required String iconAsset,
-    Widget? suffix,
-  }) {
-    OutlineInputBorder outline(Color color, [double width = 1]) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(LoginDims.inputRadius),
-        borderSide: BorderSide(color: color, width: width),
-      );
-    }
-
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: LoginText.inputValue(
-        base,
-      ).copyWith(color: colors.textSecondary),
-      prefixIcon: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 14),
-          TintedSvgIcon(
-            iconAsset,
-            size: LoginDims.inputIcon,
-            color: colors.deepGreen,
-          ),
-          const SizedBox(width: 12),
-          // Thin separator between icon and text, per the reference.
-          Container(width: 1, height: 24, color: colors.border),
-          const SizedBox(width: 4),
-        ],
-      ),
-      prefixIconConstraints: const BoxConstraints(minWidth: 56, minHeight: 24),
-      suffixIcon: suffix,
-      filled: true,
-      fillColor: colors.cardSurface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-      border: outline(colors.border),
-      enabledBorder: outline(colors.border),
-      focusedBorder: outline(colors.primaryGreen, 1.5),
-      errorBorder: outline(colors.dangerRed),
-      focusedErrorBorder: outline(colors.dangerRed, 1.5),
     );
   }
 }

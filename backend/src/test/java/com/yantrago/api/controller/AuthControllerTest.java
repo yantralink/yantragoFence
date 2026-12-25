@@ -4,6 +4,10 @@ import com.yantrago.api.config.SecurityConfig;
 import com.yantrago.api.config.WebMvcConfig;
 import com.yantrago.api.dto.auth.LoginRequest;
 import com.yantrago.api.dto.auth.LoginResponse;
+import com.yantrago.api.dto.auth.OtpChallengeResponse;
+import com.yantrago.api.dto.auth.ResetTokenResponse;
+import com.yantrago.api.dto.auth.VerifyOtpRequest;
+import com.yantrago.api.exception.PasswordResetException;
 import com.yantrago.api.dto.auth.RefreshTokenRequest;
 import com.yantrago.api.dto.auth.TokenResponse;
 import com.yantrago.api.security.AuditLogInterceptor;
@@ -18,6 +22,8 @@ import com.yantrago.api.service.AuthService;
 import com.yantrago.api.service.ForcedPasswordChangeService;
 import com.yantrago.api.service.JwtService;
 import com.yantrago.api.service.OwnerContextService;
+import com.yantrago.api.service.PasswordResetService;
+import com.yantrago.api.service.RecoveryCompletionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,12 +50,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Uses @WebMvcTest (sliced test — no DB/Redis/RabbitMQ required).
  * Mocks AuthService so no DB interaction is needed.
  */
-@WebMvcTest(controllers = {AuthController.class, HealthController.class})
+@WebMvcTest(controllers = {AuthController.class, HealthController.class, PasswordResetController.class})
 @Import({SecurityConfig.class, WebMvcConfig.class, JwtAuthFilter.class, TenantContextFilter.class,
          RateLimitFilter.class, PostAuthRateLimitFilter.class, TrustedProxyResolver.class, AuditLogInterceptor.class, JwtService.class,
          OwnerContextService.class, TenantGuard.class, PermissionEvaluator.class})
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
+        "auth.password-reset.enabled=true",
         "jwt.access.secret=test-access-secret-at-least-32-characters-long",
         "jwt.refresh.secret=test-refresh-secret-at-least-32-characters-long",
         "jwt.access.ttl=3600",
@@ -68,6 +75,83 @@ class AuthControllerTest {
 
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private PasswordResetService recovery;
+
+    @MockBean
+    private RecoveryCompletionService completion;
+
+    @Test
+    void completionIsPublicWithoutIssuingLoginCredentials() throws Exception {
+        UUID id = UUID.randomUUID();
+        String token = "A".repeat(43);
+        when(completion.verify(eq(new VerifyOtpRequest(id, "004821")), any()))
+                .thenReturn(new ResetTokenResponse(token, 300));
+        mockMvc.perform(post("/api/v1/auth/forgot-password/verify-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeId\":\"" + id + "\",\"otp\":\"004821\"}"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.resetToken").value(token)).andExpect(jsonPath("$.expiresIn").value(300));
+        mockMvc.perform(post("/api/v1/auth/forgot-password/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resetToken\":\"" + token + "\",\"newPassword\":\"" + "a".repeat(72) + "\"}"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.accessToken").doesNotExist())
+                .andExpect(jsonPath("$.message").value("Password updated successfully."));
+        verify(completion).reset(any(), any());
+    }
+
+    @Test
+    void resetRejectsInvalidLengthAndDoesNotEchoPasswords() throws Exception {
+        for (String password : new String[]{"short", "        ", "a".repeat(73), "\u00e9".repeat(37)}) {
+            mockMvc.perform(post("/api/v1/auth/forgot-password/reset-password").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"resetToken\":\"" + "A".repeat(43) + "\",\"newPassword\":\"" + password + "\"}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.message").value("Invalid recovery request."));
+        }
+    }
+
+    @Test
+    void recoveryDoesNotCoerceNumbersIntoPasswordsOrCodes() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/forgot-password/verify-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeId\":\"" + UUID.randomUUID() + "\",\"otp\":123456}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mockMvc.perform(post("/api/v1/auth/forgot-password/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resetToken\":\"" + "A".repeat(43) + "\",\"newPassword\":12345678}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void malformedOtpIsRejectedBeforeVerification() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/forgot-password/verify-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeId\":\"" + UUID.randomUUID() + "\",\"otp\":\"12345\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void recoveryIsPublicAndDoesNotCacheOrEchoTheNumber() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(recovery.send(eq("+919000000000"), any())).thenReturn(new OtpChallengeResponse(id, 300, 60, "generic"));
+        mockMvc.perform(post("/api/v1/auth/forgot-password/send-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mobileNumber\":\"+919000000000\"}"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.challengeId").value(id.toString()))
+                .andExpect(jsonPath("$.mobileNumber").doesNotExist());
+        when(recovery.resend(eq(id), any())).thenThrow(PasswordResetException.limited(48));
+        mockMvc.perform(post("/api/v1/auth/forgot-password/resend-otp").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeId\":\"" + id + "\"}"))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "48"))
+                .andExpect(jsonPath("$.code").value("OTP_RATE_LIMITED"));
+    }
+
+    @Test
+    void malformedRecoveryPayloadsAreRejectedWithoutEchoingInputs() throws Exception {
+        for (String path : new String[]{"send-otp", "resend-otp"}) {
+            mockMvc.perform(post("/api/v1/auth/forgot-password/" + path).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"mobileNumber\":\"00919000000000\",\"challengeId\":\"bad\"}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.message").value("Invalid recovery request."));
+        }
+    }
 
     @MockBean
     private ForcedPasswordChangeService forcedPasswordChangeService;

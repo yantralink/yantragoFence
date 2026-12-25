@@ -64,12 +64,12 @@ class FlywayMigrationChainPostgresTest {
     }
 
     @Test
-    void cleanInstallReachesV65() throws Exception {
+    void cleanInstallReachesV66() throws Exception {
         var schema = schema("br05clean");
         createSchema(schema);
         var result = flyway(schema).migrate();
         assertTrue(result.success);
-        assertEquals("65", result.targetSchemaVersion);
+        assertEquals("66", result.targetSchemaVersion);
 
         var db = new JdbcTemplate(new DriverManagerDataSource(url() + "?currentSchema=" + schema, "postgres", ""));
         assertEquals(4, db.queryForObject(

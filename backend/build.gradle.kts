@@ -34,6 +34,7 @@ dependencies {
     // Database
     runtimeOnly("org.postgresql:postgresql")
     implementation("org.flywaydb:flyway-core")
+    implementation("org.apache.httpcomponents:httpclient:4.5.14")
 
     // Rate limiting
     implementation("com.bucket4j:bucket4j-core:8.10.1")

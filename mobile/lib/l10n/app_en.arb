@@ -1,930 +1,2064 @@
 {
   "@@locale": "en",
-
+  "forgotPassword": "Forgot Password?",
+  "@forgotPassword": {
+    "description": "Password recovery: Forgot Password?"
+  },
+  "recoveryTitle": "Recover your account",
+  "@recoveryTitle": {
+    "description": "Password recovery: Recover your account"
+  },
+  "recoveryHelp": "Enter your registered mobile number to request an OTP by SMS.",
+  "@recoveryHelp": {
+    "description": "Password recovery: Enter your registered mobile number to request an OTP by SMS."
+  },
+  "recoveryPhone": "Mobile number",
+  "@recoveryPhone": {
+    "description": "Password recovery: Mobile number"
+  },
+  "recoveryInvalidMobile": "Enter a valid 10-digit mobile number.",
+  "@recoveryInvalidMobile": {
+    "description": "Password recovery: Enter a valid 10-digit mobile number."
+  },
+  "recoverySend": "Send OTP",
+  "@recoverySend": {
+    "description": "Password recovery: Send OTP"
+  },
+  "recoveryBack": "Back to Login",
+  "@recoveryBack": {
+    "description": "Password recovery: Back to Login"
+  },
+  "recoveryVerify": "Verify mobile number",
+  "@recoveryVerify": {
+    "description": "Password recovery: Verify mobile number"
+  },
+  "recoveryCodeHelp": "Enter the 6-digit OTP sent to {phone} if this number is registered.",
+  "@recoveryCodeHelp": {
+    "description": "Password recovery: Enter the 6-digit OTP sent to {phone} if this number is registered.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryCode": "6-digit OTP",
+  "@recoveryCode": {
+    "description": "Password recovery: 6-digit OTP"
+  },
+  "recoveryInvalidOtp": "Enter all 6 digits of the OTP.",
+  "@recoveryInvalidOtp": {
+    "description": "Password recovery: Enter all 6 digits of the OTP."
+  },
+  "recoveryProceed": "Proceed",
+  "@recoveryProceed": {
+    "description": "Password recovery: Proceed"
+  },
+  "recoveryResend": "Resend OTP",
+  "@recoveryResend": {
+    "description": "Password recovery: Resend OTP"
+  },
+  "recoveryResendIn": "Resend OTP in {time}",
+  "@recoveryResendIn": {
+    "description": "Password recovery: Resend OTP in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryExpires": "OTP expires in {time}",
+  "@recoveryExpires": {
+    "description": "Password recovery: OTP expires in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryRetry": "Try again in {time}",
+  "@recoveryRetry": {
+    "description": "Password recovery: Try again in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryChange": "Change number",
+  "@recoveryChange": {
+    "description": "Password recovery: Change number"
+  },
+  "recoveryVerified": "Mobile number verified",
+  "@recoveryVerified": {
+    "description": "Password recovery: Mobile number verified"
+  },
+  "recoveryWrong": "Incorrect OTP. Check the code and try again.",
+  "@recoveryWrong": {
+    "description": "Password recovery: Incorrect OTP. Check the code and try again."
+  },
+  "recoveryExpired": "This code has expired. Request a new OTP.",
+  "@recoveryExpired": {
+    "description": "Password recovery: This code has expired. Request a new OTP."
+  },
+  "recoveryLocked": "Too many incorrect attempts. Request a new OTP.",
+  "@recoveryLocked": {
+    "description": "Password recovery: Too many incorrect attempts. Request a new OTP."
+  },
+  "recoveryRestart": "Request a new OTP",
+  "@recoveryRestart": {
+    "description": "Password recovery: Request a new OTP"
+  },
+  "recoveryLimited": "Too many requests. Please try again later.",
+  "@recoveryLimited": {
+    "description": "Password recovery: Too many requests. Please try again later."
+  },
+  "recoveryUnavailable": "Password recovery is temporarily unavailable. Please try again later.",
+  "@recoveryUnavailable": {
+    "description": "Password recovery: Password recovery is temporarily unavailable. Please try again later."
+  },
+  "recoverySessionExpired": "Verification expired. Request a new OTP.",
+  "@recoverySessionExpired": {
+    "description": "Password recovery: Verification expired. Request a new OTP."
+  },
+  "recoveryCheckInput": "Check your details and try again.",
+  "@recoveryCheckInput": {
+    "description": "Password recovery: Check your details and try again."
+  },
   "navMachines": "Machines",
-  "@navMachines": {"description": "Bottom navigation tab label for the machines list."},
+  "@navMachines": {
+    "description": "Bottom navigation tab label for the machines list."
+  },
   "navAlerts": "Notifications",
-  "@navAlerts": {"description": "Bottom navigation tab label for the alerts/inbox view."},
+  "@navAlerts": {
+    "description": "Bottom navigation tab label for the alerts/inbox view."
+  },
   "navProfile": "Profile",
-  "@navProfile": {"description": "Bottom navigation tab label for the profile page."},
+  "@navProfile": {
+    "description": "Bottom navigation tab label for the profile page."
+  },
   "navAnalytics": "Analytics",
-  "@navAnalytics": {"description": "Bottom navigation tab label for the analytics/graphs page."},
-
+  "@navAnalytics": {
+    "description": "Bottom navigation tab label for the analytics/graphs page."
+  },
   "analyticsTitle": "Analytics",
-  "@analyticsTitle": {"description": "Title of the analytics page."},
+  "@analyticsTitle": {
+    "description": "Title of the analytics page."
+  },
   "analyticsRangeToday": "Today",
-  "@analyticsRangeToday": {"description": "Range chip: today's data."},
+  "@analyticsRangeToday": {
+    "description": "Range chip: today's data."
+  },
   "analyticsRange7d": "7 Days",
-  "@analyticsRange7d": {"description": "Range chip: last 7 days."},
+  "@analyticsRange7d": {
+    "description": "Range chip: last 7 days."
+  },
   "analyticsRange30d": "30 Days",
-  "@analyticsRange30d": {"description": "Range chip: last 30 days."},
+  "@analyticsRange30d": {
+    "description": "Range chip: last 30 days."
+  },
   "batteryHealthTitle": "Battery Health",
-  "@batteryHealthTitle": {"description": "Card title for the external battery voltage graph."},
+  "@batteryHealthTitle": {
+    "description": "Card title for the external battery voltage graph."
+  },
   "batteryNowVolts": "Now: {voltage} V",
-  "@batteryNowVolts": {"description": "Latest external battery voltage; {voltage} is formatted volts.", "placeholders": {"voltage": {"type": "String"}}},
+  "@batteryNowVolts": {
+    "description": "Latest external battery voltage; {voltage} is formatted volts.",
+    "placeholders": {
+      "voltage": {
+        "type": "String"
+      }
+    }
+  },
   "batteryStatusHealthy": "Battery Healthy",
-  "@batteryStatusHealthy": {"description": "Battery health status when voltage is inside the healthy band."},
+  "@batteryStatusHealthy": {
+    "description": "Battery health status when voltage is inside the healthy band."
+  },
   "batteryStatusLow": "Low",
-  "@batteryStatusLow": {"description": "Battery health status when voltage is below the healthy band."},
+  "@batteryStatusLow": {
+    "description": "Battery health status when voltage is below the healthy band."
+  },
   "batteryStatusHigh": "High",
-  "@batteryStatusHigh": {"description": "Battery health status when voltage is above the healthy band."},
+  "@batteryStatusHigh": {
+    "description": "Battery health status when voltage is above the healthy band."
+  },
   "analyticsNoData": "No data in this period",
-  "@analyticsNoData": {"description": "Empty state when a graph has no points in the selected range."},
+  "@analyticsNoData": {
+    "description": "Empty state when a graph has no points in the selected range."
+  },
   "analyticsNoDataMessage": "Data appears here once the device reports in the selected period.",
-  "@analyticsNoDataMessage": {"description": "Body message explaining the empty analytics graph."},
+  "@analyticsNoDataMessage": {
+    "description": "Body message explaining the empty analytics graph."
+  },
   "analyticsFaultTitle": "Fence Fault",
-  "@analyticsFaultTitle": {"description": "Card title for the fence fault timeline."},
+  "@analyticsFaultTitle": {
+    "description": "Card title for the fence fault timeline."
+  },
   "analyticsFaultEmpty": "No faults in this period",
-  "@analyticsFaultEmpty": {"description": "Empty state when the fence had no faults in the selected range."},
+  "@analyticsFaultEmpty": {
+    "description": "Empty state when the fence had no faults in the selected range."
+  },
   "analyticsFaultCount": "{count, plural, =1{1 fault} other{{count} faults}}",
-  "@analyticsFaultCount": {"description": "Fault count label on the fault card summary; {count} is the number of incidents.", "placeholders": {"count": {"type": "int"}}},
+  "@analyticsFaultCount": {
+    "description": "Fault count label on the fault card summary; {count} is the number of incidents.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analyticsActivityTitle": "Machine Activity",
-  "@analyticsActivityTitle": {"description": "Card title for the machine ON/OFF activity timeline."},
+  "@analyticsActivityTitle": {
+    "description": "Card title for the machine ON/OFF activity timeline."
+  },
   "analyticsActivityEmpty": "No activity in this period",
-  "@analyticsActivityEmpty": {"description": "Empty state when the machine had no ignition sessions in the selected range."},
+  "@analyticsActivityEmpty": {
+    "description": "Empty state when the machine had no ignition sessions in the selected range."
+  },
   "analyticsSessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
-  "@analyticsSessionCount": {"description": "Session count label; {count} is the number of ON sessions.", "placeholders": {"count": {"type": "int"}}},
+  "@analyticsSessionCount": {
+    "description": "Session count label; {count} is the number of ON sessions.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analyticsOnTimeSummary": "{duration} ON",
-  "@analyticsOnTimeSummary": {"description": "Total ON-time summary on the activity card; {duration} is formatted like '2h 5m'.", "placeholders": {"duration": {"type": "String"}}},
+  "@analyticsOnTimeSummary": {
+    "description": "Total ON-time summary on the activity card; {duration} is formatted like '2h 5m'.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "analyticsOngoing": "Ongoing",
-  "@analyticsOngoing": {"description": "Badge shown on a fault or session that is still open."},
+  "@analyticsOngoing": {
+    "description": "Badge shown on a fault or session that is still open."
+  },
   "analyticsMoreRows": "+{count} more",
-  "@analyticsMoreRows": {"description": "Footer when a timeline card truncates its detail list; {count} is the hidden row count.", "placeholders": {"count": {"type": "int"}}},
+  "@analyticsMoreRows": {
+    "description": "Footer when a timeline card truncates its detail list; {count} is the hidden row count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analyticsLegendCommand": "Command",
-  "@analyticsLegendCommand": {"description": "Legend label for command marker ticks on the activity strip."},
+  "@analyticsLegendCommand": {
+    "description": "Legend label for command marker ticks on the activity strip."
+  },
   "analyticsLegendOn": "Fence ON",
-  "@analyticsLegendOn": {"description": "Legend label for ON-session bars on the activity strip."},
+  "@analyticsLegendOn": {
+    "description": "Legend label for ON-session bars on the activity strip."
+  },
   "durationHm": "{h}h {m}m",
-  "@durationHm": {"description": "Duration in hours and minutes; {h} and {m} are integers.", "placeholders": {"h": {"type": "int"}, "m": {"type": "int"}}},
+  "@durationHm": {
+    "description": "Duration in hours and minutes; {h} and {m} are integers.",
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "durationM": "{m} min",
-  "@durationM": {"description": "Duration in minutes only; {m} is an integer.", "placeholders": {"m": {"type": "int"}}},
+  "@durationM": {
+    "description": "Duration in minutes only; {m} is an integer.",
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "analyticsLabelOn": "ON time",
-  "@analyticsLabelOn": {"description": "Summary header label under the total ON duration."},
+  "@analyticsLabelOn": {
+    "description": "Summary header label under the total ON duration."
+  },
   "analyticsLabelFaults": "Faults",
-  "@analyticsLabelFaults": {"description": "Summary header label under the fault count."},
+  "@analyticsLabelFaults": {
+    "description": "Summary header label under the fault count."
+  },
   "analyticsLabelBattery": "Battery",
-  "@analyticsLabelBattery": {"description": "Summary header label under the latest voltage."},
-
+  "@analyticsLabelBattery": {
+    "description": "Summary header label under the latest voltage."
+  },
   "batteryVolts": "{voltage} V",
-  "@batteryVolts": {"description": "Compact voltage value; {voltage} is formatted volts.", "placeholders": {"voltage": {"type": "String"}}},
+  "@batteryVolts": {
+    "description": "Compact voltage value; {voltage} is formatted volts.",
+    "placeholders": {
+      "voltage": {
+        "type": "String"
+      }
+    }
+  },
   "analyticsNewDeviceMessage": "This device was recently added — data appears once it starts reporting.",
-  "@analyticsNewDeviceMessage": {"description": "Empty-state message when the selected device is too new to have history."},
+  "@analyticsNewDeviceMessage": {
+    "description": "Empty-state message when the selected device is too new to have history."
+  },
   "batteryStatusDeclining": "Declining",
-  "@batteryStatusDeclining": {"description": "Battery status when voltage shows a consistent downward trend."},
+  "@batteryStatusDeclining": {
+    "description": "Battery status when voltage shows a consistent downward trend."
+  },
   "batteryStatusCritical": "Critical",
-  "@batteryStatusCritical": {"description": "Battery status when voltage is critically low."},
-
-
+  "@batteryStatusCritical": {
+    "description": "Battery status when voltage is critically low."
+  },
   "errorPageNotFound": "Page Not Found",
-  "@errorPageNotFound": {"description": "AppBar title shown when a route does not exist."},
+  "@errorPageNotFound": {
+    "description": "AppBar title shown when a route does not exist."
+  },
   "errorMessagePageNotFound": "The page \"{route}\" could not be found.",
-  "@errorMessagePageNotFound": {"description": "Body message on the router error page; {route} is the unmatched location.", "placeholders": {"route": {"type": "String"}}},
-
+  "@errorMessagePageNotFound": {
+    "description": "Body message on the router error page; {route} is the unmatched location.",
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
   "errorSomethingWentWrong": "Something went wrong",
-  "@errorSomethingWentWrong": {"description": "Generic title shown above error state messages."},
+  "@errorSomethingWentWrong": {
+    "description": "Generic title shown above error state messages."
+  },
   "tryAgain": "Try again",
-  "@tryAgain": {"description": "Button label to retry a failed action."},
+  "@tryAgain": {
+    "description": "Button label to retry a failed action."
+  },
   "refresh": "Refresh",
-  "@refresh": {"description": "Button label to refresh data in an empty state."},
+  "@refresh": {
+    "description": "Button label to refresh data in an empty state."
+  },
   "retry": "Retry",
-  "@retry": {"description": "Button label to reload data after an error."},
-
+  "@retry": {
+    "description": "Button label to reload data after an error."
+  },
   "metricUnavailable": "Unavailable",
-  "@metricUnavailable": {"description": "Value shown on a metric card when no reading exists."},
+  "@metricUnavailable": {
+    "description": "Value shown on a metric card when no reading exists."
+  },
   "metricNoReport": "No report received",
-  "@metricNoReport": {"description": "Status line on a metric card when the device has not reported."},
+  "@metricNoReport": {
+    "description": "Status line on a metric card when the device has not reported."
+  },
   "metricStaleReading": "Stale reading",
-  "@metricStaleReading": {"description": "Status line on a metric card whose reading is not fresh."},
+  "@metricStaleReading": {
+    "description": "Status line on a metric card whose reading is not fresh."
+  },
   "metricUnableToLoad": "Unable to load",
-  "@metricUnableToLoad": {"description": "Status line on a metric card whose data failed to load."},
-
+  "@metricUnableToLoad": {
+    "description": "Status line on a metric card whose data failed to load."
+  },
   "loadingMachines": "Loading machines…",
-  "@loadingMachines": {"description": "Loading state message on the machine list page."},
+  "@loadingMachines": {
+    "description": "Loading state message on the machine list page."
+  },
   "machinesLoadFailed": "Unable to load machines. Please try again.",
-  "@machinesLoadFailed": {"description": "Error message on the machine list page."},
+  "@machinesLoadFailed": {
+    "description": "Error message on the machine list page."
+  },
   "machinesEmptyTitle": "No machines assigned yet",
-  "@machinesEmptyTitle": {"description": "Empty state title on the machine list page."},
+  "@machinesEmptyTitle": {
+    "description": "Empty state title on the machine list page."
+  },
   "machinesEmptyMessage": "Your machines will appear here once your organization assigns them.",
-  "@machinesEmptyMessage": {"description": "Empty state body on the machine list page."},
-
+  "@machinesEmptyMessage": {
+    "description": "Empty state body on the machine list page."
+  },
   "machineDetailsTitle": "Machine Details",
-  "@machineDetailsTitle": {"description": "AppBar title on the machine detail page while the machine loads."},
+  "@machineDetailsTitle": {
+    "description": "AppBar title on the machine detail page while the machine loads."
+  },
   "loadingMachine": "Loading machine…",
-  "@loadingMachine": {"description": "Loading state message on the machine detail page."},
+  "@loadingMachine": {
+    "description": "Loading state message on the machine detail page."
+  },
   "machineLoadFailed": "Unable to load this machine. Please try again.",
-  "@machineLoadFailed": {"description": "Error message on the machine detail page."},
+  "@machineLoadFailed": {
+    "description": "Error message on the machine detail page."
+  },
   "machineStateConfirmationNote": "Machine state changes only after device confirmation.",
-  "@machineStateConfirmationNote": {"description": "Footnote on the machine detail page explaining ACK-gated state changes."},
-
+  "@machineStateConfirmationNote": {
+    "description": "Footnote on the machine detail page explaining ACK-gated state changes."
+  },
   "machineLocationTitle": "Machine Location",
-  "@machineLocationTitle": {"description": "Title used on the map page and as the map marker popup label."},
+  "@machineLocationTitle": {
+    "description": "Title used on the map page and as the map marker popup label."
+  },
   "loadingLocation": "Loading location…",
-  "@loadingLocation": {"description": "Loading state message on the map page."},
+  "@loadingLocation": {
+    "description": "Loading state message on the map page."
+  },
   "noLocationData": "No location data available",
-  "@noLocationData": {"description": "Title/message when the machine has not reported GPS coordinates."},
+  "@noLocationData": {
+    "description": "Title/message when the machine has not reported GPS coordinates."
+  },
   "noLocationMessage": "This machine has not reported its GPS coordinates yet.",
-  "@noLocationMessage": {"description": "Body message when no GPS data is available."},
+  "@noLocationMessage": {
+    "description": "Body message when no GPS data is available."
+  },
   "resolvingAddress": "Resolving address…",
-  "@resolvingAddress": {"description": "Message shown while reverse geocoding is in progress."},
+  "@resolvingAddress": {
+    "description": "Message shown while reverse geocoding is in progress."
+  },
   "openInGoogleMaps": "Open in Google Maps",
-  "@openInGoogleMaps": {"description": "Link label to open the coordinates in Google Maps."},
+  "@openInGoogleMaps": {
+    "description": "Link label to open the coordinates in Google Maps."
+  },
   "currentLocation": "Current Location",
-  "@currentLocation": {"description": "Label above the reverse-geocoded address on the location card."},
+  "@currentLocation": {
+    "description": "Label above the reverse-geocoded address on the location card."
+  },
   "updatedAt": "Updated {time}",
-  "@updatedAt": {"description": "Freshness line on the location card; {time} is a localized relative time.", "placeholders": {"time": {"type": "String"}}},
+  "@updatedAt": {
+    "description": "Freshness line on the location card; {time} is a localized relative time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "geofencePopupPrefix": "Geofence",
-  "@geofencePopupPrefix": {"description": "Prefix of the map geofence circle popup; the radius in meters is appended after it."},
+  "@geofencePopupPrefix": {
+    "description": "Prefix of the map geofence circle popup; the radius in meters is appended after it."
+  },
   "mapConsentTitle": "Enable map services",
-  "@mapConsentTitle": {"description": "Title of the consent prompt shown before any third-party map/geocoding transfer."},
+  "@mapConsentTitle": {
+    "description": "Title of the consent prompt shown before any third-party map/geocoding transfer."
+  },
   "mapConsentMessage": "To show this machine on the map, YantraGO loads map tiles from OpenStreetMap, satellite imagery from Esri, and weather data from OpenWeatherMap, and may send the machine's coordinates to a map provider through our secure server to resolve its address. Only the machine's position is shared — never your personal location.",
-  "@mapConsentMessage": {"description": "Disclosure text for the map/geocoding third-party consent prompt."},
+  "@mapConsentMessage": {
+    "description": "Disclosure text for the map/geocoding third-party consent prompt."
+  },
   "mapConsentAllow": "Allow",
-  "@mapConsentAllow": {"description": "Button that grants consent for third-party map/geocoding transfers."},
+  "@mapConsentAllow": {
+    "description": "Button that grants consent for third-party map/geocoding transfers."
+  },
   "mapConsentNotNow": "Not now",
-  "@mapConsentNotNow": {"description": "Button that declines consent for third-party map/geocoding transfers."},
+  "@mapConsentNotNow": {
+    "description": "Button that declines consent for third-party map/geocoding transfers."
+  },
   "mapDisabledTitle": "Map services are off",
-  "@mapDisabledTitle": {"description": "Title shown when the user has declined third-party map services."},
+  "@mapDisabledTitle": {
+    "description": "Title shown when the user has declined third-party map services."
+  },
   "mapDisabledMessage": "You haven't allowed third-party map services, so the map and address lookup are disabled. The machine's coordinates are shown below.",
-  "@mapDisabledMessage": {"description": "Explanation shown when the user has declined third-party map services."},
+  "@mapDisabledMessage": {
+    "description": "Explanation shown when the user has declined third-party map services."
+  },
   "mapEnableServices": "Enable map services",
-  "@mapEnableServices": {"description": "Button that re-opens the consent choice to enable map services."},
-
+  "@mapEnableServices": {
+    "description": "Button that re-opens the consent choice to enable map services."
+  },
   "loadingDashboard": "Loading dashboard…",
-  "@loadingDashboard": {"description": "Loading state message on the dashboard page."},
+  "@loadingDashboard": {
+    "description": "Loading state message on the dashboard page."
+  },
   "dashboardLoadFailed": "Unable to load the dashboard. Please try again.",
-  "@dashboardLoadFailed": {"description": "Error message on the dashboard page."},
+  "@dashboardLoadFailed": {
+    "description": "Error message on the dashboard page."
+  },
   "farmOverview": "Farm overview",
-  "@farmOverview": {"description": "Section header above the machine status summary card."},
+  "@farmOverview": {
+    "description": "Section header above the machine status summary card."
+  },
   "telemetrySection": "Telemetry",
-  "@telemetrySection": {"description": "Section header above the telemetry metric tiles."},
+  "@telemetrySection": {
+    "description": "Section header above the telemetry metric tiles."
+  },
   "yourMachines": "Your machines",
-  "@yourMachines": {"description": "Section header above the machine list on the dashboard."},
-
+  "@yourMachines": {
+    "description": "Section header above the machine list on the dashboard."
+  },
   "metricLabelChargingStatus": "Charging Status",
-  "@metricLabelChargingStatus": {"description": "Metric tile label for the internal battery charging status."},
+  "@metricLabelChargingStatus": {
+    "description": "Metric tile label for the internal battery charging status."
+  },
   "metricLabelVoltage": "Voltage",
-  "@metricLabelVoltage": {"description": "Metric tile label for the voltage reading."},
+  "@metricLabelVoltage": {
+    "description": "Metric tile label for the voltage reading."
+  },
   "metricLabelDeviceSignal": "Device Signal",
-  "@metricLabelDeviceSignal": {"description": "Metric tile label for the GSM signal level."},
+  "@metricLabelDeviceSignal": {
+    "description": "Metric tile label for the GSM signal level."
+  },
   "metricLabelFenceFault": "Fence Fault",
-  "@metricLabelFenceFault": {"description": "Metric tile label for active fault count."},
+  "@metricLabelFenceFault": {
+    "description": "Metric tile label for active fault count."
+  },
   "metricLabelMachineStatus": "Machine Status",
-  "@metricLabelMachineStatus": {"description": "Metric tile label for engine (ACC) on/off status."},
+  "@metricLabelMachineStatus": {
+    "description": "Metric tile label for engine (ACC) on/off status."
+  },
   "metricLabelRecharge": "Recharge",
-  "@metricLabelRecharge": {"description": "Metric tile label for charging status."},
+  "@metricLabelRecharge": {
+    "description": "Metric tile label for charging status."
+  },
   "metricLabelBattery": "Battery",
-  "@metricLabelBattery": {"description": "Metric tile label for the external battery percentage."},
+  "@metricLabelBattery": {
+    "description": "Metric tile label for the external battery percentage."
+  },
   "metricNoAccReport": "No ACC report",
-  "@metricNoAccReport": {"description": "Status line when the device has not reported ACC state."},
+  "@metricNoAccReport": {
+    "description": "Status line when the device has not reported ACC state."
+  },
   "metricNoVoltageReport": "No voltage report",
-  "@metricNoVoltageReport": {"description": "Status line when no external battery voltage report exists."},
+  "@metricNoVoltageReport": {
+    "description": "Status line when no external battery voltage report exists."
+  },
   "statusLatestSample": "Latest sample",
-  "@statusLatestSample": {"description": "Status line indicating the shown value is the most recent sample."},
-
+  "@statusLatestSample": {
+    "description": "Status line indicating the shown value is the most recent sample."
+  },
   "batteryCharging": "Charging",
-  "@batteryCharging": {"description": "Status line when external power is connected and the battery is charging."},
+  "@batteryCharging": {
+    "description": "Status line when external power is connected and the battery is charging."
+  },
   "batteryOnBattery": "On battery",
-  "@batteryOnBattery": {"description": "Status line when the device runs on its internal battery."},
+  "@batteryOnBattery": {
+    "description": "Status line when the device runs on its internal battery."
+  },
   "batteryNotCharging": "Not charging",
-  "@batteryNotCharging": {"description": "Value line on the recharge tile when charging is off."},
+  "@batteryNotCharging": {
+    "description": "Value line on the recharge tile when charging is off."
+  },
   "powerConnected": "Power connected",
-  "@powerConnected": {"description": "Status line when external power is connected."},
+  "@powerConnected": {
+    "description": "Status line when external power is connected."
+  },
   "signalStrong": "Strong signal",
-  "@signalStrong": {"description": "GSM signal status for the strongest levels."},
+  "@signalStrong": {
+    "description": "GSM signal status for the strongest levels."
+  },
   "signalWeak": "Weak signal",
-  "@signalWeak": {"description": "GSM signal status for mid levels."},
+  "@signalWeak": {
+    "description": "GSM signal status for mid levels."
+  },
   "signalPoor": "Poor signal",
-  "@signalPoor": {"description": "GSM signal status for the lowest non-zero level."},
+  "@signalPoor": {
+    "description": "GSM signal status for the lowest non-zero level."
+  },
   "signalNone": "No signal",
-  "@signalNone": {"description": "GSM signal status when the level is zero."},
+  "@signalNone": {
+    "description": "GSM signal status when the level is zero."
+  },
   "faultsNone": "No active faults",
-  "@faultsNone": {"description": "Fault tile status when there are zero active faults."},
+  "@faultsNone": {
+    "description": "Fault tile status when there are zero active faults."
+  },
   "faultsCount": "{n, plural, one{{n} active fault} other{{n} active faults}}",
-  "@faultsCount": {"description": "Fault tile status with the number of active faults.", "placeholders": {"n": {"type": "int"}}},
+  "@faultsCount": {
+    "description": "Fault tile status with the number of active faults.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "batteryLow": "Battery Low",
-  "@batteryLow": {"description": "External battery status when the charge estimate is very low."},
+  "@batteryLow": {
+    "description": "External battery status when the charge estimate is very low."
+  },
   "batteryFull": "Battery Full",
-  "@batteryFull": {"description": "External battery status when fully charged."},
+  "@batteryFull": {
+    "description": "External battery status when fully charged."
+  },
   "batteryCriticalLow": "Critical Low Battery",
-  "@batteryCriticalLow": {"description": "External battery status in the critical zone."},
+  "@batteryCriticalLow": {
+    "description": "External battery status in the critical zone."
+  },
   "batteryLowLevel": "Low Battery",
-  "@batteryLowLevel": {"description": "External battery status in the low zone."},
+  "@batteryLowLevel": {
+    "description": "External battery status in the low zone."
+  },
   "batteryLevel": "Battery level",
-  "@batteryLevel": {"description": "External battery status in the normal zone."},
-
+  "@batteryLevel": {
+    "description": "External battery status in the normal zone."
+  },
   "machineStatusTitle": "Machine Status",
-  "@machineStatusTitle": {"description": "Title of the dashboard machine status summary card."},
+  "@machineStatusTitle": {
+    "description": "Title of the dashboard machine status summary card."
+  },
   "countTotal": "Total",
-  "@countTotal": {"description": "Count label for all machines."},
+  "@countTotal": {
+    "description": "Count label for all machines."
+  },
   "countOnline": "Online",
-  "@countOnline": {"description": "Count label for online machines."},
+  "@countOnline": {
+    "description": "Count label for online machines."
+  },
   "countFencing": "Fencing",
-  "@countFencing": {"description": "Count label for machines with fencing on."},
+  "@countFencing": {
+    "description": "Count label for machines with fencing on."
+  },
   "countFault": "Fault",
-  "@countFault": {"description": "Count label for machines reporting a fault."},
+  "@countFault": {
+    "description": "Count label for machines reporting a fault."
+  },
   "countOffline": "Offline",
-  "@countOffline": {"description": "Count label for offline machines."},
-
+  "@countOffline": {
+    "description": "Count label for offline machines."
+  },
   "statusOnline": "Online",
-  "@statusOnline": {"description": "Machine badge/label when the device is connected."},
+  "@statusOnline": {
+    "description": "Machine badge/label when the device is connected."
+  },
   "statusFault": "Fault",
-  "@statusFault": {"description": "Machine badge/label when the device reports a fault."},
+  "@statusFault": {
+    "description": "Machine badge/label when the device reports a fault."
+  },
   "statusInStock": "In stock",
-  "@statusInStock": {"description": "Machine badge/label for machines not yet deployed."},
+  "@statusInStock": {
+    "description": "Machine badge/label for machines not yet deployed."
+  },
   "statusOffline": "Offline",
-  "@statusOffline": {"description": "Machine badge/label when the device is not connected."},
+  "@statusOffline": {
+    "description": "Machine badge/label when the device is not connected."
+  },
   "stateFaultReported": "Fault reported",
-  "@stateFaultReported": {"description": "Machine card state line when a fault is reported."},
+  "@stateFaultReported": {
+    "description": "Machine card state line when a fault is reported."
+  },
   "stateFenceOnConfirmed": "Machine running",
-  "@stateFenceOnConfirmed": {"description": "Machine card state line when ACC/ignition is reported on."},
+  "@stateFenceOnConfirmed": {
+    "description": "Machine card state line when ACC/ignition is reported on."
+  },
   "stateFenceOffConfirmed": "Machine stopped",
-  "@stateFenceOffConfirmed": {"description": "Machine card state line when ACC/ignition is reported off."},
+  "@stateFenceOffConfirmed": {
+    "description": "Machine card state line when ACC/ignition is reported off."
+  },
   "stateUnknown": "State unknown",
-  "@stateUnknown": {"description": "Machine card state line when the state cannot be determined."},
+  "@stateUnknown": {
+    "description": "Machine card state line when the state cannot be determined."
+  },
   "machineRunning": "Machine Running",
-  "@machineRunning": {"description": "Chip label when the engine (ACC) is on."},
+  "@machineRunning": {
+    "description": "Chip label when the engine (ACC) is on."
+  },
   "machineStopped": "Machine Stopped",
-  "@machineStopped": {"description": "Chip label when the engine (ACC) is off."},
+  "@machineStopped": {
+    "description": "Chip label when the engine (ACC) is off."
+  },
   "fieldMachineId": "Machine ID",
-  "@fieldMachineId": {"description": "Label for the machine identifier field."},
+  "@fieldMachineId": {
+    "description": "Label for the machine identifier field."
+  },
   "fieldImei": "IMEI",
-  "@fieldImei": {"description": "Label for the device IMEI field."},
-
+  "@fieldImei": {
+    "description": "Label for the device IMEI field."
+  },
   "justNow": "just now",
-  "@justNow": {"description": "Relative time for anything under a minute old."},
+  "@justNow": {
+    "description": "Relative time for anything under a minute old."
+  },
   "minutesAgo": "{n, plural, other{{n} min ago}}",
-  "@minutesAgo": {"description": "Relative time in minutes.", "placeholders": {"n": {"type": "int"}}},
+  "@minutesAgo": {
+    "description": "Relative time in minutes.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "hoursAgo": "{n, plural, other{{n} h ago}}",
-  "@hoursAgo": {"description": "Relative time in hours.", "placeholders": {"n": {"type": "int"}}},
+  "@hoursAgo": {
+    "description": "Relative time in hours.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "daysAgo": "{n, plural, other{{n} d ago}}",
-  "@daysAgo": {"description": "Relative time in days.", "placeholders": {"n": {"type": "int"}}},
-
+  "@daysAgo": {
+    "description": "Relative time in days.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "actionTurnOn": "Turn ON",
-  "@actionTurnOn": {"description": "Button that requests a fencing-ON command."},
+  "@actionTurnOn": {
+    "description": "Button that requests a fencing-ON command."
+  },
   "actionTurnOff": "Turn OFF",
-  "@actionTurnOff": {"description": "Button that requests a fencing-OFF command."},
+  "@actionTurnOff": {
+    "description": "Button that requests a fencing-OFF command."
+  },
   "commandSentAwaitingAck": "Command sent. Waiting for device acknowledgement...",
-  "@commandSentAwaitingAck": {"description": "Snackbar after a command is sent; never claims success."},
+  "@commandSentAwaitingAck": {
+    "description": "Snackbar after a command is sent; never claims success."
+  },
   "commandSendFailed": "Failed to send command. Please try again.",
-  "@commandSendFailed": {"description": "Snackbar when a command could not be sent."},
+  "@commandSendFailed": {
+    "description": "Snackbar when a command could not be sent."
+  },
   "commandInProgress": "A command is already in progress for this machine. Please wait for it to finish.",
-  "@commandInProgress": {"description": "Snackbar when a command is refused because another command is still open on the machine."},
-
+  "@commandInProgress": {
+    "description": "Snackbar when a command is refused because another command is still open on the machine."
+  },
   "commandTurnOn": "Turn On",
-  "@commandTurnOn": {"description": "Display label for an ON / FENCING_ON command type."},
+  "@commandTurnOn": {
+    "description": "Display label for an ON / FENCING_ON command type."
+  },
   "commandTurnOff": "Turn Off",
-  "@commandTurnOff": {"description": "Display label for an OFF / FENCING_OFF command type."},
-
+  "@commandTurnOff": {
+    "description": "Display label for an OFF / FENCING_OFF command type."
+  },
   "statusPending": "Pending",
-  "@statusPending": {"description": "Short command status badge while awaiting the device."},
+  "@statusPending": {
+    "description": "Short command status badge while awaiting the device."
+  },
   "statusAck": "Ack",
-  "@statusAck": {"description": "Short command status badge once acknowledged."},
+  "@statusAck": {
+    "description": "Short command status badge once acknowledged."
+  },
   "statusDone": "Done",
-  "@statusDone": {"description": "Command status badge for a completed command."},
+  "@statusDone": {
+    "description": "Command status badge for a completed command."
+  },
   "statusFailed": "Failed",
-  "@statusFailed": {"description": "Command status badge for a failed command."},
+  "@statusFailed": {
+    "description": "Command status badge for a failed command."
+  },
   "statusTimedOut": "Timed Out",
-  "@statusTimedOut": {"description": "Command status badge for a command that timed out."},
+  "@statusTimedOut": {
+    "description": "Command status badge for a command that timed out."
+  },
   "statusAwaitingAck": "Awaiting ACK",
-  "@statusAwaitingAck": {"description": "Detailed command status while waiting for device acknowledgement."},
+  "@statusAwaitingAck": {
+    "description": "Detailed command status while waiting for device acknowledgement."
+  },
   "statusAcknowledged": "Acknowledged",
-  "@statusAcknowledged": {"description": "Detailed command/alert status once acknowledged."},
+  "@statusAcknowledged": {
+    "description": "Detailed command/alert status once acknowledged."
+  },
   "statusUnacknowledged": "Unacknowledged",
-  "@statusUnacknowledged": {"description": "Alert detail status when not yet acknowledged."},
+  "@statusUnacknowledged": {
+    "description": "Alert detail status when not yet acknowledged."
+  },
   "statusResolved": "Resolved",
-  "@statusResolved": {"description": "Incident status badge once resolved."},
+  "@statusResolved": {
+    "description": "Incident status badge once resolved."
+  },
   "statusOpen": "Open",
-  "@statusOpen": {"description": "Incident status for an open incident."},
+  "@statusOpen": {
+    "description": "Incident status for an open incident."
+  },
   "statusEscalated": "Escalated",
-  "@statusEscalated": {"description": "Incident status for an escalated incident."},
+  "@statusEscalated": {
+    "description": "Incident status for an escalated incident."
+  },
   "statusAcknowledgedByDevice": "Acknowledged by device",
-  "@statusAcknowledgedByDevice": {"description": "Incident status once the device acknowledged the command."},
+  "@statusAcknowledgedByDevice": {
+    "description": "Incident status once the device acknowledged the command."
+  },
   "statusCompleted": "Completed",
-  "@statusCompleted": {"description": "Incident status for a completed command."},
+  "@statusCompleted": {
+    "description": "Incident status for a completed command."
+  },
   "statusActive": "Active",
-  "@statusActive": {"description": "Generic enabled/active status label."},
+  "@statusActive": {
+    "description": "Generic enabled/active status label."
+  },
   "statusInactive": "Inactive",
-  "@statusInactive": {"description": "Account status label for a disabled user."},
+  "@statusInactive": {
+    "description": "Account status label for a disabled user."
+  },
   "notProtected": "Not Protected",
-  "@notProtected": {"description": "Theft protection subtitle when protection is disabled."},
-
+  "@notProtected": {
+    "description": "Theft protection subtitle when protection is disabled."
+  },
   "noRecentCommands": "No recent commands",
-  "@noRecentCommands": {"description": "Empty state title for the command status card."},
+  "@noRecentCommands": {
+    "description": "Empty state title for the command status card."
+  },
   "commandsEmptyMessage": "Commands sent to this machine will appear here.",
-  "@commandsEmptyMessage": {"description": "Empty state message for per-machine command lists."},
+  "@commandsEmptyMessage": {
+    "description": "Empty state message for per-machine command lists."
+  },
   "commandStatusSection": "Command Status",
-  "@commandStatusSection": {"description": "Header of the command status card."},
+  "@commandStatusSection": {
+    "description": "Header of the command status card."
+  },
   "detailCommand": "Command",
-  "@detailCommand": {"description": "Metadata row label for a command's type."},
+  "@detailCommand": {
+    "description": "Metadata row label for a command's type."
+  },
   "detailStatus": "Status",
-  "@detailStatus": {"description": "Metadata row label for status."},
+  "@detailStatus": {
+    "description": "Metadata row label for status."
+  },
   "detailSent": "Sent",
-  "@detailSent": {"description": "Metadata row label for when a command was sent."},
+  "@detailSent": {
+    "description": "Metadata row label for when a command was sent."
+  },
   "detailError": "Error",
-  "@detailError": {"description": "Metadata row label for a command error."},
-
+  "@detailError": {
+    "description": "Metadata row label for a command error."
+  },
   "loadingCommands": "Loading commands…",
-  "@loadingCommands": {"description": "Loading state message on the command history page."},
+  "@loadingCommands": {
+    "description": "Loading state message on the command history page."
+  },
   "commandHistoryLoadFailed": "Unable to load command history. Please try again.",
-  "@commandHistoryLoadFailed": {"description": "Error message on the command history page."},
+  "@commandHistoryLoadFailed": {
+    "description": "Error message on the command history page."
+  },
   "noCommands": "No commands yet",
-  "@noCommands": {"description": "Empty state title on the command history page."},
+  "@noCommands": {
+    "description": "Empty state title on the command history page."
+  },
   "commandsEmptyMessageAllMachines": "Commands you send to your machines will appear here.",
-  "@commandsEmptyMessageAllMachines": {"description": "Empty state message on the cross-machine command history page."},
+  "@commandsEmptyMessageAllMachines": {
+    "description": "Empty state message on the cross-machine command history page."
+  },
   "loadMore": "Load more",
-  "@loadMore": {"description": "Button to load the next page of command history."},
+  "@loadMore": {
+    "description": "Button to load the next page of command history."
+  },
   "loadMoreFailed": "Could not load more commands",
-  "@loadMoreFailed": {"description": "Snackbar when loading the next page of commands fails."},
-
+  "@loadMoreFailed": {
+    "description": "Snackbar when loading the next page of commands fails."
+  },
   "activityHistoryTitle": "Activity History",
-  "@activityHistoryTitle": {"description": "AppBar title of the activity history page."},
+  "@activityHistoryTitle": {
+    "description": "AppBar title of the activity history page."
+  },
   "selectMachine": "Select a machine",
-  "@selectMachine": {"description": "Empty state title when no machine is selected for history."},
+  "@selectMachine": {
+    "description": "Empty state title when no machine is selected for history."
+  },
   "selectMachineMessage": "Choose a machine to view its command history.",
-  "@selectMachineMessage": {"description": "Empty state message when no machine is selected for history."},
+  "@selectMachineMessage": {
+    "description": "Empty state message when no machine is selected for history."
+  },
   "loadingHistory": "Loading history…",
-  "@loadingHistory": {"description": "Loading state message on the history page."},
+  "@loadingHistory": {
+    "description": "Loading state message on the history page."
+  },
   "historyLoadFailed": "Unable to load history. Please try again.",
-  "@historyLoadFailed": {"description": "Error message on the history page."},
+  "@historyLoadFailed": {
+    "description": "Error message on the history page."
+  },
   "noHistory": "No activity history",
-  "@noHistory": {"description": "Empty state title on the history page."},
+  "@noHistory": {
+    "description": "Empty state title on the history page."
+  },
   "historyEmptyMessage": "Commands sent to this machine will appear here.",
-  "@historyEmptyMessage": {"description": "Empty state message on the machine history page."},
+  "@historyEmptyMessage": {
+    "description": "Empty state message on the machine history page."
+  },
   "totalCount": "{n} total",
-  "@totalCount": {"description": "Aside count of items in a section header.", "placeholders": {"n": {"type": "int"}}},
-
+  "@totalCount": {
+    "description": "Aside count of items in a section header.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "alertsTitle": "Notifications",
-  "@alertsTitle": {"description": "AppBar title of the alerts page."},
+  "@alertsTitle": {
+    "description": "AppBar title of the alerts page."
+  },
   "markAllRead": "Mark all as read",
-  "@markAllRead": {"description": "Tooltip for the mark-all-read action."},
+  "@markAllRead": {
+    "description": "Tooltip for the mark-all-read action."
+  },
   "filter": "Filter",
-  "@filter": {"description": "Tooltip for the inbox filter action."},
-
+  "@filter": {
+    "description": "Tooltip for the inbox filter action."
+  },
   "alertDetailsTitle": "Alert Details",
-  "@alertDetailsTitle": {"description": "AppBar title of the alert detail page."},
+  "@alertDetailsTitle": {
+    "description": "AppBar title of the alert detail page."
+  },
   "loadingAlert": "Loading alert…",
-  "@loadingAlert": {"description": "Loading state message on the alert detail page."},
+  "@loadingAlert": {
+    "description": "Loading state message on the alert detail page."
+  },
   "alertLoadFailed": "Unable to load alert. Please try again.",
-  "@alertLoadFailed": {"description": "Error message on the alert detail page."},
+  "@alertLoadFailed": {
+    "description": "Error message on the alert detail page."
+  },
   "alertNotFound": "Alert not found",
-  "@alertNotFound": {"description": "Empty state title when an alert does not exist."},
+  "@alertNotFound": {
+    "description": "Empty state title when an alert does not exist."
+  },
   "detailAlertType": "Alert Type",
-  "@detailAlertType": {"description": "Metadata row label for the alert type."},
+  "@detailAlertType": {
+    "description": "Metadata row label for the alert type."
+  },
   "detailSeverity": "Severity",
-  "@detailSeverity": {"description": "Metadata row label for the alert severity."},
+  "@detailSeverity": {
+    "description": "Metadata row label for the alert severity."
+  },
   "detailTriggered": "Triggered",
-  "@detailTriggered": {"description": "Metadata row label for when the alert was triggered."},
+  "@detailTriggered": {
+    "description": "Metadata row label for when the alert was triggered."
+  },
   "detailCreated": "Created",
-  "@detailCreated": {"description": "Metadata row label for when the alert was created."},
+  "@detailCreated": {
+    "description": "Metadata row label for when the alert was created."
+  },
   "detailAcknowledgedAt": "Acknowledged At",
-  "@detailAcknowledgedAt": {"description": "Metadata row label for when the alert was acknowledged."},
+  "@detailAcknowledgedAt": {
+    "description": "Metadata row label for when the alert was acknowledged."
+  },
   "viewMachine": "View Machine",
-  "@viewMachine": {"description": "Button to navigate to the machine linked to an alert."},
-
+  "@viewMachine": {
+    "description": "Button to navigate to the machine linked to an alert."
+  },
   "alertLowBattery": "Low Battery",
-  "@alertLowBattery": {"description": "Alert type label for a low internal battery."},
+  "@alertLowBattery": {
+    "description": "Alert type label for a low internal battery."
+  },
   "alertVoltageDrop": "Voltage Drop",
-  "@alertVoltageDrop": {"description": "Alert type label for a voltage drop."},
+  "@alertVoltageDrop": {
+    "description": "Alert type label for a voltage drop."
+  },
   "alertGsmSignalLow": "Low GSM Signal",
-  "@alertGsmSignalLow": {"description": "Alert type label for a weak GSM signal."},
+  "@alertGsmSignalLow": {
+    "description": "Alert type label for a weak GSM signal."
+  },
   "alertDeviceOffline": "Device Offline",
-  "@alertDeviceOffline": {"description": "Alert type label when the device goes offline."},
+  "@alertDeviceOffline": {
+    "description": "Alert type label when the device goes offline."
+  },
   "alertSimExpiry": "SIM Expiry",
-  "@alertSimExpiry": {"description": "Alert type label for SIM validity expiry."},
+  "@alertSimExpiry": {
+    "description": "Alert type label for SIM validity expiry."
+  },
   "alertExternalPowerLow": "External Power Low",
-  "@alertExternalPowerLow": {"description": "Alert type label for low external power."},
+  "@alertExternalPowerLow": {
+    "description": "Alert type label for low external power."
+  },
   "alertExternalPowerCut": "External Power Cut",
-  "@alertExternalPowerCut": {"description": "Alert type label when external power is cut."},
+  "@alertExternalPowerCut": {
+    "description": "Alert type label when external power is cut."
+  },
   "alertLowPowerShutdown": "Low Power Shutdown",
-  "@alertLowPowerShutdown": {"description": "Alert type label for a low-power device shutdown."},
+  "@alertLowPowerShutdown": {
+    "description": "Alert type label for a low-power device shutdown."
+  },
   "alertInternalBatteryLow": "Internal Battery Low",
-  "@alertInternalBatteryLow": {"description": "Alert type label for a low internal battery."},
+  "@alertInternalBatteryLow": {
+    "description": "Alert type label for a low internal battery."
+  },
   "alertCommandAck": "Command Acknowledged",
-  "@alertCommandAck": {"description": "Alert type label for a command acknowledgement."},
+  "@alertCommandAck": {
+    "description": "Alert type label for a command acknowledgement."
+  },
   "alertMachineOn": "Machine Turned On",
-  "@alertMachineOn": {"description": "Alert type label when the machine was turned on."},
+  "@alertMachineOn": {
+    "description": "Alert type label when the machine was turned on."
+  },
   "alertMachineOff": "Machine Turned Off",
-  "@alertMachineOff": {"description": "Alert type label when the machine was turned off."},
+  "@alertMachineOff": {
+    "description": "Alert type label when the machine was turned off."
+  },
   "alertCommandFailed": "Command Failed",
-  "@alertCommandFailed": {"description": "Alert type label for a failed command."},
+  "@alertCommandFailed": {
+    "description": "Alert type label for a failed command."
+  },
   "alertMachineMoving": "Machine Moving",
-  "@alertMachineMoving": {"description": "Alert type label for speed-based movement detection."},
+  "@alertMachineMoving": {
+    "description": "Alert type label for speed-based movement detection."
+  },
   "alertGeofenceBreach": "Geo-Fence Breach",
-  "@alertGeofenceBreach": {"description": "Alert type label for a geofence breach."},
+  "@alertGeofenceBreach": {
+    "description": "Alert type label for a geofence breach."
+  },
   "alertAccOn": "Ignition On / Off",
-  "@alertAccOn": {"description": "Alert type label for ignition on/off events (engine start/stop)."},
+  "@alertAccOn": {
+    "description": "Alert type label for ignition on/off events (engine start/stop)."
+  },
   "alertMachineCharging": "Machine Charging",
-  "@alertMachineCharging": {"description": "Alert type label for the battery charging state (internal battery 0% or 60%)."},
+  "@alertMachineCharging": {
+    "description": "Alert type label for the battery charging state (internal battery 0% or 60%)."
+  },
   "alertFenceFault": "Fence Fault",
-  "@alertFenceFault": {"description": "Alert type label for the fence fault state (internal battery 0%, 20% or 40%)."},
-
+  "@alertFenceFault": {
+    "description": "Alert type label for the fence fault state (internal battery 0%, 20% or 40%)."
+  },
   "loadingNotifications": "Loading notifications…",
-  "@loadingNotifications": {"description": "Loading state message for the notification inbox."},
+  "@loadingNotifications": {
+    "description": "Loading state message for the notification inbox."
+  },
   "errorOffline": "You are offline. Please check your internet connection.",
-  "@errorOffline": {"description": "Error message when the device has no connectivity."},
+  "@errorOffline": {
+    "description": "Error message when the device has no connectivity."
+  },
   "notificationsLoadFailed": "Unable to load notifications. Please try again.",
-  "@notificationsLoadFailed": {"description": "Error message for the notification inbox."},
+  "@notificationsLoadFailed": {
+    "description": "Error message for the notification inbox."
+  },
   "noNotifications": "No notifications",
-  "@noNotifications": {"description": "Empty state title for the notification inbox."},
+  "@noNotifications": {
+    "description": "Empty state title for the notification inbox."
+  },
   "noUnreadNotifications": "You have no unread notifications.",
-  "@noUnreadNotifications": {"description": "Empty state message when the unread filter is on."},
+  "@noUnreadNotifications": {
+    "description": "Empty state message when the unread filter is on."
+  },
   "notificationsEmptyMessage": "Device alerts will appear here when triggered.",
-  "@notificationsEmptyMessage": {"description": "Empty state message for the notification inbox."},
+  "@notificationsEmptyMessage": {
+    "description": "Empty state message for the notification inbox."
+  },
   "headerUnread": "Unread",
-  "@headerUnread": {"description": "Section header shown when the unread filter is active."},
+  "@headerUnread": {
+    "description": "Section header shown when the unread filter is active."
+  },
   "filterAll": "All",
-  "@filterAll": {"description": "Filter chip / section header meaning all items."},
-
+  "@filterAll": {
+    "description": "Filter chip / section header meaning all items."
+  },
   "filterNotifications": "Filter Notifications",
-  "@filterNotifications": {"description": "Title of the inbox filter bottom sheet."},
+  "@filterNotifications": {
+    "description": "Title of the inbox filter bottom sheet."
+  },
   "unreadOnly": "Unread only",
-  "@unreadOnly": {"description": "Switch label to show only unread notifications."},
+  "@unreadOnly": {
+    "description": "Switch label to show only unread notifications."
+  },
   "alertTypeFilterLabel": "Alert Type",
-  "@alertTypeFilterLabel": {"description": "Label above the alert type filter chips."},
+  "@alertTypeFilterLabel": {
+    "description": "Label above the alert type filter chips."
+  },
   "chipGsmSignal": "GSM Signal",
-  "@chipGsmSignal": {"description": "Filter chip for low GSM signal alerts."},
+  "@chipGsmSignal": {
+    "description": "Filter chip for low GSM signal alerts."
+  },
   "chipMachineOn": "Machine On",
-  "@chipMachineOn": {"description": "Filter chip for machine-on alerts."},
+  "@chipMachineOn": {
+    "description": "Filter chip for machine-on alerts."
+  },
   "chipMachineOff": "Machine Off",
-  "@chipMachineOff": {"description": "Filter chip for machine-off alerts."},
+  "@chipMachineOff": {
+    "description": "Filter chip for machine-off alerts."
+  },
   "chipCommandAck": "Command Ack",
-  "@chipCommandAck": {"description": "Filter chip for command acknowledgement alerts."},
+  "@chipCommandAck": {
+    "description": "Filter chip for command acknowledgement alerts."
+  },
   "chipMovement": "Movement",
-  "@chipMovement": {"description": "Filter chip for machine movement alerts."},
+  "@chipMovement": {
+    "description": "Filter chip for machine movement alerts."
+  },
   "chipGeofence": "Geofence",
-  "@chipGeofence": {"description": "Filter chip for geofence breach alerts."},
+  "@chipGeofence": {
+    "description": "Filter chip for geofence breach alerts."
+  },
   "apply": "Apply",
-  "@apply": {"description": "Button to apply the notification filters."},
-
+  "@apply": {
+    "description": "Button to apply the notification filters."
+  },
   "previous": "Previous",
-  "@previous": {"description": "Button to go to the previous inbox page."},
+  "@previous": {
+    "description": "Button to go to the previous inbox page."
+  },
   "next": "Next",
-  "@next": {"description": "Button to go to the next inbox page."},
+  "@next": {
+    "description": "Button to go to the next inbox page."
+  },
   "pageOf": "Page {page} of {totalPages}",
-  "@pageOf": {"description": "Pagination indicator between the Previous/Next buttons.", "placeholders": {"page": {"type": "int"}, "totalPages": {"type": "int"}}},
-
+  "@pageOf": {
+    "description": "Pagination indicator between the Previous/Next buttons.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
   "notificationTitle": "Notification",
-  "@notificationTitle": {"description": "AppBar title of the notification detail and preferences pages."},
+  "@notificationTitle": {
+    "description": "AppBar title of the notification detail and preferences pages."
+  },
   "loadingNotification": "Loading notification…",
-  "@loadingNotification": {"description": "Loading state message on the notification detail page."},
+  "@loadingNotification": {
+    "description": "Loading state message on the notification detail page."
+  },
   "machineUnavailableTitle": "Machine no longer available",
-  "@machineUnavailableTitle": {"description": "Title shown when the linked machine is no longer assigned."},
+  "@machineUnavailableTitle": {
+    "description": "Title shown when the linked machine is no longer assigned."
+  },
   "machineUnavailableMessage": "This machine is no longer available. It may have been reassigned to another user.",
-  "@machineUnavailableMessage": {"description": "Body shown when the linked machine is no longer assigned."},
+  "@machineUnavailableMessage": {
+    "description": "Body shown when the linked machine is no longer assigned."
+  },
   "notificationLoadFailed": "Unable to load notification. Please try again.",
-  "@notificationLoadFailed": {"description": "Error message on the notification detail page."},
+  "@notificationLoadFailed": {
+    "description": "Error message on the notification detail page."
+  },
   "notificationNotFound": "Notification not found",
-  "@notificationNotFound": {"description": "Empty state title when a notification does not exist."},
+  "@notificationNotFound": {
+    "description": "Empty state title when a notification does not exist."
+  },
   "detailObservedValue": "Observed Value",
-  "@detailObservedValue": {"description": "Metadata row label for the observed reading."},
+  "@detailObservedValue": {
+    "description": "Metadata row label for the observed reading."
+  },
   "detailReceived": "Received",
-  "@detailReceived": {"description": "Metadata row label for when the notification arrived."},
+  "@detailReceived": {
+    "description": "Metadata row label for when the notification arrived."
+  },
   "detailRead": "Read",
-  "@detailRead": {"description": "Metadata row label for when the notification was read."},
+  "@detailRead": {
+    "description": "Metadata row label for when the notification was read."
+  },
   "viewMachineDetails": "View Machine Details",
-  "@viewMachineDetails": {"description": "Row that navigates to the machine linked to a notification."},
+  "@viewMachineDetails": {
+    "description": "Row that navigates to the machine linked to a notification."
+  },
   "acknowledge": "Acknowledge",
-  "@acknowledge": {"description": "Button to acknowledge a notification."},
+  "@acknowledge": {
+    "description": "Button to acknowledge a notification."
+  },
   "markAsRead": "Mark as Read",
-  "@markAsRead": {"description": "Button to mark a notification as read."},
-
+  "@markAsRead": {
+    "description": "Button to mark a notification as read."
+  },
   "loadingPreferences": "Loading preferences…",
-  "@loadingPreferences": {"description": "Loading state message on the notification preferences page."},
+  "@loadingPreferences": {
+    "description": "Loading state message on the notification preferences page."
+  },
   "preferencesLoadFailed": "Unable to load preferences. Please try again.",
-  "@preferencesLoadFailed": {"description": "Error message on the notification preferences page."},
+  "@preferencesLoadFailed": {
+    "description": "Error message on the notification preferences page."
+  },
   "noPreferences": "No preferences",
-  "@noPreferences": {"description": "Empty state title on the notification preferences page."},
+  "@noPreferences": {
+    "description": "Empty state title on the notification preferences page."
+  },
   "preferencesEmptyMessage": "You have not configured any notification preferences.",
-  "@preferencesEmptyMessage": {"description": "Empty state message on the notification preferences page."},
+  "@preferencesEmptyMessage": {
+    "description": "Empty state message on the notification preferences page."
+  },
   "notificationTypesSection": "Notification Types",
-  "@notificationTypesSection": {"description": "Section header above the per-type notification settings list."},
+  "@notificationTypesSection": {
+    "description": "Section header above the per-type notification settings list."
+  },
   "notificationTypesInfo": "Turn off a type to stop its push notification. Alerts still appear in your notification list.",
-  "@notificationTypesInfo": {"description": "Helper text explaining that turning off a type stops its push notification but in-app alerts still appear."},
+  "@notificationTypesInfo": {
+    "description": "Helper text explaining that turning off a type stops its push notification but in-app alerts still appear."
+  },
   "preferenceUpdateFailed": "Could not update the preference. Please try again.",
-  "@preferenceUpdateFailed": {"description": "Snackbar shown when saving a notification preference fails."},
+  "@preferenceUpdateFailed": {
+    "description": "Snackbar shown when saving a notification preference fails."
+  },
   "notifTypeLowBattery": "Low Battery",
-  "@notifTypeLowBattery": {"description": "Label for the low battery notification type."},
+  "@notifTypeLowBattery": {
+    "description": "Label for the low battery notification type."
+  },
   "notifTypeVoltageDrop": "Voltage Drop",
-  "@notifTypeVoltageDrop": {"description": "Label for the voltage drop notification type."},
+  "@notifTypeVoltageDrop": {
+    "description": "Label for the voltage drop notification type."
+  },
   "notifTypeGsmSignalLow": "Low GSM Signal",
-  "@notifTypeGsmSignalLow": {"description": "Label for the low GSM signal notification type."},
+  "@notifTypeGsmSignalLow": {
+    "description": "Label for the low GSM signal notification type."
+  },
   "notifTypeDeviceOffline": "Device Offline",
-  "@notifTypeDeviceOffline": {"description": "Label for the device offline notification type."},
+  "@notifTypeDeviceOffline": {
+    "description": "Label for the device offline notification type."
+  },
   "notifTypeSimExpiry": "SIM Expiry",
-  "@notifTypeSimExpiry": {"description": "Label for the SIM expiry notification type."},
+  "@notifTypeSimExpiry": {
+    "description": "Label for the SIM expiry notification type."
+  },
   "notifTypeExternalPowerLow": "External Power Low",
-  "@notifTypeExternalPowerLow": {"description": "Label for the external power low notification type."},
+  "@notifTypeExternalPowerLow": {
+    "description": "Label for the external power low notification type."
+  },
   "notifTypeLowPowerShutdown": "Low Power Shutdown",
-  "@notifTypeLowPowerShutdown": {"description": "Label for the low power shutdown notification type."},
+  "@notifTypeLowPowerShutdown": {
+    "description": "Label for the low power shutdown notification type."
+  },
   "notifTypeInternalBatteryLow": "Internal Battery Low",
-  "@notifTypeInternalBatteryLow": {"description": "Label for the internal battery low notification type."},
+  "@notifTypeInternalBatteryLow": {
+    "description": "Label for the internal battery low notification type."
+  },
   "notifTypeMachineOn": "Machine Turned On",
-  "@notifTypeMachineOn": {"description": "Label for the machine turned on notification type."},
+  "@notifTypeMachineOn": {
+    "description": "Label for the machine turned on notification type."
+  },
   "notifTypeMachineOff": "Machine Turned Off",
-  "@notifTypeMachineOff": {"description": "Label for the machine turned off notification type."},
+  "@notifTypeMachineOff": {
+    "description": "Label for the machine turned off notification type."
+  },
   "notifTypeCommandFailed": "Command Failed",
-  "@notifTypeCommandFailed": {"description": "Label for the command failed notification type."},
+  "@notifTypeCommandFailed": {
+    "description": "Label for the command failed notification type."
+  },
   "notifTypeMachineMoving": "Machine Moving",
-  "@notifTypeMachineMoving": {"description": "Label for the machine moving notification type."},
+  "@notifTypeMachineMoving": {
+    "description": "Label for the machine moving notification type."
+  },
   "notifTypeGeofenceBreach": "Geo-Fence Breach",
-  "@notifTypeGeofenceBreach": {"description": "Label for the geo-fence breach notification type."},
+  "@notifTypeGeofenceBreach": {
+    "description": "Label for the geo-fence breach notification type."
+  },
   "notifTypeAccOn": "Ignition On / Off",
-  "@notifTypeAccOn": {"description": "Label for the ignition on/off notification type."},
+  "@notifTypeAccOn": {
+    "description": "Label for the ignition on/off notification type."
+  },
   "notifTypeMachineCharging": "Machine Charging",
-  "@notifTypeMachineCharging": {"description": "Label for the machine charging notification type."},
+  "@notifTypeMachineCharging": {
+    "description": "Label for the machine charging notification type."
+  },
   "notifTypeFenceFault": "Fence Fault",
-  "@notifTypeFenceFault": {"description": "Label for the fence fault notification type."},
+  "@notifTypeFenceFault": {
+    "description": "Label for the fence fault notification type."
+  },
   "notifTypeScheduledOn": "Scheduled Turn On",
-  "@notifTypeScheduledOn": {"description": "Label for the scheduled turn on notification type."},
+  "@notifTypeScheduledOn": {
+    "description": "Label for the scheduled turn on notification type."
+  },
   "notifTypeScheduledOff": "Scheduled Turn Off",
-  "@notifTypeScheduledOff": {"description": "Label for the scheduled turn off notification type."},
+  "@notifTypeScheduledOff": {
+    "description": "Label for the scheduled turn off notification type."
+  },
   "notifTypeScheduledFailed": "Scheduled Command Failed",
-  "@notifTypeScheduledFailed": {"description": "Label for the scheduled command failed notification type."},
+  "@notifTypeScheduledFailed": {
+    "description": "Label for the scheduled command failed notification type."
+  },
   "notifTypeScheduledMissed": "Scheduled Command Missed",
-  "@notifTypeScheduledMissed": {"description": "Label for the scheduled command missed notification type."},
-
+  "@notifTypeScheduledMissed": {
+    "description": "Label for the scheduled command missed notification type."
+  },
   "profileTitle": "Profile",
-  "@profileTitle": {"description": "AppBar title of the profile page."},
+  "@profileTitle": {
+    "description": "AppBar title of the profile page."
+  },
   "notSignedIn": "Not signed in",
-  "@notSignedIn": {"description": "Empty state title when the profile has no signed-in user."},
+  "@notSignedIn": {
+    "description": "Empty state title when the profile has no signed-in user."
+  },
   "pleaseLogIn": "Please log in to view your profile.",
-  "@pleaseLogIn": {"description": "Empty state message when the profile has no signed-in user."},
+  "@pleaseLogIn": {
+    "description": "Empty state message when the profile has no signed-in user."
+  },
   "settingsSection": "Settings",
-  "@settingsSection": {"description": "Section header above the profile settings menu."},
+  "@settingsSection": {
+    "description": "Section header above the profile settings menu."
+  },
   "accountDetails": "Account Details",
-  "@accountDetails": {"description": "Menu entry for the account details page."},
+  "@accountDetails": {
+    "description": "Menu entry for the account details page."
+  },
   "languageSettings": "Language Settings",
-  "@languageSettings": {"description": "Menu entry for the language settings page."},
+  "@languageSettings": {
+    "description": "Menu entry for the language settings page."
+  },
   "theftProtectionSettings": "Theft Protection Settings",
-  "@theftProtectionSettings": {"description": "Menu entry for the theft protection settings page."},
+  "@theftProtectionSettings": {
+    "description": "Menu entry for the theft protection settings page."
+  },
   "commandHistory": "Command History",
-  "@commandHistory": {"description": "Menu entry and AppBar title of the command history page."},
+  "@commandHistory": {
+    "description": "Menu entry and AppBar title of the command history page."
+  },
   "logOut": "Log out",
-  "@logOut": {"description": "Destructive button to sign out."},
-
+  "@logOut": {
+    "description": "Destructive button to sign out."
+  },
   "fieldName": "Name",
-  "@fieldName": {"description": "Metadata row label for the user's full name."},
+  "@fieldName": {
+    "description": "Metadata row label for the user's full name."
+  },
   "fieldEmail": "Email",
-  "@fieldEmail": {"description": "Metadata row label for the user's email."},
+  "@fieldEmail": {
+    "description": "Metadata row label for the user's email."
+  },
   "fieldRole": "Role",
-  "@fieldRole": {"description": "Metadata row label for the user's role."},
+  "@fieldRole": {
+    "description": "Metadata row label for the user's role."
+  },
   "fieldOrganization": "Organization",
-  "@fieldOrganization": {"description": "Metadata row label for the user's organization."},
+  "@fieldOrganization": {
+    "description": "Metadata row label for the user's organization."
+  },
   "fieldPhone": "Phone",
-  "@fieldPhone": {"description": "Metadata row label for the user's phone number."},
-
+  "@fieldPhone": {
+    "description": "Metadata row label for the user's phone number."
+  },
   "languageNote": "Notifications will be delivered in your selected language.",
-  "@languageNote": {"description": "Hint under the language selection list."},
+  "@languageNote": {
+    "description": "Hint under the language selection list."
+  },
   "languageSaveFailed": "Could not save the language on this device. Your choice is active for this session.",
-  "@languageSaveFailed": {"description": "Shown when persisting the language choice to device storage fails; the user can retry."},
+  "@languageSaveFailed": {
+    "description": "Shown when persisting the language choice to device storage fails; the user can retry."
+  },
   "languageSyncPending": "App language changed. Notification language has not synced yet.",
-  "@languageSyncPending": {"description": "Shown when the notification-language preference is not yet confirmed by the server; user can retry."},
-
+  "@languageSyncPending": {
+    "description": "Shown when the notification-language preference is not yet confirmed by the server; user can retry."
+  },
   "cancel": "Cancel",
-  "@cancel": {"description": "Button that discards changes and closes the page."},
+  "@cancel": {
+    "description": "Button that discards changes and closes the page."
+  },
   "save": "Save",
-  "@save": {"description": "Button that persists changes."},
-
+  "@save": {
+    "description": "Button that persists changes."
+  },
   "theftProtection": "Theft Protection",
-  "@theftProtection": {"description": "Title of the theft protection card and panel."},
+  "@theftProtection": {
+    "description": "Title of the theft protection card and panel."
+  },
   "loadingTheftProtection": "Loading theft protection…",
-  "@loadingTheftProtection": {"description": "Loading state message of the theft protection card."},
+  "@loadingTheftProtection": {
+    "description": "Loading state message of the theft protection card."
+  },
   "theftProtectionLoadFailed": "Could not load theft protection status",
-  "@theftProtectionLoadFailed": {"description": "Error message of the theft protection card."},
+  "@theftProtectionLoadFailed": {
+    "description": "Error message of the theft protection card."
+  },
   "geofenceRadius": "Geofence Radius",
-  "@geofenceRadius": {"description": "Label for the geofence radius setting."},
+  "@geofenceRadius": {
+    "description": "Label for the geofence radius setting."
+  },
   "speedAlert": "Speed Alert",
-  "@speedAlert": {"description": "Label for the speed threshold setting."},
+  "@speedAlert": {
+    "description": "Label for the speed threshold setting."
+  },
   "speedAlertThreshold": "Alert when machine moves faster than {n} km/h",
-  "@speedAlertThreshold": {"description": "Helper text under the speed threshold slider; unit stays as-is.", "placeholders": {"n": {"type": "int"}}},
+  "@speedAlertThreshold": {
+    "description": "Helper text under the speed threshold slider; unit stays as-is.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "theftProtectionDefaultsNote": "These defaults apply when you enable theft protection on a new machine. You can still adjust each machine individually.",
-  "@theftProtectionDefaultsNote": {"description": "Explanation of customer-level theft protection defaults."},
+  "@theftProtectionDefaultsNote": {
+    "description": "Explanation of customer-level theft protection defaults."
+  },
   "settingsSaved": "Settings saved",
-  "@settingsSaved": {"description": "Snackbar after theft protection settings are saved."},
+  "@settingsSaved": {
+    "description": "Snackbar after theft protection settings are saved."
+  },
   "settingsLoadFailed": "Could not load settings",
-  "@settingsLoadFailed": {"description": "Error message on the theft protection settings page."},
+  "@settingsLoadFailed": {
+    "description": "Error message on the theft protection settings page."
+  },
   "speedAlertActive": "Speed alert active",
-  "@speedAlertActive": {"description": "Status line when speed alerting is enabled."},
+  "@speedAlertActive": {
+    "description": "Status line when speed alerting is enabled."
+  },
   "tapToViewOnMap": "Tap to view on map",
-  "@tapToViewOnMap": {"description": "Hint that tapping the card opens the map."},
+  "@tapToViewOnMap": {
+    "description": "Hint that tapping the card opens the map."
+  },
   "theftProtectionHint": "Enable after installing on your farm to prevent false alerts during transport.",
-  "@theftProtectionHint": {"description": "Hint under the theft protection toggle when disabled."},
-
+  "@theftProtectionHint": {
+    "description": "Hint under the theft protection toggle when disabled."
+  },
   "settingsTitle": "Settings",
-  "@settingsTitle": {"description": "AppBar title of the settings page."},
+  "@settingsTitle": {
+    "description": "AppBar title of the settings page."
+  },
   "connectionSection": "Connection",
-  "@connectionSection": {"description": "Section header for connection settings."},
+  "@connectionSection": {
+    "description": "Section header for connection settings."
+  },
   "apiUrlLabel": "API URL",
-  "@apiUrlLabel": {"description": "Metadata row label for the API base URL."},
+  "@apiUrlLabel": {
+    "description": "Metadata row label for the API base URL."
+  },
   "notificationsSection": "Notifications",
-  "@notificationsSection": {"description": "Section header for notification settings."},
+  "@notificationsSection": {
+    "description": "Section header for notification settings."
+  },
   "pushNotifications": "Push notifications",
-  "@pushNotifications": {"description": "Toggle title for push notifications."},
+  "@pushNotifications": {
+    "description": "Toggle title for push notifications."
+  },
   "pushNotificationsSubtitle": "Receive alerts and command updates",
-  "@pushNotificationsSubtitle": {"description": "Toggle subtitle for push notifications."},
+  "@pushNotificationsSubtitle": {
+    "description": "Toggle subtitle for push notifications."
+  },
   "aboutSection": "About",
-  "@aboutSection": {"description": "Section header for app information."},
+  "@aboutSection": {
+    "description": "Section header for app information."
+  },
   "aboutAppLabel": "App",
-  "@aboutAppLabel": {"description": "Metadata row label for the app name."},
+  "@aboutAppLabel": {
+    "description": "Metadata row label for the app name."
+  },
   "versionLabel": "Version",
-  "@versionLabel": {"description": "Metadata row label for the app version."},
-
+  "@versionLabel": {
+    "description": "Metadata row label for the app version."
+  },
   "splashTagline": "Smart machine management for your farm",
-  "@splashTagline": {"description": "Tagline under the app name on login and splash pages."},
-
+  "@splashTagline": {
+    "description": "Tagline under the app name on login and splash pages."
+  },
   "loginIdentifierLabel": "Email or Mobile Number",
-  "@loginIdentifierLabel": {"description": "Label of the login identifier field."},
+  "@loginIdentifierLabel": {
+    "description": "Label of the login identifier field."
+  },
   "loginIdentifierHint": "Mobile number or email",
-  "@loginIdentifierHint": {"description": "Hint showing example identifier formats."},
+  "@loginIdentifierHint": {
+    "description": "Hint showing example identifier formats."
+  },
   "loginPasswordLabel": "Password",
-  "@loginPasswordLabel": {"description": "Label of the password field."},
+  "@loginPasswordLabel": {
+    "description": "Label of the password field."
+  },
   "loginButton": "Login",
-  "@loginButton": {"description": "Button that submits the login form."},
+  "@loginButton": {
+    "description": "Button that submits the login form."
+  },
   "loginCardHeading": "Login to your account",
-  "@loginCardHeading": {"description": "Heading of the login card."},
+  "@loginCardHeading": {
+    "description": "Heading of the login card."
+  },
   "setPasswordTitle": "Set a new password",
-  "@setPasswordTitle": {"description": "Title of the mandatory first-login password screen."},
+  "@setPasswordTitle": {
+    "description": "Title of the mandatory first-login password screen."
+  },
   "setPasswordMessage": "For your security, choose a new password before continuing.",
-  "@setPasswordMessage": {"description": "Explanation shown on the mandatory first-login password screen."},
+  "@setPasswordMessage": {
+    "description": "Explanation shown on the mandatory first-login password screen."
+  },
   "setPasswordNewLabel": "New password",
-  "@setPasswordNewLabel": {"description": "Label of the new password field."},
+  "@setPasswordNewLabel": {
+    "description": "Label of the new password field."
+  },
   "setPasswordConfirmLabel": "Re-enter new password",
-  "@setPasswordConfirmLabel": {"description": "Label of the password confirmation field."},
+  "@setPasswordConfirmLabel": {
+    "description": "Label of the password confirmation field."
+  },
   "setPasswordSubmit": "Save password",
-  "@setPasswordSubmit": {"description": "Button that submits the new password."},
+  "@setPasswordSubmit": {
+    "description": "Button that submits the new password."
+  },
   "setPasswordLogout": "Log out",
-  "@setPasswordLogout": {"description": "Button that logs out from the mandatory password screen."},
-
+  "@setPasswordLogout": {
+    "description": "Button that logs out from the mandatory password screen."
+  },
   "validationEmailRequired": "Email is required",
-  "@validationEmailRequired": {"description": "Validation message when the email field is empty."},
+  "@validationEmailRequired": {
+    "description": "Validation message when the email field is empty."
+  },
   "validationEmailInvalid": "Enter a valid email address",
-  "@validationEmailInvalid": {"description": "Validation message for a malformed email."},
+  "@validationEmailInvalid": {
+    "description": "Validation message for a malformed email."
+  },
   "validationPasswordRequired": "Password is required",
-  "@validationPasswordRequired": {"description": "Validation message when the password field is empty."},
+  "@validationPasswordRequired": {
+    "description": "Validation message when the password field is empty."
+  },
   "validationPasswordTooShort": "Password must be at least 6 characters",
-  "@validationPasswordTooShort": {"description": "Validation message for a too-short password."},
+  "@validationPasswordTooShort": {
+    "description": "Validation message for a too-short password."
+  },
   "validationPasswordTooLong": "Password must be at most 72 characters",
-  "@validationPasswordTooLong": {"description": "Validation message for a password longer than 72 characters."},
+  "@validationPasswordTooLong": {
+    "description": "Validation message for a password longer than 72 characters."
+  },
   "validationPasswordsDoNotMatch": "Passwords do not match",
-  "@validationPasswordsDoNotMatch": {"description": "Validation message when the password confirmation differs."},
+  "@validationPasswordsDoNotMatch": {
+    "description": "Validation message when the password confirmation differs."
+  },
   "validationRequiredField": "This field is required",
-  "@validationRequiredField": {"description": "Generic validation message for an empty required field."},
+  "@validationRequiredField": {
+    "description": "Generic validation message for an empty required field."
+  },
   "validationImeiRequired": "IMEI is required",
-  "@validationImeiRequired": {"description": "Validation message when the IMEI field is empty."},
+  "@validationImeiRequired": {
+    "description": "Validation message when the IMEI field is empty."
+  },
   "validationImeiInvalid": "IMEI must be 15 digits",
-  "@validationImeiInvalid": {"description": "Validation message when the IMEI length is wrong."},
+  "@validationImeiInvalid": {
+    "description": "Validation message when the IMEI length is wrong."
+  },
   "validationImeiDigits": "IMEI must contain only digits",
-  "@validationImeiDigits": {"description": "Validation message when the IMEI contains non-digits."},
+  "@validationImeiDigits": {
+    "description": "Validation message when the IMEI contains non-digits."
+  },
   "validationPhoneRequired": "Phone number is required",
-  "@validationPhoneRequired": {"description": "Validation message when the phone field is empty."},
+  "@validationPhoneRequired": {
+    "description": "Validation message when the phone field is empty."
+  },
   "validationPhoneInvalid": "Enter a valid phone number",
-  "@validationPhoneInvalid": {"description": "Validation message for a malformed phone number."},
-
+  "@validationPhoneInvalid": {
+    "description": "Validation message for a malformed phone number."
+  },
   "errorConnectionTimeout": "Connection timed out. Please check your network.",
-  "@errorConnectionTimeout": {"description": "Network error message for timeouts."},
+  "@errorConnectionTimeout": {
+    "description": "Network error message for timeouts."
+  },
   "errorConnectionError": "Cannot connect to server. Please check your internet.",
-  "@errorConnectionError": {"description": "Network error message when the server is unreachable."},
+  "@errorConnectionError": {
+    "description": "Network error message when the server is unreachable."
+  },
   "errorUnauthorized": "Unauthorized. Please log in again.",
-  "@errorUnauthorized": {"description": "Network error message for HTTP 401."},
+  "@errorUnauthorized": {
+    "description": "Network error message for HTTP 401."
+  },
   "errorForbidden": "You do not have permission to perform this action.",
-  "@errorForbidden": {"description": "Network error message for HTTP 403."},
+  "@errorForbidden": {
+    "description": "Network error message for HTTP 403."
+  },
   "errorNotFound": "Resource not found.",
-  "@errorNotFound": {"description": "Network error message for HTTP 404."},
+  "@errorNotFound": {
+    "description": "Network error message for HTTP 404."
+  },
   "errorServerError": "Server error. Please try again later.",
-  "@errorServerError": {"description": "Network error message for HTTP 5xx."},
+  "@errorServerError": {
+    "description": "Network error message for HTTP 5xx."
+  },
   "errorRequestFailed": "Request failed.",
-  "@errorRequestFailed": {"description": "Generic network error for other HTTP failures."},
+  "@errorRequestFailed": {
+    "description": "Generic network error for other HTTP failures."
+  },
   "errorCancelled": "Request was cancelled.",
-  "@errorCancelled": {"description": "Network error message when a request is cancelled."},
+  "@errorCancelled": {
+    "description": "Network error message when a request is cancelled."
+  },
   "errorBadCertificate": "SSL certificate error.",
-  "@errorBadCertificate": {"description": "Network error message for TLS certificate failures."},
+  "@errorBadCertificate": {
+    "description": "Network error message for TLS certificate failures."
+  },
   "errorUnexpected": "An unexpected error occurred.",
-  "@errorUnexpected": {"description": "Fallback network error message for unknown failures."},
-
+  "@errorUnexpected": {
+    "description": "Fallback network error message for unknown failures."
+  },
   "privacyPolicy": "Privacy Policy",
-  "@privacyPolicy": {"description": "Link label opening the public privacy policy page."},
+  "@privacyPolicy": {
+    "description": "Link label opening the public privacy policy page."
+  },
   "supportPrivacySection": "Support & Privacy",
-  "@supportPrivacySection": {"description": "Section header for support, privacy and deletion rows on the profile page."},
+  "@supportPrivacySection": {
+    "description": "Section header for support, privacy and deletion rows on the profile page."
+  },
   "contactSupport": "Contact Support",
-  "@contactSupport": {"description": "Row that opens an email to the support address."},
+  "@contactSupport": {
+    "description": "Row that opens an email to the support address."
+  },
   "requestAccountDeletion": "Request account deletion",
-  "@requestAccountDeletion": {"description": "Row that submits an account deletion request."},
+  "@requestAccountDeletion": {
+    "description": "Row that submits an account deletion request."
+  },
   "deletionPolicyNote": "Ask us to erase your account and personal data.",
-  "@deletionPolicyNote": {"description": "Subtitle explaining what the deletion-request row does."},
+  "@deletionPolicyNote": {
+    "description": "Subtitle explaining what the deletion-request row does."
+  },
   "deletionRequestSent": "Deletion request received. Support will process it within 30 days.",
-  "@deletionRequestSent": {"description": "Confirmation shown after a deletion request is accepted by the server."},
+  "@deletionRequestSent": {
+    "description": "Confirmation shown after a deletion request is accepted by the server."
+  },
   "deletionRequestFailed": "Could not submit the request. You can also email {email}.",
-  "@deletionRequestFailed": {"description": "Shown when the deletion request fails; {email} is the privacy contact address.", "placeholders": {"email": {"type": "String"}}},
+  "@deletionRequestFailed": {
+    "description": "Shown when the deletion request fails; {email} is the privacy contact address.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "couldNotOpenLink": "Could not open the link.",
-  "@couldNotOpenLink": {"description": "Snackbar when the device cannot open a web or email link."},
+  "@couldNotOpenLink": {
+    "description": "Snackbar when the device cannot open a web or email link."
+  },
   "scheduleAutoTitle": "Auto Schedule",
-  "@scheduleAutoTitle": {"description": "Card title and app bar title for the automatic ON/OFF schedule feature."},
+  "@scheduleAutoTitle": {
+    "description": "Card title and app bar title for the automatic ON/OFF schedule feature."
+  },
   "scheduleNone": "No automatic schedule set.",
-  "@scheduleNone": {"description": "Empty-state text in the schedule card when the machine has no schedule."},
+  "@scheduleNone": {
+    "description": "Empty-state text in the schedule card when the machine has no schedule."
+  },
   "scheduleSetup": "Set up automatic ON/OFF",
-  "@scheduleSetup": {"description": "Button that opens the schedule editor when no schedule exists."},
+  "@scheduleSetup": {
+    "description": "Button that opens the schedule editor when no schedule exists."
+  },
   "scheduleTurnOnAt": "Turn on at",
-  "@scheduleTurnOnAt": {"description": "Label above the ON time picker in the schedule editor."},
+  "@scheduleTurnOnAt": {
+    "description": "Label above the ON time picker in the schedule editor."
+  },
   "scheduleTurnOffAt": "Turn off at",
-  "@scheduleTurnOffAt": {"description": "Label above the OFF time picker in the schedule editor."},
+  "@scheduleTurnOffAt": {
+    "description": "Label above the OFF time picker in the schedule editor."
+  },
   "scheduleRepeatDays": "Repeat on days",
-  "@scheduleRepeatDays": {"description": "Label above the day-of-week chips in the schedule editor."},
+  "@scheduleRepeatDays": {
+    "description": "Label above the day-of-week chips in the schedule editor."
+  },
   "schedulePlusOneDay": "+1 day",
-  "@schedulePlusOneDay": {"description": "Chip shown next to the OFF time when the schedule crosses midnight."},
+  "@schedulePlusOneDay": {
+    "description": "Chip shown next to the OFF time when the schedule crosses midnight."
+  },
   "scheduleTimezoneLabel": "Timezone: {timezone}",
-  "@scheduleTimezoneLabel": {"description": "Read-only schedule timezone line in the schedule editor.", "placeholders": {"timezone": {"type": "String"}}},
+  "@scheduleTimezoneLabel": {
+    "description": "Read-only schedule timezone line in the schedule editor.",
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleInfoNote": "Scheduled commands run on the server and are confirmed by the device. If the device is unreachable, the fence state does not change and you will be notified.",
-  "@scheduleInfoNote": {"description": "Safety info card at the bottom of the schedule editor."},
+  "@scheduleInfoNote": {
+    "description": "Safety info card at the bottom of the schedule editor."
+  },
   "scheduleSave": "Save schedule",
-  "@scheduleSave": {"description": "Primary save button in the schedule editor."},
+  "@scheduleSave": {
+    "description": "Primary save button in the schedule editor."
+  },
   "scheduleSaved": "Schedule saved",
-  "@scheduleSaved": {"description": "Snackbar after the schedule is saved successfully."},
+  "@scheduleSaved": {
+    "description": "Snackbar after the schedule is saved successfully."
+  },
   "scheduleSaveFailed": "Could not save the schedule. Please try again.",
-  "@scheduleSaveFailed": {"description": "Snackbar when saving the schedule fails."},
+  "@scheduleSaveFailed": {
+    "description": "Snackbar when saving the schedule fails."
+  },
   "scheduleDelete": "Delete schedule",
-  "@scheduleDelete": {"description": "Destructive delete action in the schedule editor."},
+  "@scheduleDelete": {
+    "description": "Destructive delete action in the schedule editor."
+  },
   "scheduleDeleteConfirm": "Delete this schedule? The machine will no longer turn on or off automatically.",
-  "@scheduleDeleteConfirm": {"description": "Confirmation dialog body before deleting a schedule."},
+  "@scheduleDeleteConfirm": {
+    "description": "Confirmation dialog body before deleting a schedule."
+  },
   "scheduleDeleteFailed": "Could not delete the schedule. Please try again.",
-  "@scheduleDeleteFailed": {"description": "Snackbar when deleting the schedule fails."},
+  "@scheduleDeleteFailed": {
+    "description": "Snackbar when deleting the schedule fails."
+  },
   "scheduleEdit": "Edit",
-  "@scheduleEdit": {"description": "Button on the schedule card that opens the schedule editor."},
+  "@scheduleEdit": {
+    "description": "Button on the schedule card that opens the schedule editor."
+  },
   "scheduleNextOnAt": "Next: ON {time}",
-  "@scheduleNextOnAt": {"description": "Next scheduled ON run line on the schedule card.", "placeholders": {"time": {"type": "String"}}},
+  "@scheduleNextOnAt": {
+    "description": "Next scheduled ON run line on the schedule card.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleNextOffAt": "Next: OFF {time}",
-  "@scheduleNextOffAt": {"description": "Next scheduled OFF run line on the schedule card.", "placeholders": {"time": {"type": "String"}}},
+  "@scheduleNextOffAt": {
+    "description": "Next scheduled OFF run line on the schedule card.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleLastRun": "Last: {status}",
-  "@scheduleLastRun": {"description": "Last schedule execution result line on the schedule card.", "placeholders": {"status": {"type": "String"}}},
+  "@scheduleLastRun": {
+    "description": "Last schedule execution result line on the schedule card.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleRunMissed": "Missed",
-  "@scheduleRunMissed": {"description": "Status label for a scheduled slot that was too late to fire safely."},
+  "@scheduleRunMissed": {
+    "description": "Status label for a scheduled slot that was too late to fire safely."
+  },
   "scheduleRunDispatched": "Running",
-  "@scheduleRunDispatched": {"description": "Status label for a scheduled command in flight (dispatched, awaiting device)."},
+  "@scheduleRunDispatched": {
+    "description": "Status label for a scheduled command in flight (dispatched, awaiting device)."
+  },
   "scheduleBadge": "Scheduled",
-  "@scheduleBadge": {"description": "Small badge next to scheduled commands in command history."},
+  "@scheduleBadge": {
+    "description": "Small badge next to scheduled commands in command history."
+  },
   "scheduleDaily": "Daily",
-  "@scheduleDaily": {"description": "Days summary on the schedule card when all seven days are selected."},
+  "@scheduleDaily": {
+    "description": "Days summary on the schedule card when all seven days are selected."
+  },
   "scheduleToggleFailed": "Could not update the schedule. Please try again.",
-  "@scheduleToggleFailed": {"description": "Snackbar when enabling or disabling the schedule fails."},
+  "@scheduleToggleFailed": {
+    "description": "Snackbar when enabling or disabling the schedule fails."
+  },
   "alertScheduledOnExecuted": "Scheduled Turn On",
-  "@alertScheduledOnExecuted": {"description": "Alert type label shown in notifications when a scheduled ON executes."},
+  "@alertScheduledOnExecuted": {
+    "description": "Alert type label shown in notifications when a scheduled ON executes."
+  },
   "alertScheduledOffExecuted": "Scheduled Turn Off",
-  "@alertScheduledOffExecuted": {"description": "Alert type label shown in notifications when a scheduled OFF executes."},
+  "@alertScheduledOffExecuted": {
+    "description": "Alert type label shown in notifications when a scheduled OFF executes."
+  },
   "alertScheduledCommandFailed": "Scheduled Command Failed",
-  "@alertScheduledCommandFailed": {"description": "Alert type label shown in notifications when a scheduled command fails."},
+  "@alertScheduledCommandFailed": {
+    "description": "Alert type label shown in notifications when a scheduled command fails."
+  },
   "alertScheduledCommandMissed": "Scheduled Command Missed",
-  "@alertScheduledCommandMissed": {"description": "Alert type label shown in notifications when a scheduled slot is missed."},
+  "@alertScheduledCommandMissed": {
+    "description": "Alert type label shown in notifications when a scheduled slot is missed."
+  },
   "scheduleRecentRuns": "Recent runs",
-  "@scheduleRecentRuns": {"description": "Section header above the schedule execution history on the edit page."},
+  "@scheduleRecentRuns": {
+    "description": "Section header above the schedule execution history on the edit page."
+  },
   "statusMoving": "Moving",
-  "@statusMoving": {"description": "Status chip on the machine map when the machine is moving (speed above threshold)."},
+  "@statusMoving": {
+    "description": "Status chip on the machine map when the machine is moving (speed above threshold)."
+  },
   "statusStopped": "Stopped",
-  "@statusStopped": {"description": "Status chip on the machine map when the machine is stationary."},
+  "@statusStopped": {
+    "description": "Status chip on the machine map when the machine is stationary."
+  },
   "mapMachineOn": "Machine ON",
-  "@mapMachineOn": {"description": "Status pill on the machine map when the machine is powered on."},
+  "@mapMachineOn": {
+    "description": "Status pill on the machine map when the machine is powered on."
+  },
   "mapMachineOff": "Machine OFF",
-  "@mapMachineOff": {"description": "Status pill on the machine map when the machine is powered off."},
+  "@mapMachineOff": {
+    "description": "Status pill on the machine map when the machine is powered off."
+  },
   "mapFenceOn": "Fence ON",
-  "@mapFenceOn": {"description": "Status pill on the machine map when the fence output is on."},
+  "@mapFenceOn": {
+    "description": "Status pill on the machine map when the fence output is on."
+  },
   "mapFenceOff": "Fence OFF",
-  "@mapFenceOff": {"description": "Status pill on the machine map when the fence output is off."},
+  "@mapFenceOff": {
+    "description": "Status pill on the machine map when the fence output is off."
+  },
   "setSchedule": "Set Schedule",
-  "@setSchedule": {"description": "Action pill on the machine map that opens the schedule editor."},
+  "@setSchedule": {
+    "description": "Action pill on the machine map that opens the schedule editor."
+  },
   "locationLabel": "LOCATION",
-  "@locationLabel": {"description": "Small caption above the resolved address in the map location card."},
+  "@locationLabel": {
+    "description": "Small caption above the resolved address in the map location card."
+  },
   "theftProtectionSubtitle": "Get alerts for unauthorized movement or tampering",
-  "@theftProtectionSubtitle": {"description": "Subtitle under the Theft Protection title in the map info card."},
+  "@theftProtectionSubtitle": {
+    "description": "Subtitle under the Theft Protection title in the map info card."
+  },
   "mapLayers": "Map layers",
   "mapZoomIn": "Zoom in",
-  "@mapZoomIn": {"description": "Tooltip for the map zoom-in control."},
+  "@mapZoomIn": {
+    "description": "Tooltip for the map zoom-in control."
+  },
   "mapZoomOut": "Zoom out",
-  "@mapZoomOut": {"description": "Tooltip for the map zoom-out control."},
-  "@mapLayers": {"description": "Tooltip for the map layers toggle button (standard/satellite view)."},
+  "@mapZoomOut": {
+    "description": "Tooltip for the map zoom-out control."
+  },
+  "@mapLayers": {
+    "description": "Tooltip for the map layers toggle button (standard/satellite view)."
+  },
   "weatherThunderstorm": "Thunderstorm",
-  "@weatherThunderstorm": {"description": "Weather condition label (OWM 2xx)."},
+  "@weatherThunderstorm": {
+    "description": "Weather condition label (OWM 2xx)."
+  },
   "weatherDrizzle": "Drizzle",
-  "@weatherDrizzle": {"description": "Weather condition label (OWM 3xx)."},
+  "@weatherDrizzle": {
+    "description": "Weather condition label (OWM 3xx)."
+  },
   "weatherRain": "Rain",
-  "@weatherRain": {"description": "Weather condition label (OWM 5xx)."},
+  "@weatherRain": {
+    "description": "Weather condition label (OWM 5xx)."
+  },
   "weatherSnow": "Snow",
-  "@weatherSnow": {"description": "Weather condition label (OWM 6xx)."},
+  "@weatherSnow": {
+    "description": "Weather condition label (OWM 6xx)."
+  },
   "weatherFog": "Foggy",
-  "@weatherFog": {"description": "Weather condition label (OWM 741 fog and other 7xx atmosphere codes)."},
+  "@weatherFog": {
+    "description": "Weather condition label (OWM 741 fog and other 7xx atmosphere codes)."
+  },
   "weatherMist": "Mist",
-  "@weatherMist": {"description": "Weather condition label (OWM 701)."},
+  "@weatherMist": {
+    "description": "Weather condition label (OWM 701)."
+  },
   "weatherSmoke": "Smoke",
-  "@weatherSmoke": {"description": "Weather condition label (OWM 711)."},
+  "@weatherSmoke": {
+    "description": "Weather condition label (OWM 711)."
+  },
   "weatherHaze": "Haze",
-  "@weatherHaze": {"description": "Weather condition label (OWM 721)."},
+  "@weatherHaze": {
+    "description": "Weather condition label (OWM 721)."
+  },
   "weatherHazySunshine": "Hazy sunshine",
-  "@weatherHazySunshine": {"description": "Current weather label for daytime haze with mostly clear skies."},
+  "@weatherHazySunshine": {
+    "description": "Current weather label for daytime haze with mostly clear skies."
+  },
   "weatherDust": "Dust",
-  "@weatherDust": {"description": "Weather condition label (OWM 731/751/761 dust and sand)."},
+  "@weatherDust": {
+    "description": "Weather condition label (OWM 731/751/761 dust and sand)."
+  },
   "weatherAsh": "Volcanic ash",
-  "@weatherAsh": {"description": "Weather condition label (OWM 762)."},
+  "@weatherAsh": {
+    "description": "Weather condition label (OWM 762)."
+  },
   "weatherSquall": "Squall",
-  "@weatherSquall": {"description": "Weather condition label (OWM 771 sudden strong wind)."},
+  "@weatherSquall": {
+    "description": "Weather condition label (OWM 771 sudden strong wind)."
+  },
   "weatherTornado": "Tornado",
-  "@weatherTornado": {"description": "Weather condition label (OWM 781)."},
+  "@weatherTornado": {
+    "description": "Weather condition label (OWM 781)."
+  },
   "weatherClear": "Clear",
-  "@weatherClear": {"description": "Weather condition label (OWM 800)."},
+  "@weatherClear": {
+    "description": "Weather condition label (OWM 800)."
+  },
   "weatherClouds": "Cloudy",
-  "@weatherClouds": {"description": "Weather condition label (OWM 80x)."},
+  "@weatherClouds": {
+    "description": "Weather condition label (OWM 80x)."
+  },
   "weatherUnavailable": "Weather unavailable",
-  "@weatherUnavailable": {"description": "Fallback label when weather cannot be resolved."},
+  "@weatherUnavailable": {
+    "description": "Fallback label when weather cannot be resolved."
+  },
   "weatherFeelsLike": "Feels like",
-  "@weatherFeelsLike": {"description": "Feels-like temperature label in weather details."},
+  "@weatherFeelsLike": {
+    "description": "Feels-like temperature label in weather details."
+  },
   "weatherHumidity": "Humidity",
-  "@weatherHumidity": {"description": "Humidity label in weather details."},
+  "@weatherHumidity": {
+    "description": "Humidity label in weather details."
+  },
   "weatherWind": "Wind",
-  "@weatherWind": {"description": "Wind label in weather details."},
+  "@weatherWind": {
+    "description": "Wind label in weather details."
+  },
   "weatherGusts": "Gusts",
-  "@weatherGusts": {"description": "Wind gusts label in weather details."},
+  "@weatherGusts": {
+    "description": "Wind gusts label in weather details."
+  },
   "weatherPrecipitation": "Precipitation",
-  "@weatherPrecipitation": {"description": "Precipitation label in weather details."},
+  "@weatherPrecipitation": {
+    "description": "Precipitation label in weather details."
+  },
   "weatherForecastTitle": "Weather Forecast",
-  "@weatherForecastTitle": {"description": "Title of the expandable forecast card on the map screen."},
+  "@weatherForecastTitle": {
+    "description": "Title of the expandable forecast card on the map screen."
+  },
   "weatherToday": "Today",
-  "@weatherToday": {"description": "Label for the current day in the forecast."},
+  "@weatherToday": {
+    "description": "Label for the current day in the forecast."
+  },
   "weatherForecastUnavailable": "Weather forecast unavailable",
-  "@weatherForecastUnavailable": {"description": "Fallback when forecast data cannot be loaded."},
+  "@weatherForecastUnavailable": {
+    "description": "Fallback when forecast data cannot be loaded."
+  },
   "weatherForecastLoading": "Loading forecast…",
-  "@weatherForecastLoading": {"description": "Loading text inside the expanded forecast card."},
+  "@weatherForecastLoading": {
+    "description": "Loading text inside the expanded forecast card."
+  },
   "weatherForecastHigh": "High",
-  "@weatherForecastHigh": {"description": "Accessibility label for the day's maximum temperature."},
+  "@weatherForecastHigh": {
+    "description": "Accessibility label for the day's maximum temperature."
+  },
   "weatherForecastLow": "Low",
-  "@weatherForecastLow": {"description": "Accessibility label for the day's minimum temperature."},
+  "@weatherForecastLow": {
+    "description": "Accessibility label for the day's minimum temperature."
+  },
   "weatherForecastPartial": "Partial forecast",
-  "@weatherForecastPartial": {"description": "Caption on a forecast day whose high/low cover only part of the day."},
+  "@weatherForecastPartial": {
+    "description": "Caption on a forecast day whose high/low cover only part of the day."
+  },
   "weatherConditionPartlyCloudy": "Partly Cloudy",
-  "@weatherConditionPartlyCloudy": {"description": "Forecast label for OWM codes 801-802 (few/scattered clouds)."},
+  "@weatherConditionPartlyCloudy": {
+    "description": "Forecast label for OWM codes 801-802 (few/scattered clouds)."
+  },
   "weatherConditionLightRain": "Light Rain",
-  "@weatherConditionLightRain": {"description": "Forecast label for light rain and light shower codes."},
-
+  "@weatherConditionLightRain": {
+    "description": "Forecast label for light rain and light shower codes."
+  },
   "greetingNamaste": "Namaste,",
-  "@greetingNamaste": {"description": "Greeting shown before the farmer's first name on the machine list page."},
+  "@greetingNamaste": {
+    "description": "Greeting shown before the farmer's first name on the machine list page."
+  },
   "machinePillOn": "MACHINE ON",
-  "@machinePillOn": {"description": "Machine card status pill when ACC/ignition is reported on."},
+  "@machinePillOn": {
+    "description": "Machine card status pill when ACC/ignition is reported on."
+  },
   "machinePillOff": "MACHINE OFF",
-  "@machinePillOff": {"description": "Machine card status pill when ACC/ignition is reported off."},
+  "@machinePillOff": {
+    "description": "Machine card status pill when ACC/ignition is reported off."
+  },
   "machinePillUnknown": "STATUS UNKNOWN",
-  "@machinePillUnknown": {"description": "Machine card status pill when the device has not reported ACC/ignition."},
+  "@machinePillUnknown": {
+    "description": "Machine card status pill when the device has not reported ACC/ignition."
+  },
   "fenceStatusTitle": "Fence Status",
-  "@fenceStatusTitle": {"description": "Title of the fence status strip on the machine card."},
+  "@fenceStatusTitle": {
+    "description": "Title of the fence status strip on the machine card."
+  },
   "fenceStateOn": "ON",
-  "@fenceStateOn": {"description": "Short ON label in the machine status strip when ACC/ignition is reported on."},
+  "@fenceStateOn": {
+    "description": "Short ON label in the machine status strip when ACC/ignition is reported on."
+  },
   "fenceStateOff": "OFF",
-  "@fenceStateOff": {"description": "Short OFF label in the machine status strip when ACC/ignition is reported off."},
+  "@fenceStateOff": {
+    "description": "Short OFF label in the machine status strip when ACC/ignition is reported off."
+  },
   "lastConnectedLabel": "Last connected",
-  "@lastConnectedLabel": {"description": "Machine card label above the last-connected relative time."},
+  "@lastConnectedLabel": {
+    "description": "Machine card label above the last-connected relative time."
+  },
   "simExpiryLabel": "SIM Expire",
-  "@simExpiryLabel": {"description": "Machine card label above the SIM expiry date."},
+  "@simExpiryLabel": {
+    "description": "Machine card label above the SIM expiry date."
+  },
   "lastKnownLocationLabel": "Last known location",
-  "@lastKnownLocationLabel": {"description": "Machine card label above the last known address; never a live fix."},
+  "@lastKnownLocationLabel": {
+    "description": "Machine card label above the last known address; never a live fix."
+  },
   "valueNotAvailable": "Not available",
-  "@valueNotAvailable": {"description": "Neutral placeholder when a machine value is missing."},
+  "@valueNotAvailable": {
+    "description": "Neutral placeholder when a machine value is missing."
+  },
   "quickActionLocation": "Location",
-  "@quickActionLocation": {"description": "Machine card quick action that opens the machine map."},
+  "@quickActionLocation": {
+    "description": "Machine card quick action that opens the machine map."
+  },
   "quickActionHistory": "History",
-  "@quickActionHistory": {"description": "Machine card quick action that opens command history."},
+  "@quickActionHistory": {
+    "description": "Machine card quick action that opens command history."
+  },
   "quickActionControl": "Control",
-  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."},
+  "@quickActionControl": {
+    "description": "Machine card quick action that opens the machine controls."
+  },
   "detailStatusUnavailable": "Status unavailable",
-  "@detailStatusUnavailable": {"description": "Machine Details hero when the device has never reported an ACC/ignition state."},
+  "@detailStatusUnavailable": {
+    "description": "Machine Details hero when the device has never reported an ACC/ignition state."
+  },
   "detailFaultPresent": "Fault present",
-  "@detailFaultPresent": {"description": "Machine Details fence-fault card value when the device reports an active fence fault."},
+  "@detailFaultPresent": {
+    "description": "Machine Details fence-fault card value when the device reports an active fence fault."
+  },
   "detailNoFault": "No fault",
-  "@detailNoFault": {"description": "Machine Details fence-fault card value when the fence is healthy."},
-
+  "@detailNoFault": {
+    "description": "Machine Details fence-fault card value when the fence is healthy."
+  },
   "updateAvailableTitle": "Update available",
-  "@updateAvailableTitle": {"description": "Title of the optional update dialog."},
+  "@updateAvailableTitle": {
+    "description": "Title of the optional update dialog."
+  },
   "updateAvailableMessage": "A new version of YantraGo is available.",
-  "@updateAvailableMessage": {"description": "Body text of the optional update dialog."},
+  "@updateAvailableMessage": {
+    "description": "Body text of the optional update dialog."
+  },
   "updateRequiredTitle": "Update required",
-  "@updateRequiredTitle": {"description": "Title of the full-screen mandatory update gate."},
+  "@updateRequiredTitle": {
+    "description": "Title of the full-screen mandatory update gate."
+  },
   "updateRequiredMessage": "Update YantraGo to continue using the app.",
-  "@updateRequiredMessage": {"description": "Body text of the mandatory update gate."},
+  "@updateRequiredMessage": {
+    "description": "Body text of the mandatory update gate."
+  },
   "updateReadyTitle": "Update ready",
-  "@updateReadyTitle": {"description": "Title shown when a flexible update has downloaded and needs a restart."},
+  "@updateReadyTitle": {
+    "description": "Title shown when a flexible update has downloaded and needs a restart."
+  },
   "updateReadyMessage": "Restart YantraGo to finish installing.",
-  "@updateReadyMessage": {"description": "Body text when a flexible update has downloaded."},
+  "@updateReadyMessage": {
+    "description": "Body text when a flexible update has downloaded."
+  },
   "updateFailedTitle": "Update could not be completed",
-  "@updateFailedTitle": {"description": "Title shown when installation fails."},
+  "@updateFailedTitle": {
+    "description": "Title shown when installation fails."
+  },
   "updateFailedMessage": "Check your connection and available storage.",
-  "@updateFailedMessage": {"description": "Body text when installation fails."},
+  "@updateFailedMessage": {
+    "description": "Body text when installation fails."
+  },
   "updateStoreUnavailableTitle": "Google Play is unavailable",
-  "@updateStoreUnavailableTitle": {"description": "Title shown when the Play Store cannot be opened."},
+  "@updateStoreUnavailableTitle": {
+    "description": "Title shown when the Play Store cannot be opened."
+  },
   "updateStoreUnavailableMessage": "Please try again later.",
-  "@updateStoreUnavailableMessage": {"description": "Body text when the Play Store cannot be opened."},
+  "@updateStoreUnavailableMessage": {
+    "description": "Body text when the Play Store cannot be opened."
+  },
   "updateActionUpdate": "Update",
-  "@updateActionUpdate": {"description": "Button that starts an optional update."},
+  "@updateActionUpdate": {
+    "description": "Button that starts an optional update."
+  },
   "updateActionUpdateNow": "Update now",
-  "@updateActionUpdateNow": {"description": "Button that starts a mandatory update."},
+  "@updateActionUpdateNow": {
+    "description": "Button that starts a mandatory update."
+  },
   "updateActionLater": "Later",
-  "@updateActionLater": {"description": "Button that dismisses an optional update prompt."},
+  "@updateActionLater": {
+    "description": "Button that dismisses an optional update prompt."
+  },
   "updateActionCheckAgain": "Check again",
-  "@updateActionCheckAgain": {"description": "Button that re-runs the update check from the mandatory gate."},
+  "@updateActionCheckAgain": {
+    "description": "Button that re-runs the update check from the mandatory gate."
+  },
   "updateActionRestart": "Restart",
-  "@updateActionRestart": {"description": "Button that restarts the app to complete a downloaded update."},
+  "@updateActionRestart": {
+    "description": "Button that restarts the app to complete a downloaded update."
+  },
   "updateActionOpenPlay": "Open Google Play",
-  "@updateActionOpenPlay": {"description": "Button that opens the Play Store listing as a fallback."}
+  "@updateActionOpenPlay": {
+    "description": "Button that opens the Play Store listing as a fallback."
+  },
+  "recoveryNewTitle": "Set a new password",
+  "@recoveryNewTitle": {
+    "description": "Password recovery: Set a new password"
+  },
+  "recoveryNewHelp": "Choose a new password for your account. Use at least 8 characters.",
+  "@recoveryNewHelp": {
+    "description": "Password recovery: Choose a new password for your account. Use at least 8 characters."
+  },
+  "recoveryNewPassword": "New password",
+  "@recoveryNewPassword": {
+    "description": "Password recovery: New password"
+  },
+  "recoveryConfirmPassword": "Confirm password",
+  "@recoveryConfirmPassword": {
+    "description": "Password recovery: Confirm password"
+  },
+  "recoveryReset": "Reset password",
+  "@recoveryReset": {
+    "description": "Password recovery: Reset password"
+  },
+  "recoverySuccess": "Password updated",
+  "@recoverySuccess": {
+    "description": "Password recovery: Password updated"
+  },
+  "recoverySuccessHelp": "Your password was changed successfully. Log in with your new password.",
+  "@recoverySuccessHelp": {
+    "description": "Password recovery: Your password was changed successfully. Log in with your new password."
+  },
+  "recoveryPasswordTooShort": "Password must be at least 8 characters.",
+  "@recoveryPasswordTooShort": {
+    "description": "Password recovery: Password must be at least 8 characters."
+  },
+  "recoveryPasswordTooLong": "Password is too long.",
+  "@recoveryPasswordTooLong": {
+    "description": "Password recovery: Password is too long."
+  },
+  "recoveryPasswordReuse": "You cannot reuse your current or default password. Choose a different one.",
+  "@recoveryPasswordReuse": {
+    "description": "Password recovery: You cannot reuse your current or default password. Choose a different one."
+  },
+  "recoveryUnknown": "We could not confirm the reset. Your password may already be changed — try logging in with the new password.",
+  "@recoveryUnknown": {
+    "description": "Password recovery: We could not confirm the reset. Your password may already be changed — try logging in with the new password."
+  },
+  "recoveryTokenExpires": "Reset session expires in {time}",
+  "@recoveryTokenExpires": {
+    "description": "Password recovery: Reset session expires in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

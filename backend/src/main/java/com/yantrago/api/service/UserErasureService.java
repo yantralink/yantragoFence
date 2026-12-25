@@ -80,6 +80,7 @@ public class UserErasureService {
         // login_sessions holds ip_address / user_agent / device_fingerprint — PII.
         jdbcTemplate.update("DELETE FROM login_sessions WHERE user_id = ?", userId);
         jdbcTemplate.update("DELETE FROM refresh_tokens WHERE user_id = ?", userId);
+        jdbcTemplate.update("DELETE FROM password_reset_challenges WHERE user_id = ?", userId);
         // Role grants are not PII but a tombstoned account must hold none.
         jdbcTemplate.update("DELETE FROM user_roles WHERE user_id = ?", userId);
 

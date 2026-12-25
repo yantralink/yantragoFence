@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- YantraGO Backend API — Logback configuration (console + file) -->
 <configuration>
+    <!-- The SMS provider requires credentials in the request line. -->
+    <logger name="org.apache.http" level="WARN"/>
+    <!-- Spring's debug resolution messages can include rejected OTP/password field values. -->
+    <logger name="org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver" level="WARN"/>
 
     <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
     <property name="LOG_PATTERN"

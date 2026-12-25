@@ -128,12 +128,26 @@ push:
 
 # SMS (optional)
 sms:
-  provider: ${SMS_PROVIDER:none}         # none | twilio | msg91
-  twilio:
-    account:
-      sid: ${TWILIO_ACCOUNT_SID:}
-    auth:
-      token: ${TWILIO_AUTH_TOKEN:}
+  provider: ${SMS_PROVIDER:none}         # none | threebits
+  threebits:
+    username: ${SMS_USERNAME:}
+    password: ${SMS_PASSWORD:}
+    timeout-seconds: ${SMS_TIMEOUT_SECONDS:15}
+
+auth:
+  password-reset:
+    enabled: ${PASSWORD_RESET_ENABLED:false}
+    hmac-secret: ${PASSWORD_RESET_HMAC_SECRET:}
+    otp-ttl-seconds: 300
+    reset-token-ttl-seconds: 300
+    max-attempts: 3
+    resend-cooldown-seconds: 60
+    hourly-limit: 3
+    daily-limit: 5
+    sends-per-minute: ${PASSWORD_RESET_SENDS_PER_MINUTE:0}
+    completions-per-minute: ${PASSWORD_RESET_COMPLETIONS_PER_MINUTE:0}
+    daily-sms-budget: ${PASSWORD_RESET_DAILY_SMS_BUDGET:0}
+    per-ip-enabled: ${PASSWORD_RESET_PER_IP_ENABLED:false}
 
 # Alert detection (Phase 2)
 alert:

@@ -1,9 +1,11 @@
 package com.yantrago.api.repository;
 
 import com.yantrago.api.model.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,7 +16,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Page<User> findByOrganizationId(UUID organizationId, Pageable pageable);
 
+    // Login must validate the password and issue its refresh token on the same side of a reset.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findLockedById(UUID id);
+
+    @Query(value = """
+            SELECT u.id FROM users u JOIN refresh_tokens t ON t.user_id = u.id
+            WHERE t.token_hash = :hash FOR UPDATE OF u
+            """, nativeQuery = true)
+    UUID lockRefreshOwner(@Param("hash") String hash);
 
     boolean existsByEmail(String email);
 

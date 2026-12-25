@@ -7,10 +7,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -38,6 +40,24 @@ class RateLimitFilterTest {
 
     private MockHttpServletResponse doRequest(String remoteAddr, String path) throws ServletException, IOException {
         return doRequestWithMethod(remoteAddr, path, "GET");
+    }
+
+    @Test
+    void disabledRecoveryPrecedesBodyParsingAndLimitErrorsUseRecoveryContract() throws Exception {
+        filter = new RateLimitFilter(new TrustedProxyResolver(""), 1);
+        String path = "/api/v1/auth/forgot-password/";
+        for (String step : new String[]{"send-otp", "resend-otp", "verify-otp", "reset-password"}) {
+            var disabled = doRequestWithMethod("127.0.0.1", path + step, "POST");
+            assertEquals(503, disabled.getStatus());
+            assertTrue(disabled.getContentAsString().contains("RECOVERY_DISABLED"));
+        }
+        ReflectionTestUtils.setField(filter, "recoveryEnabled", true);
+        assertEquals(200, doRequestWithMethod("127.0.0.1", path + "send-otp", "POST").getStatus());
+        var limited = doRequestWithMethod("127.0.0.1", path + "resend-otp", "POST");
+        assertEquals(429, limited.getStatus());
+        assertEquals("no-store", limited.getHeader("Cache-Control"));
+        assertTrue(Integer.parseInt(limited.getHeader("Retry-After")) > 0);
+        assertTrue(limited.getContentAsString().contains("OTP_RATE_LIMITED"));
     }
 
     private MockHttpServletResponse doRequestWithMethod(String remoteAddr, String path, String method)

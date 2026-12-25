@@ -8,6 +8,14 @@ import 'package:yantrago/core/utils/validators.dart';
 /// itself; codes keep the validation layer context-free.
 String validationErrorMessage(AppLocalizations l10n, ValidationErrorCode code) {
   switch (code) {
+    case ValidationErrorCode.recoveryMobile:
+      return l10n.recoveryInvalidMobile;
+    case ValidationErrorCode.recoveryOtp:
+      return l10n.recoveryInvalidOtp;
+    case ValidationErrorCode.recoveryPasswordShort:
+      return l10n.recoveryPasswordTooShort;
+    case ValidationErrorCode.recoveryPasswordLong:
+      return l10n.recoveryPasswordTooLong;
     case ValidationErrorCode.emailRequired:
       return l10n.validationEmailRequired;
     case ValidationErrorCode.emailInvalid:

@@ -61,6 +61,16 @@ void main() {
     });
 
     test('wins over login, splash and password reset', () {
+      for (final path in [
+        '/forgot-password',
+        '/forgot-password/verify',
+        '/forgot-password/reset',
+      ]) {
+        expect(
+          updateAwareRedirect(gate, const Unauthenticated(), path),
+          '/update-required',
+        );
+      }
       expect(
         updateAwareRedirect(gate, const AuthInitial(), '/splash'),
         '/update-required',

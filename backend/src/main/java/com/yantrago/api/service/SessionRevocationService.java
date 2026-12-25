@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -14,7 +16,7 @@ import java.util.UUID;
 /**
  * SEC-04 / SEC-05: Session revocation service.
  *
- * All methods run in a NEW transaction so that revocation commits
+ * Standalone revocations run in a NEW transaction so that revocation commits
  * independently of the caller's transaction. This is critical for
  * SEC-05: when a replayed refresh token is detected, the refresh
  * method throws and its own transaction rolls back — but the family
@@ -45,6 +47,22 @@ public class SessionRevocationService {
                                     WebSocketSessionRegistry webSocketSessionRegistry) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.webSocketSessionRegistry = webSocketSessionRegistry;
+    }
+
+    // Recovery holds the user lock. Revocation must roll back with the credential write.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeForPasswordReset(UUID userId) {
+        refreshTokenRepository.revokeAllByUserId(userId, LocalDateTime.now());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    webSocketSessionRegistry.closeSessionsForUser(userId);
+                } catch (RuntimeException ex) {
+                    log.error("Could not close sockets after password reset for user={}", userId, ex);
+                }
+            }
+        });
     }
 
     /**

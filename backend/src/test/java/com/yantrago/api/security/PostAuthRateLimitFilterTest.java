@@ -29,6 +29,24 @@ class PostAuthRateLimitFilterTest {
     private final PostAuthRateLimitFilter filter = new PostAuthRateLimitFilter(60);
     private final FilterChain chain = mock(FilterChain.class);
 
+    @Test
+    void recoveryRetainsItsErrorContractWithAnExistingSession() throws Exception {
+        var limiter = new PostAuthRateLimitFilter(1);
+        var request = new MockHttpServletRequest("POST", "/api/v1/auth/forgot-password/resend-otp");
+        var response = new MockHttpServletResponse();
+        try {
+            SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                    UUID.randomUUID(), null, java.util.List.of()));
+            limiter.doFilterInternal(request, new MockHttpServletResponse(), chain);
+            limiter.doFilterInternal(request, response, chain);
+            assertEquals(429, response.getStatus());
+            assertEquals("no-store", response.getHeader("Cache-Control"));
+            org.junit.jupiter.api.Assertions.assertTrue(response.getContentAsString().contains("OTP_RATE_LIMITED"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
     private MockHttpServletResponse doRequest(UUID userId) throws ServletException, IOException {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");

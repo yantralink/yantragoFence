@@ -1,5 +1,129 @@
 {
   "@@locale": "mr",
+  "forgotPassword": "पासवर्ड विसरलात?",
+  "@forgotPassword": {
+    "description": "Password recovery: Forgot Password?"
+  },
+  "recoveryTitle": "खाते पुन्हा मिळवा",
+  "@recoveryTitle": {
+    "description": "Password recovery: Recover your account"
+  },
+  "recoveryHelp": "SMS द्वारे OTP मिळवण्यासाठी तुमचा नोंदणीकृत मोबाइल नंबर टाका.",
+  "@recoveryHelp": {
+    "description": "Password recovery: Enter your registered mobile number to request an OTP by SMS."
+  },
+  "recoveryPhone": "मोबाइल नंबर",
+  "@recoveryPhone": {
+    "description": "Password recovery: Mobile number"
+  },
+  "recoveryInvalidMobile": "योग्य १० अंकी मोबाइल नंबर टाका.",
+  "@recoveryInvalidMobile": {
+    "description": "Password recovery: Enter a valid 10-digit mobile number."
+  },
+  "recoverySend": "OTP पाठवा",
+  "@recoverySend": {
+    "description": "Password recovery: Send OTP"
+  },
+  "recoveryBack": "लॉगिनवर परत जा",
+  "@recoveryBack": {
+    "description": "Password recovery: Back to Login"
+  },
+  "recoveryVerify": "मोबाइल नंबर पडताळा",
+  "@recoveryVerify": {
+    "description": "Password recovery: Verify mobile number"
+  },
+  "recoveryCodeHelp": "हा नंबर नोंदणीकृत असल्यास, {phone} वर पाठवलेला ६ अंकी OTP टाका.",
+  "@recoveryCodeHelp": {
+    "description": "Password recovery: Enter the 6-digit OTP sent to {phone} if this number is registered.",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryCode": "६ अंकी OTP",
+  "@recoveryCode": {
+    "description": "Password recovery: 6-digit OTP"
+  },
+  "recoveryInvalidOtp": "OTP चे सर्व ६ अंक टाका.",
+  "@recoveryInvalidOtp": {
+    "description": "Password recovery: Enter all 6 digits of the OTP."
+  },
+  "recoveryProceed": "पुढे जा",
+  "@recoveryProceed": {
+    "description": "Password recovery: Proceed"
+  },
+  "recoveryResend": "OTP पुन्हा पाठवा",
+  "@recoveryResend": {
+    "description": "Password recovery: Resend OTP"
+  },
+  "recoveryResendIn": "{time} नंतर OTP पुन्हा पाठवा",
+  "@recoveryResendIn": {
+    "description": "Password recovery: Resend OTP in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryExpires": "OTP ची वैधता: {time}",
+  "@recoveryExpires": {
+    "description": "Password recovery: OTP expires in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryRetry": "{time} नंतर पुन्हा प्रयत्न करा",
+  "@recoveryRetry": {
+    "description": "Password recovery: Try again in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryChange": "नंबर बदला",
+  "@recoveryChange": {
+    "description": "Password recovery: Change number"
+  },
+  "recoveryVerified": "मोबाइल नंबर पडताळला आहे",
+  "@recoveryVerified": {
+    "description": "Password recovery: Mobile number verified"
+  },
+  "recoveryWrong": "चुकीचा OTP. कोड तपासून पुन्हा प्रयत्न करा.",
+  "@recoveryWrong": {
+    "description": "Password recovery: Incorrect OTP. Check the code and try again."
+  },
+  "recoveryExpired": "या कोडची मुदत संपली आहे. नवीन OTP मागवा.",
+  "@recoveryExpired": {
+    "description": "Password recovery: This code has expired. Request a new OTP."
+  },
+  "recoveryLocked": "अनेकदा चुकीचा OTP टाकला आहे. नवीन OTP मागवा.",
+  "@recoveryLocked": {
+    "description": "Password recovery: Too many incorrect attempts. Request a new OTP."
+  },
+  "recoveryRestart": "नवीन OTP मागवा",
+  "@recoveryRestart": {
+    "description": "Password recovery: Request a new OTP"
+  },
+  "recoveryLimited": "खूप विनंत्या आल्या आहेत. नंतर पुन्हा प्रयत्न करा.",
+  "@recoveryLimited": {
+    "description": "Password recovery: Too many requests. Please try again later."
+  },
+  "recoveryUnavailable": "सध्या पासवर्ड रीसेट करता येत नाही. नंतर पुन्हा प्रयत्न करा.",
+  "@recoveryUnavailable": {
+    "description": "Password recovery: Password recovery is temporarily unavailable. Please try again later."
+  },
+  "recoverySessionExpired": "पडताळणीची मुदत संपली आहे. नवीन OTP मागवा.",
+  "@recoverySessionExpired": {
+    "description": "Password recovery: Verification expired. Request a new OTP."
+  },
+  "recoveryCheckInput": "माहिती तपासून पुन्हा प्रयत्न करा.",
+  "@recoveryCheckInput": {
+    "description": "Password recovery: Check your details and try again."
+  },
   "navMachines": "मशीन्स",
   "@navMachines": {
     "description": "Bottom navigation tab label for the machines list."
@@ -39,7 +163,11 @@
   "batteryNowVolts": "आता: {voltage} V",
   "@batteryNowVolts": {
     "description": "Latest external battery voltage; {voltage} is formatted volts.",
-    "placeholders": {"voltage": {"type": "String"}}
+    "placeholders": {
+      "voltage": {
+        "type": "String"
+      }
+    }
   },
   "batteryStatusHealthy": "बॅटरी निरोगी",
   "@batteryStatusHealthy": {
@@ -72,7 +200,11 @@
   "analyticsFaultCount": "{count, plural, =1{1 फॉल्ट} other{{count} फॉल्ट}}",
   "@analyticsFaultCount": {
     "description": "Fault count label on the fault card summary; {count} is the number of incidents.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "analyticsActivityTitle": "मशीन गतिविधि",
   "@analyticsActivityTitle": {
@@ -85,12 +217,20 @@
   "analyticsSessionCount": "{count, plural, =1{1 सत्र} other{{count} सत्र}}",
   "@analyticsSessionCount": {
     "description": "Session count label; {count} is the number of ON sessions.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "analyticsOnTimeSummary": "{duration} चालू",
   "@analyticsOnTimeSummary": {
     "description": "Total ON-time summary on the activity card; {duration} is formatted like '2h 5m'.",
-    "placeholders": {"duration": {"type": "String"}}
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
   },
   "analyticsOngoing": "सुरू आहे",
   "@analyticsOngoing": {
@@ -99,7 +239,11 @@
   "analyticsMoreRows": "+{count} आणखी",
   "@analyticsMoreRows": {
     "description": "Footer when a timeline card truncates its detail list; {count} is the hidden row count.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "analyticsLegendCommand": "कमांड",
   "@analyticsLegendCommand": {
@@ -112,12 +256,23 @@
   "durationHm": "{h} ता {m} मि",
   "@durationHm": {
     "description": "Duration in hours and minutes; {h} and {m} are integers.",
-    "placeholders": {"h": {"type": "int"}, "m": {"type": "int"}}
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
   },
   "durationM": "{m} मिनिटे",
   "@durationM": {
     "description": "Duration in minutes only; {m} is an integer.",
-    "placeholders": {"m": {"type": "int"}}
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
   },
   "analyticsLabelOn": "चालू वेळ",
   "@analyticsLabelOn": {
@@ -131,17 +286,19 @@
   "@analyticsLabelBattery": {
     "description": "Summary header label under the latest voltage."
   },
-
   "batteryVolts": "{voltage} V",
   "@batteryVolts": {
     "description": "Compact voltage value; {voltage} is formatted volts.",
-    "placeholders": {"voltage": {"type": "String"}}
+    "placeholders": {
+      "voltage": {
+        "type": "String"
+      }
+    }
   },
   "analyticsNewDeviceMessage": "हे डिव्हाइस नुकतेच जोडले आहे — रिपोर्ट केल्यानंतर डेटा दिसेल.",
   "@analyticsNewDeviceMessage": {
     "description": "Empty-state message when the selected device is too new to have history."
   },
-
   "batteryStatusDeclining": "कमकुवत होत आहे",
   "@batteryStatusDeclining": {
     "description": "Battery status when voltage shows a consistent downward trend."
@@ -150,7 +307,6 @@
   "@batteryStatusCritical": {
     "description": "Battery status when voltage is critically low."
   },
-
   "errorPageNotFound": "पेज सापडले नाही",
   "@errorPageNotFound": {
     "description": "AppBar title shown when a route does not exist."
@@ -542,7 +698,9 @@
     "description": "Snackbar when a command could not be sent."
   },
   "commandInProgress": "या यंत्रासाठी एक कमांड आधीच प्रगतीपथावर आहे. कृपया ती पूर्ण होईपर्यंत थांबा.",
-  "@commandInProgress": {"description": "Snackbar when a command is refused because another command is still open on the machine."},
+  "@commandInProgress": {
+    "description": "Snackbar when a command is refused because another command is still open on the machine."
+  },
   "commandTurnOn": "चालू करा",
   "@commandTurnOn": {
     "description": "Display label for an ON / FENCING_ON command type."
@@ -993,7 +1151,9 @@
     "description": "Helper text explaining that turning off a type stops its push notification but in-app alerts still appear."
   },
   "preferenceUpdateFailed": "प्राधान्य अपडेट होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा.",
-  "@preferenceUpdateFailed": {"description": "Snackbar shown when saving a notification preference fails."},
+  "@preferenceUpdateFailed": {
+    "description": "Snackbar shown when saving a notification preference fails."
+  },
   "notifTypeLowBattery": "बॅटरी कमी",
   "@notifTypeLowBattery": {
     "description": "Label for the low battery notification type."
@@ -1139,8 +1299,9 @@
     "description": "Shown when persisting the language choice to device storage fails; the user can retry."
   },
   "languageSyncPending": "अ‍ॅपची भाषा बदलली आहे. सूचना भाषा अजून सिंक झालेली नाही.",
-  "@languageSyncPending": {"description": "Shown when the notification-language preference is not yet confirmed by the server; user can retry."},
-
+  "@languageSyncPending": {
+    "description": "Shown when the notification-language preference is not yet confirmed by the server; user can retry."
+  },
   "cancel": "रद्द करा",
   "@cancel": {
     "description": "Button that discards changes and closes the page."
@@ -1259,19 +1420,33 @@
     "description": "Button that submits the login form."
   },
   "loginCardHeading": "तुमच्या खात्यात लॉगिन करा",
-  "@loginCardHeading": {"description": "Heading of the login card."},
+  "@loginCardHeading": {
+    "description": "Heading of the login card."
+  },
   "setPasswordTitle": "नवीन पासवर्ड सेट करा",
-  "@setPasswordTitle": {"description": "Title of the mandatory first-login password screen."},
+  "@setPasswordTitle": {
+    "description": "Title of the mandatory first-login password screen."
+  },
   "setPasswordMessage": "तुमच्या सुरक्षेसाठी पुढे जाण्यापूर्वी नवीन पासवर्ड निवडा.",
-  "@setPasswordMessage": {"description": "Explanation shown on the mandatory first-login password screen."},
+  "@setPasswordMessage": {
+    "description": "Explanation shown on the mandatory first-login password screen."
+  },
   "setPasswordNewLabel": "नवीन पासवर्ड",
-  "@setPasswordNewLabel": {"description": "Label of the new password field."},
+  "@setPasswordNewLabel": {
+    "description": "Label of the new password field."
+  },
   "setPasswordConfirmLabel": "नवीन पासवर्ड पुन्हा टाका",
-  "@setPasswordConfirmLabel": {"description": "Label of the password confirmation field."},
+  "@setPasswordConfirmLabel": {
+    "description": "Label of the password confirmation field."
+  },
   "setPasswordSubmit": "पासवर्ड जतन करा",
-  "@setPasswordSubmit": {"description": "Button that submits the new password."},
+  "@setPasswordSubmit": {
+    "description": "Button that submits the new password."
+  },
   "setPasswordLogout": "लॉग आउट",
-  "@setPasswordLogout": {"description": "Button that logs out from the mandatory password screen."},
+  "@setPasswordLogout": {
+    "description": "Button that logs out from the mandatory password screen."
+  },
   "validationEmailRequired": "ईमेल आवश्यक आहे",
   "@validationEmailRequired": {
     "description": "Validation message when the email field is empty."
@@ -1360,7 +1535,6 @@
   "@errorUnexpected": {
     "description": "Fallback network error message for unknown failures."
   },
-
   "privacyPolicy": "गोपनीयता धोरण",
   "@privacyPolicy": {
     "description": "Link label opening the public privacy policy page."
@@ -1388,220 +1562,503 @@
   "deletionRequestFailed": "विनंती पाठवता आली नाही. तुम्ही {email} वर ईमेलही करू शकता.",
   "@deletionRequestFailed": {
     "description": "Shown when the deletion request fails; {email} is the privacy contact address.",
-    "placeholders": {"email": {"type": "String"}}
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
   },
   "couldNotOpenLink": "लिंक उघडता आली नाही.",
   "@couldNotOpenLink": {
     "description": "Snackbar when the device cannot open a web or email link."
   },
   "scheduleAutoTitle": "ऑटो शेड्यूल",
-  "@scheduleAutoTitle": {"description": "Card title and app bar title for the automatic ON/OFF schedule feature."},
+  "@scheduleAutoTitle": {
+    "description": "Card title and app bar title for the automatic ON/OFF schedule feature."
+  },
   "scheduleNone": "कोणतेही ऑटोमॅटिक शेड्यूल सेट नाही.",
-  "@scheduleNone": {"description": "Empty-state text in the schedule card when the machine has no schedule."},
+  "@scheduleNone": {
+    "description": "Empty-state text in the schedule card when the machine has no schedule."
+  },
   "scheduleSetup": "ऑटोमॅटिक ON/OFF सेट करा",
-  "@scheduleSetup": {"description": "Button that opens the schedule editor when no schedule exists."},
+  "@scheduleSetup": {
+    "description": "Button that opens the schedule editor when no schedule exists."
+  },
   "scheduleTurnOnAt": "चालू होण्याची वेळ",
-  "@scheduleTurnOnAt": {"description": "Label above the ON time picker in the schedule editor."},
+  "@scheduleTurnOnAt": {
+    "description": "Label above the ON time picker in the schedule editor."
+  },
   "scheduleTurnOffAt": "बंद होण्याची वेळ",
-  "@scheduleTurnOffAt": {"description": "Label above the OFF time picker in the schedule editor."},
+  "@scheduleTurnOffAt": {
+    "description": "Label above the OFF time picker in the schedule editor."
+  },
   "scheduleRepeatDays": "दिवस निवडा",
-  "@scheduleRepeatDays": {"description": "Label above the day-of-week chips in the schedule editor."},
+  "@scheduleRepeatDays": {
+    "description": "Label above the day-of-week chips in the schedule editor."
+  },
   "schedulePlusOneDay": "+1 दिवस",
-  "@schedulePlusOneDay": {"description": "Chip shown next to the OFF time when the schedule crosses midnight."},
+  "@schedulePlusOneDay": {
+    "description": "Chip shown next to the OFF time when the schedule crosses midnight."
+  },
   "scheduleTimezoneLabel": "टाइमझोन: {timezone}",
-  "@scheduleTimezoneLabel": {"description": "Read-only schedule timezone line in the schedule editor.", "placeholders": {"timezone": {"type": "String"}}},
+  "@scheduleTimezoneLabel": {
+    "description": "Read-only schedule timezone line in the schedule editor.",
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleInfoNote": "शेड्यूल केलेले कमांड सर्व्हरवर चालतात आणि डिवाइसद्वारे पुष्टी केली जाते. डिवाइसशी संपर्क झाला नाही तर फेंसची स्थिती बदलत नाही आणि तुम्हाला सूचना मिळते.",
-  "@scheduleInfoNote": {"description": "Safety info card at the bottom of the schedule editor."},
+  "@scheduleInfoNote": {
+    "description": "Safety info card at the bottom of the schedule editor."
+  },
   "scheduleSave": "शेड्यूल जतन करा",
-  "@scheduleSave": {"description": "Primary save button in the schedule editor."},
+  "@scheduleSave": {
+    "description": "Primary save button in the schedule editor."
+  },
   "scheduleSaved": "शेड्यूल जतन झाले",
-  "@scheduleSaved": {"description": "Snackbar after the schedule is saved successfully."},
+  "@scheduleSaved": {
+    "description": "Snackbar after the schedule is saved successfully."
+  },
   "scheduleSaveFailed": "शेड्यूल जतन करू शकलो नाही. कृपया पुन्हा प्रयत्न करा.",
-  "@scheduleSaveFailed": {"description": "Snackbar when saving the schedule fails."},
+  "@scheduleSaveFailed": {
+    "description": "Snackbar when saving the schedule fails."
+  },
   "scheduleDelete": "शेड्यूल हटवा",
-  "@scheduleDelete": {"description": "Destructive delete action in the schedule editor."},
+  "@scheduleDelete": {
+    "description": "Destructive delete action in the schedule editor."
+  },
   "scheduleDeleteConfirm": "हे शेड्यूल हटवायचे? मशीन आता आपोआप चालू किंवा बंद होणार नाही.",
-  "@scheduleDeleteConfirm": {"description": "Confirmation dialog body before deleting a schedule."},
+  "@scheduleDeleteConfirm": {
+    "description": "Confirmation dialog body before deleting a schedule."
+  },
   "scheduleDeleteFailed": "शेड्यूल हटवू शकलो नाही. कृपया पुन्हा प्रयत्न करा.",
-  "@scheduleDeleteFailed": {"description": "Snackbar when deleting the schedule fails."},
+  "@scheduleDeleteFailed": {
+    "description": "Snackbar when deleting the schedule fails."
+  },
   "scheduleEdit": "संपादित करा",
-  "@scheduleEdit": {"description": "Button on the schedule card that opens the schedule editor."},
+  "@scheduleEdit": {
+    "description": "Button on the schedule card that opens the schedule editor."
+  },
   "scheduleNextOnAt": "पुढील: ON {time}",
-  "@scheduleNextOnAt": {"description": "Next scheduled ON run line on the schedule card.", "placeholders": {"time": {"type": "String"}}},
+  "@scheduleNextOnAt": {
+    "description": "Next scheduled ON run line on the schedule card.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleNextOffAt": "पुढील: OFF {time}",
-  "@scheduleNextOffAt": {"description": "Next scheduled OFF run line on the schedule card.", "placeholders": {"time": {"type": "String"}}},
+  "@scheduleNextOffAt": {
+    "description": "Next scheduled OFF run line on the schedule card.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleLastRun": "शेवटचे: {status}",
-  "@scheduleLastRun": {"description": "Last schedule execution result line on the schedule card.", "placeholders": {"status": {"type": "String"}}},
+  "@scheduleLastRun": {
+    "description": "Last schedule execution result line on the schedule card.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleRunMissed": "चूकले",
-  "@scheduleRunMissed": {"description": "Status label for a scheduled slot that was too late to fire safely."},
+  "@scheduleRunMissed": {
+    "description": "Status label for a scheduled slot that was too late to fire safely."
+  },
   "scheduleRunDispatched": "चालू आहे",
-  "@scheduleRunDispatched": {"description": "Status label for a scheduled command in flight (dispatched, awaiting device)."},
+  "@scheduleRunDispatched": {
+    "description": "Status label for a scheduled command in flight (dispatched, awaiting device)."
+  },
   "scheduleBadge": "शेड्यूल्ड",
-  "@scheduleBadge": {"description": "Small badge next to scheduled commands in command history."},
+  "@scheduleBadge": {
+    "description": "Small badge next to scheduled commands in command history."
+  },
   "scheduleDaily": "रोज",
-  "@scheduleDaily": {"description": "Days summary on the schedule card when all seven days are selected."},
+  "@scheduleDaily": {
+    "description": "Days summary on the schedule card when all seven days are selected."
+  },
   "scheduleToggleFailed": "शेड्यूल अपडेट करू शकलो नाही. कृपया पुन्हा प्रयत्न करा.",
-  "@scheduleToggleFailed": {"description": "Snackbar when enabling or disabling the schedule fails."},
+  "@scheduleToggleFailed": {
+    "description": "Snackbar when enabling or disabling the schedule fails."
+  },
   "alertScheduledOnExecuted": "शेड्यूल चालू",
-  "@alertScheduledOnExecuted": {"description": "Alert type label shown in notifications when a scheduled ON executes."},
+  "@alertScheduledOnExecuted": {
+    "description": "Alert type label shown in notifications when a scheduled ON executes."
+  },
   "alertScheduledOffExecuted": "शेड्यूल बंद",
-  "@alertScheduledOffExecuted": {"description": "Alert type label shown in notifications when a scheduled OFF executes."},
+  "@alertScheduledOffExecuted": {
+    "description": "Alert type label shown in notifications when a scheduled OFF executes."
+  },
   "alertScheduledCommandFailed": "शेड्यूल कमांड अयशस्वी",
-  "@alertScheduledCommandFailed": {"description": "Alert type label shown in notifications when a scheduled command fails."},
+  "@alertScheduledCommandFailed": {
+    "description": "Alert type label shown in notifications when a scheduled command fails."
+  },
   "alertScheduledCommandMissed": "शेड्यूल कमांड चूकले",
-  "@alertScheduledCommandMissed": {"description": "Alert type label shown in notifications when a scheduled slot is missed."},
+  "@alertScheduledCommandMissed": {
+    "description": "Alert type label shown in notifications when a scheduled slot is missed."
+  },
   "scheduleRecentRuns": "नुकत्याच झालेल्या",
-  "@scheduleRecentRuns": {"description": "Section header above the schedule execution history on the edit page."},
+  "@scheduleRecentRuns": {
+    "description": "Section header above the schedule execution history on the edit page."
+  },
   "statusMoving": "चालू आहे",
-  "@statusMoving": {"description": "Status chip on the machine map when the machine is moving (speed above threshold)."},
+  "@statusMoving": {
+    "description": "Status chip on the machine map when the machine is moving (speed above threshold)."
+  },
   "statusStopped": "थांबली आहे",
-  "@statusStopped": {"description": "Status chip on the machine map when the machine is stationary."},
+  "@statusStopped": {
+    "description": "Status chip on the machine map when the machine is stationary."
+  },
   "mapMachineOn": "मशीन ऑन",
-  "@mapMachineOn": {"description": "Status pill on the machine map when the machine is powered on."},
+  "@mapMachineOn": {
+    "description": "Status pill on the machine map when the machine is powered on."
+  },
   "mapMachineOff": "मशीन ऑफ",
-  "@mapMachineOff": {"description": "Status pill on the machine map when the machine is powered off."},
+  "@mapMachineOff": {
+    "description": "Status pill on the machine map when the machine is powered off."
+  },
   "mapFenceOn": "फेन्स ऑन",
-  "@mapFenceOn": {"description": "Status pill on the machine map when the fence output is on."},
+  "@mapFenceOn": {
+    "description": "Status pill on the machine map when the fence output is on."
+  },
   "mapFenceOff": "फेन्स ऑफ",
-  "@mapFenceOff": {"description": "Status pill on the machine map when the fence output is off."},
+  "@mapFenceOff": {
+    "description": "Status pill on the machine map when the fence output is off."
+  },
   "setSchedule": "शेड्यूल सेट करा",
-  "@setSchedule": {"description": "Action pill on the machine map that opens the schedule editor."},
+  "@setSchedule": {
+    "description": "Action pill on the machine map that opens the schedule editor."
+  },
   "locationLabel": "स्थान",
-  "@locationLabel": {"description": "Small caption above the resolved address in the map location card."},
+  "@locationLabel": {
+    "description": "Small caption above the resolved address in the map location card."
+  },
   "theftProtectionSubtitle": "अनधिकृत हालचाल किंवा छेडछाडीसाठी सूचना मिळवा",
-  "@theftProtectionSubtitle": {"description": "Subtitle under the Theft Protection title in the map info card."},
+  "@theftProtectionSubtitle": {
+    "description": "Subtitle under the Theft Protection title in the map info card."
+  },
   "mapLayers": "नकाशा स्तर",
   "mapZoomIn": "झूम इन",
-  "@mapZoomIn": {"description": "Tooltip for the map zoom-in control."},
+  "@mapZoomIn": {
+    "description": "Tooltip for the map zoom-in control."
+  },
   "mapZoomOut": "झूम आउट",
-  "@mapZoomOut": {"description": "Tooltip for the map zoom-out control."},
-  "@mapLayers": {"description": "Tooltip for the map layers toggle button (standard/satellite view)."},
+  "@mapZoomOut": {
+    "description": "Tooltip for the map zoom-out control."
+  },
+  "@mapLayers": {
+    "description": "Tooltip for the map layers toggle button (standard/satellite view)."
+  },
   "weatherThunderstorm": "गडगडाटी पाऊस",
-  "@weatherThunderstorm": {"description": "Weather condition label (OWM 2xx)."},
+  "@weatherThunderstorm": {
+    "description": "Weather condition label (OWM 2xx)."
+  },
   "weatherDrizzle": "रीस येणारा पाऊस",
-  "@weatherDrizzle": {"description": "Weather condition label (OWM 3xx)."},
+  "@weatherDrizzle": {
+    "description": "Weather condition label (OWM 3xx)."
+  },
   "weatherRain": "पाऊस",
-  "@weatherRain": {"description": "Weather condition label (OWM 5xx)."},
+  "@weatherRain": {
+    "description": "Weather condition label (OWM 5xx)."
+  },
   "weatherSnow": "बर्फवृष्टी",
-  "@weatherSnow": {"description": "Weather condition label (OWM 6xx)."},
+  "@weatherSnow": {
+    "description": "Weather condition label (OWM 6xx)."
+  },
   "weatherFog": "धुके",
-  "@weatherFog": {"description": "Weather condition label (OWM 741 fog and other 7xx atmosphere codes)."},
+  "@weatherFog": {
+    "description": "Weather condition label (OWM 741 fog and other 7xx atmosphere codes)."
+  },
   "weatherMist": "हलके धुके",
-  "@weatherMist": {"description": "Weather condition label (OWM 701)."},
+  "@weatherMist": {
+    "description": "Weather condition label (OWM 701)."
+  },
   "weatherSmoke": "धूर",
-  "@weatherSmoke": {"description": "Weather condition label (OWM 711)."},
+  "@weatherSmoke": {
+    "description": "Weather condition label (OWM 711)."
+  },
   "weatherHaze": "धूसर हवा",
-  "@weatherHaze": {"description": "Weather condition label (OWM 721)."},
+  "@weatherHaze": {
+    "description": "Weather condition label (OWM 721)."
+  },
   "weatherHazySunshine": "धुक्याची धूप",
-  "@weatherHazySunshine": {"description": "Current weather label for daytime haze with mostly clear skies."},
+  "@weatherHazySunshine": {
+    "description": "Current weather label for daytime haze with mostly clear skies."
+  },
   "weatherDust": "धूळ",
-  "@weatherDust": {"description": "Weather condition label (OWM 731/751/761 dust and sand)."},
+  "@weatherDust": {
+    "description": "Weather condition label (OWM 731/751/761 dust and sand)."
+  },
   "weatherAsh": "ज्वालामुखीची राख",
-  "@weatherAsh": {"description": "Weather condition label (OWM 762)."},
+  "@weatherAsh": {
+    "description": "Weather condition label (OWM 762)."
+  },
   "weatherSquall": "सोसाट्याचा वारा",
-  "@weatherSquall": {"description": "Weather condition label (OWM 771 sudden strong wind)."},
+  "@weatherSquall": {
+    "description": "Weather condition label (OWM 771 sudden strong wind)."
+  },
   "weatherTornado": "वावटळ",
-  "@weatherTornado": {"description": "Weather condition label (OWM 781)."},
+  "@weatherTornado": {
+    "description": "Weather condition label (OWM 781)."
+  },
   "weatherClear": "स्वच्छ आकाश",
-  "@weatherClear": {"description": "Weather condition label (OWM 800)."},
+  "@weatherClear": {
+    "description": "Weather condition label (OWM 800)."
+  },
   "weatherClouds": "ढगाळ",
-  "@weatherClouds": {"description": "Weather condition label (OWM 80x)."},
+  "@weatherClouds": {
+    "description": "Weather condition label (OWM 80x)."
+  },
   "weatherUnavailable": "हवामान उपलब्ध नाही",
-  "@weatherUnavailable": {"description": "Fallback label when weather cannot be resolved."},
+  "@weatherUnavailable": {
+    "description": "Fallback label when weather cannot be resolved."
+  },
   "weatherFeelsLike": "जाणवणारे तापमान",
-  "@weatherFeelsLike": {"description": "Feels-like temperature label in weather details."},
+  "@weatherFeelsLike": {
+    "description": "Feels-like temperature label in weather details."
+  },
   "weatherHumidity": "आर्द्रता",
-  "@weatherHumidity": {"description": "Humidity label in weather details."},
+  "@weatherHumidity": {
+    "description": "Humidity label in weather details."
+  },
   "weatherWind": "वारा",
-  "@weatherWind": {"description": "Wind label in weather details."},
+  "@weatherWind": {
+    "description": "Wind label in weather details."
+  },
   "weatherGusts": "झुळके",
-  "@weatherGusts": {"description": "Wind gusts label in weather details."},
+  "@weatherGusts": {
+    "description": "Wind gusts label in weather details."
+  },
   "weatherPrecipitation": "पर्जन्य",
-  "@weatherPrecipitation": {"description": "Precipitation label in weather details."},
+  "@weatherPrecipitation": {
+    "description": "Precipitation label in weather details."
+  },
   "weatherForecastTitle": "हवामान अंदाज",
-  "@weatherForecastTitle": {"description": "Title of the expandable forecast card on the map screen."},
+  "@weatherForecastTitle": {
+    "description": "Title of the expandable forecast card on the map screen."
+  },
   "weatherToday": "आज",
-  "@weatherToday": {"description": "Label for the current day in the forecast."},
+  "@weatherToday": {
+    "description": "Label for the current day in the forecast."
+  },
   "weatherForecastUnavailable": "हवामान अंदाज उपलब्ध नाही",
-  "@weatherForecastUnavailable": {"description": "Fallback when forecast data cannot be loaded."},
+  "@weatherForecastUnavailable": {
+    "description": "Fallback when forecast data cannot be loaded."
+  },
   "weatherForecastLoading": "अंदाज लोड होत आहे…",
-  "@weatherForecastLoading": {"description": "Loading text inside the expanded forecast card."},
+  "@weatherForecastLoading": {
+    "description": "Loading text inside the expanded forecast card."
+  },
   "weatherForecastHigh": "कमाल",
-  "@weatherForecastHigh": {"description": "Accessibility label for the day's maximum temperature."},
+  "@weatherForecastHigh": {
+    "description": "Accessibility label for the day's maximum temperature."
+  },
   "weatherForecastLow": "किमान",
-  "@weatherForecastLow": {"description": "Accessibility label for the day's minimum temperature."},
+  "@weatherForecastLow": {
+    "description": "Accessibility label for the day's minimum temperature."
+  },
   "weatherForecastPartial": "आंशिक अंदाज",
-  "@weatherForecastPartial": {"description": "Caption on a forecast day whose high/low cover only part of the day."},
+  "@weatherForecastPartial": {
+    "description": "Caption on a forecast day whose high/low cover only part of the day."
+  },
   "weatherConditionPartlyCloudy": "अंशतः ढग",
-  "@weatherConditionPartlyCloudy": {"description": "Forecast label for OWM codes 801-802 (few/scattered clouds)."},
+  "@weatherConditionPartlyCloudy": {
+    "description": "Forecast label for OWM codes 801-802 (few/scattered clouds)."
+  },
   "weatherConditionLightRain": "हलका पाऊस",
-  "@weatherConditionLightRain": {"description": "Forecast label for light rain and light shower codes."},
-
+  "@weatherConditionLightRain": {
+    "description": "Forecast label for light rain and light shower codes."
+  },
   "greetingNamaste": "नमस्ते,",
-  "@greetingNamaste": {"description": "Greeting shown before the farmer's first name on the machine list page."},
+  "@greetingNamaste": {
+    "description": "Greeting shown before the farmer's first name on the machine list page."
+  },
   "machinePillOn": "मशीन चालू",
-  "@machinePillOn": {"description": "Machine card status pill when ACC/ignition is reported on."},
+  "@machinePillOn": {
+    "description": "Machine card status pill when ACC/ignition is reported on."
+  },
   "machinePillOff": "मशीन बंद",
-  "@machinePillOff": {"description": "Machine card status pill when ACC/ignition is reported off."},
+  "@machinePillOff": {
+    "description": "Machine card status pill when ACC/ignition is reported off."
+  },
   "machinePillUnknown": "स्थिती अज्ञात",
-  "@machinePillUnknown": {"description": "Machine card status pill when the device has not reported ACC/ignition."},
+  "@machinePillUnknown": {
+    "description": "Machine card status pill when the device has not reported ACC/ignition."
+  },
   "fenceStatusTitle": "फेन्स स्थिती",
-  "@fenceStatusTitle": {"description": "Title of the fence status strip on the machine card."},
+  "@fenceStatusTitle": {
+    "description": "Title of the fence status strip on the machine card."
+  },
   "fenceStateOn": "चालू",
-  "@fenceStateOn": {"description": "Short ON label in the machine status strip when ACC/ignition is reported on."},
+  "@fenceStateOn": {
+    "description": "Short ON label in the machine status strip when ACC/ignition is reported on."
+  },
   "fenceStateOff": "बंद",
-  "@fenceStateOff": {"description": "Short OFF label in the machine status strip when ACC/ignition is reported off."},
+  "@fenceStateOff": {
+    "description": "Short OFF label in the machine status strip when ACC/ignition is reported off."
+  },
   "lastConnectedLabel": "शेवटचे कनेक्शन",
-  "@lastConnectedLabel": {"description": "Machine card label above the last-connected relative time."},
+  "@lastConnectedLabel": {
+    "description": "Machine card label above the last-connected relative time."
+  },
   "simExpiryLabel": "SIM समाप्ती",
-  "@simExpiryLabel": {"description": "Machine card label above the SIM expiry date."},
+  "@simExpiryLabel": {
+    "description": "Machine card label above the SIM expiry date."
+  },
   "lastKnownLocationLabel": "शेवटचे ज्ञात ठिकाण",
-  "@lastKnownLocationLabel": {"description": "Machine card label above the last known address; never a live fix."},
+  "@lastKnownLocationLabel": {
+    "description": "Machine card label above the last known address; never a live fix."
+  },
   "valueNotAvailable": "उपलब्ध नाही",
-  "@valueNotAvailable": {"description": "Neutral placeholder when a machine value is missing."},
+  "@valueNotAvailable": {
+    "description": "Neutral placeholder when a machine value is missing."
+  },
   "quickActionLocation": "ठिकाण",
-  "@quickActionLocation": {"description": "Machine card quick action that opens the machine map."},
+  "@quickActionLocation": {
+    "description": "Machine card quick action that opens the machine map."
+  },
   "quickActionHistory": "इतिहास",
-  "@quickActionHistory": {"description": "Machine card quick action that opens command history."},
+  "@quickActionHistory": {
+    "description": "Machine card quick action that opens command history."
+  },
   "quickActionControl": "नियंत्रण",
-  "@quickActionControl": {"description": "Machine card quick action that opens the machine controls."},
+  "@quickActionControl": {
+    "description": "Machine card quick action that opens the machine controls."
+  },
   "detailStatusUnavailable": "स्थिती उपलब्ध नाही",
-  "@detailStatusUnavailable": {"description": "Machine Details hero when the device has never reported an ACC/ignition state."},
+  "@detailStatusUnavailable": {
+    "description": "Machine Details hero when the device has never reported an ACC/ignition state."
+  },
   "detailFaultPresent": "फॉल्ट आहे",
-  "@detailFaultPresent": {"description": "Machine Details fence-fault card value when the device reports an active fence fault."},
+  "@detailFaultPresent": {
+    "description": "Machine Details fence-fault card value when the device reports an active fence fault."
+  },
   "detailNoFault": "फॉल्ट नाही",
-  "@detailNoFault": {"description": "Machine Details fence-fault card value when the fence is healthy."},
-
+  "@detailNoFault": {
+    "description": "Machine Details fence-fault card value when the fence is healthy."
+  },
   "updateAvailableTitle": "अपडेट उपलब्ध",
-  "@updateAvailableTitle": {"description": "Title of the optional update dialog."},
+  "@updateAvailableTitle": {
+    "description": "Title of the optional update dialog."
+  },
   "updateAvailableMessage": "YantraGo चे नवीन व्हर्जन उपलब्ध आहे.",
-  "@updateAvailableMessage": {"description": "Body text of the optional update dialog."},
+  "@updateAvailableMessage": {
+    "description": "Body text of the optional update dialog."
+  },
   "updateRequiredTitle": "अपडेट आवश्यक",
-  "@updateRequiredTitle": {"description": "Title of the full-screen mandatory update gate."},
+  "@updateRequiredTitle": {
+    "description": "Title of the full-screen mandatory update gate."
+  },
   "updateRequiredMessage": "अॅप वापरत राहण्यासाठी YantraGo अपडेट करा.",
-  "@updateRequiredMessage": {"description": "Body text of the mandatory update gate."},
+  "@updateRequiredMessage": {
+    "description": "Body text of the mandatory update gate."
+  },
   "updateReadyTitle": "अपडेट तयार",
-  "@updateReadyTitle": {"description": "Title shown when a flexible update has downloaded and needs a restart."},
+  "@updateReadyTitle": {
+    "description": "Title shown when a flexible update has downloaded and needs a restart."
+  },
   "updateReadyMessage": "इन्स्टॉल पूर्ण करण्यासाठी YantraGo पुन्हा सुरू करा.",
-  "@updateReadyMessage": {"description": "Body text when a flexible update has downloaded."},
+  "@updateReadyMessage": {
+    "description": "Body text when a flexible update has downloaded."
+  },
   "updateFailedTitle": "अपडेट पूर्ण झाले नाही",
-  "@updateFailedTitle": {"description": "Title shown when installation fails."},
+  "@updateFailedTitle": {
+    "description": "Title shown when installation fails."
+  },
   "updateFailedMessage": "तुमचे कनेक्शन व स्टोरेज तपासा.",
-  "@updateFailedMessage": {"description": "Body text when installation fails."},
+  "@updateFailedMessage": {
+    "description": "Body text when installation fails."
+  },
   "updateStoreUnavailableTitle": "Google Play उपलब्ध नाही",
-  "@updateStoreUnavailableTitle": {"description": "Title shown when the Play Store cannot be opened."},
+  "@updateStoreUnavailableTitle": {
+    "description": "Title shown when the Play Store cannot be opened."
+  },
   "updateStoreUnavailableMessage": "कृपया नंतर प्रयत्न करा.",
-  "@updateStoreUnavailableMessage": {"description": "Body text when the Play Store cannot be opened."},
+  "@updateStoreUnavailableMessage": {
+    "description": "Body text when the Play Store cannot be opened."
+  },
   "updateActionUpdate": "अपडेट",
-  "@updateActionUpdate": {"description": "Button that starts an optional update."},
+  "@updateActionUpdate": {
+    "description": "Button that starts an optional update."
+  },
   "updateActionUpdateNow": "आता अपडेट करा",
-  "@updateActionUpdateNow": {"description": "Button that starts a mandatory update."},
+  "@updateActionUpdateNow": {
+    "description": "Button that starts a mandatory update."
+  },
   "updateActionLater": "नंतर",
-  "@updateActionLater": {"description": "Button that dismisses an optional update prompt."},
+  "@updateActionLater": {
+    "description": "Button that dismisses an optional update prompt."
+  },
   "updateActionCheckAgain": "पुन्हा तपासा",
-  "@updateActionCheckAgain": {"description": "Button that re-runs the update check from the mandatory gate."},
+  "@updateActionCheckAgain": {
+    "description": "Button that re-runs the update check from the mandatory gate."
+  },
   "updateActionRestart": "पुन्हा सुरू करा",
-  "@updateActionRestart": {"description": "Button that restarts the app to complete a downloaded update."},
+  "@updateActionRestart": {
+    "description": "Button that restarts the app to complete a downloaded update."
+  },
   "updateActionOpenPlay": "Google Play उघडा",
-  "@updateActionOpenPlay": {"description": "Button that opens the Play Store listing as a fallback."}
+  "@updateActionOpenPlay": {
+    "description": "Button that opens the Play Store listing as a fallback."
+  },
+  "recoveryNewTitle": "नवीन पासवर्ड सेट करा",
+  "@recoveryNewTitle": {
+    "description": "Password recovery: Set a new password"
+  },
+  "recoveryNewHelp": "तुमच्या खात्यासाठी नवीन पासवर्ड निवडा. किमान 8 अक्षरे वापरा.",
+  "@recoveryNewHelp": {
+    "description": "Password recovery: Choose a new password for your account. Use at least 8 characters."
+  },
+  "recoveryNewPassword": "नवीन पासवर्ड",
+  "@recoveryNewPassword": {
+    "description": "Password recovery: New password"
+  },
+  "recoveryConfirmPassword": "पासवर्डची पुष्टी करा",
+  "@recoveryConfirmPassword": {
+    "description": "Password recovery: Confirm password"
+  },
+  "recoveryReset": "पासवर्ड रीसेट करा",
+  "@recoveryReset": {
+    "description": "Password recovery: Reset password"
+  },
+  "recoverySuccess": "पासवर्ड अपडेट झाला",
+  "@recoverySuccess": {
+    "description": "Password recovery: Password updated"
+  },
+  "recoverySuccessHelp": "तुमचा पासवर्ड यशस्वीरित्या बदलला गेला आहे. तुमच्या नवीन पासवर्डने लॉग इन करा.",
+  "@recoverySuccessHelp": {
+    "description": "Password recovery: Your password was changed successfully. Log in with your new password."
+  },
+  "recoveryPasswordTooShort": "पासवर्ड किमान 8 अक्षरांचा असावा.",
+  "@recoveryPasswordTooShort": {
+    "description": "Password recovery: Password must be at least 8 characters."
+  },
+  "recoveryPasswordTooLong": "पासवर्ड खूप लांब आहे.",
+  "@recoveryPasswordTooLong": {
+    "description": "Password recovery: Password is too long."
+  },
+  "recoveryPasswordReuse": "तुम्ही तुमचा सध्याचा किंवा डीफॉल्ट पासवर्ड पुन्हा वापरू शकत नाही. दुसरा पासवर्ड निवडा.",
+  "@recoveryPasswordReuse": {
+    "description": "Password recovery: You cannot reuse your current or default password. Choose a different one."
+  },
+  "recoveryUnknown": "रीसेटची पुष्टी होऊ शकली नाही. तुमचा पासवर्ड कदाचित आधीच बदलला गेला असावा — नवीन पासवर्डने लॉग इन करून पाहा.",
+  "@recoveryUnknown": {
+    "description": "Password recovery: We could not confirm the reset. Your password may already be changed — try logging in with the new password."
+  },
+  "recoveryTokenExpires": "रीसेट सत्र {time} मध्ये संपेल",
+  "@recoveryTokenExpires": {
+    "description": "Password recovery: Reset session expires in {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

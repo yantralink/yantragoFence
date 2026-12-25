@@ -166,6 +166,7 @@ void main() {
       expect(find.text('Smart Fence'), findsOneWidget);
       expect(find.text('Powered by Electstark Technology'), findsOneWidget);
       expect(find.text('Login to your account'), findsOneWidget);
+      expect(find.text('Forgot Password?'), findsOneWidget);
       expect(find.text('Email or Mobile Number'), findsOneWidget);
       // "Password" appears twice: the field label and the placeholder.
       expect(find.text('Password'), findsNWidgets(2));

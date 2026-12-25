@@ -33,20 +33,17 @@ public class NotificationService {
     private final TenantGuard tenantGuard;
     private final PermissionEvaluator permissionEvaluator;
     private final EmailService emailService;
-    private final SmsService smsService;
 
     public NotificationService(NotificationRepository notificationRepository,
                                 OwnerContextService ownerContextService,
                                 TenantGuard tenantGuard,
                                 PermissionEvaluator permissionEvaluator,
-                                EmailService emailService,
-                                SmsService smsService) {
+                                EmailService emailService) {
         this.notificationRepository = notificationRepository;
         this.ownerContextService = ownerContextService;
         this.tenantGuard = tenantGuard;
         this.permissionEvaluator = permissionEvaluator;
         this.emailService = emailService;
-        this.smsService = smsService;
     }
 
     /**
@@ -101,8 +98,8 @@ public class NotificationService {
                     notification.setProvider("SMTP");
                 }
                 case "SMS" -> {
-                    // SMS delivery remains OFF (no provider configured)
-                    log.info("SMS delivery is disabled (no provider). Skipping notification {}", notificationId);
+                    // Recovery SMS must never pass through the persisted notification pipeline.
+                    log.info("Notification SMS is disabled. Skipping notification {}", notificationId);
                     notification.setStatus("FAILED");
                     notification.setError("SMS delivery is disabled");
                 }

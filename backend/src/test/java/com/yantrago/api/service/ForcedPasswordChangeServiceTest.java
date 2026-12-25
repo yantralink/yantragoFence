@@ -73,7 +73,7 @@ class ForcedPasswordChangeServiceTest {
     void changePassword_success_clearsMarkAndReturnsFreshTokens() {
         User user = markedUser();
         TokenResponse freshTokens = new TokenResponse("fresh-access", "fresh-refresh", "Bearer", 900);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findLockedById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("newpass")).thenReturn("bcrypt-hash");
         when(authService.issueTokenPair(user)).thenReturn(
                 new AuthService.IssuedTokenPair(freshTokens, null, "customer"));
@@ -94,7 +94,7 @@ class ForcedPasswordChangeServiceTest {
     void changePassword_markNotSet_rejected() {
         User user = markedUser();
         user.setMustChangePassword(false);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findLockedById(userId)).thenReturn(Optional.of(user));
 
         assertThrows(IllegalStateException.class,
                 () -> service(true).changePassword(userId, "newpass", "newpass"));
@@ -104,7 +104,7 @@ class ForcedPasswordChangeServiceTest {
     @DisplayName("Endpoint is refused when the feature switch is off")
     void changePassword_switchOff_rejectedEvenIfMarkPresent() {
         User user = markedUser();
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findLockedById(userId)).thenReturn(Optional.of(user));
 
         assertThrows(IllegalStateException.class,
                 () -> service(false).changePassword(userId, "newpass", "newpass"));

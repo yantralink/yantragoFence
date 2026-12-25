@@ -38,7 +38,7 @@ public class ForcedPasswordChangeService {
     @Transactional
     public TokenResponse changePassword(UUID userId, String newPassword, String confirmPassword) {
         validatePasswords(newPassword, confirmPassword);
-        User user = userRepository.findById(userId)
+        User user = userRepository.findLockedById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         if (!forcePasswordChangeEnabled || !Boolean.TRUE.equals(user.getMustChangePassword())) {
             throw new IllegalStateException("Password change is not required");

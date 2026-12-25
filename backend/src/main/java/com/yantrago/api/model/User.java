@@ -3,10 +3,12 @@ package com.yantrago.api.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate // An unrelated profile update must not restore an older password hash.
 @Table(name = "users", indexes = {
         @jakarta.persistence.Index(name = "idx_users_organization_id", columnList = "organization_id")
 })

@@ -199,6 +199,9 @@ class AuditLogInterceptorTest {
 
     @Test
     void isSensitiveRequest_matchesExpectedPaths() {
+        for (String step : new String[]{"send-otp", "resend-otp", "verify-otp", "reset-password"}) {
+            assertTrue(AuditLogInterceptor.isSensitiveRequest("POST", "/api/v1/auth/forgot-password/" + step));
+        }
         assertTrue(AuditLogInterceptor.isSensitiveRequest("POST", "/api/v1/auth/login"));
         assertTrue(AuditLogInterceptor.isSensitiveRequest("DELETE", "/api/v1/users/abc"));
         assertTrue(AuditLogInterceptor.isSensitiveRequest("PUT", "/api/v1/commands/xyz"));

@@ -3,7 +3,6 @@ package com.yantrago.api.security;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
-import io.github.bucket4j.Refill;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -87,7 +86,8 @@ public class PostAuthRateLimitFilter extends OncePerRequestFilter {
             ConsumptionProbe probe = userBucket.tryConsumeAndReturnRemaining(1);
             if (!probe.isConsumed()) {
                 log.warn("SEC-06: User rate limit exceeded for user={}", userId);
-                sendTooManyRequests(response, probe);
+                if (RateLimitFilter.isRecoveryRequest(request)) RateLimitFilter.sendRecoveryLimit(response, probe);
+                else sendTooManyRequests(response, probe);
                 return;
             }
         }
@@ -102,8 +102,8 @@ public class PostAuthRateLimitFilter extends OncePerRequestFilter {
 
     private Bucket createBucket(boolean wsHandshake) {
         int limitPerMinute = wsHandshake ? WS_LIMIT_PER_MINUTE : userLimitPerMinute;
-        Bandwidth limit = Bandwidth.classic(limitPerMinute,
-                Refill.intervally(limitPerMinute, Duration.ofMinutes(1)));
+        Bandwidth limit = Bandwidth.builder().capacity(limitPerMinute)
+                .refillIntervally(limitPerMinute, Duration.ofMinutes(1)).build();
         return Bucket.builder().addLimit(limit).build();
     }
 

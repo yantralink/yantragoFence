@@ -1,15 +1,17 @@
 package com.yantrago.api.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yantrago.api.exception.PasswordResetException;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
-import io.github.bucket4j.Refill;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -48,6 +50,10 @@ import java.util.concurrent.ConcurrentMap;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class RateLimitFilter extends OncePerRequestFilter {
+    private static final ObjectMapper ERROR_JSON = new ObjectMapper();
+
+    @Value("${auth.password-reset.enabled:false}")
+    private boolean recoveryEnabled;
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
@@ -121,6 +127,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String clientIp = proxyResolver.resolveClientIp(request);
         String path = request.getRequestURI();
+        boolean recovery = isRecoveryRequest(request);
+        if (recovery) {
+            response.setHeader("Cache-Control", "no-store");
+            if (!recoveryEnabled) {
+                recoveryError(response, new PasswordResetException(PasswordResetException.Code.RECOVERY_DISABLED));
+                return;
+            }
+        }
 
         if (isPublicMachineRegistrationLookup(request.getMethod(), path)) {
             ConsumptionProbe probe = publicRegistrationLookupBucket.tryConsumeAndReturnRemaining(1);
@@ -177,7 +191,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         ConsumptionProbe ipProbe = ipBucket.tryConsumeAndReturnRemaining(1);
         if (!ipProbe.isConsumed()) {
             log.warn("SEC-06: IP rate limit exceeded for IP={}", clientIp);
-            sendTooManyRequests(response, ipProbe);
+            if (recovery) sendRecoveryLimit(response, ipProbe);
+            else sendTooManyRequests(response, ipProbe);
             return;
         }
 
@@ -212,9 +227,30 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private Bucket createBucket(int limitPerMinute) {
-        Bandwidth limit = Bandwidth.classic(limitPerMinute,
-                Refill.intervally(limitPerMinute, Duration.ofMinutes(1)));
+        Bandwidth limit = Bandwidth.builder().capacity(limitPerMinute)
+                .refillIntervally(limitPerMinute, Duration.ofMinutes(1)).build();
         return Bucket.builder().addLimit(limit).build();
+    }
+
+    static boolean isRecoveryRequest(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return "POST".equals(request.getMethod()) && ("/api/v1/auth/forgot-password/send-otp".equals(path)
+                || "/api/v1/auth/forgot-password/resend-otp".equals(path)
+                || "/api/v1/auth/forgot-password/verify-otp".equals(path)
+                || "/api/v1/auth/forgot-password/reset-password".equals(path));
+    }
+
+    static void sendRecoveryLimit(HttpServletResponse response, ConsumptionProbe probe) throws IOException {
+        long seconds = (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L;
+        recoveryError(response, PasswordResetException.limited(seconds));
+    }
+
+    private static void recoveryError(HttpServletResponse response, PasswordResetException ex) throws IOException {
+        response.setHeader("Cache-Control", "no-store");
+        response.setStatus(ex.status().value());
+        response.setContentType("application/json");
+        if (ex.retryAfter() > 0) response.setHeader("Retry-After", Long.toString(ex.retryAfter()));
+        ERROR_JSON.writeValue(response.getWriter(), ex.body());
     }
 
     private void sendTooManyRequests(HttpServletResponse response, ConsumptionProbe probe)

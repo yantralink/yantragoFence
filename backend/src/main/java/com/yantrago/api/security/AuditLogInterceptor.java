@@ -34,6 +34,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             "/api/v1/users",
             "/api/v1/settings",
             "/api/v1/auth/login",
+            "/api/v1/auth/forgot-password/",
             "/api/v1/auth/logout",
             "/api/v1/auth/refresh"
     );
@@ -140,6 +141,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
     }
 
     private String deriveAction(String method, String path) {
+        if (path.contains("/auth/forgot-password/")) return "PASSWORD_RECOVERY_REQUEST";
         if (path.contains("/auth/login")) return "LOGIN";
         if (path.contains("/auth/logout")) return "LOGOUT";
         if (path.contains("/auth/refresh")) return "TOKEN_REFRESH";

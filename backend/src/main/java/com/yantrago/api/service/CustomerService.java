@@ -39,7 +39,7 @@ import java.util.UUID;
 public class CustomerService {
 
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
-    private static final String DEFAULT_CUSTOMER_PASSWORD = "yantrago";
+    static final String DEFAULT_CUSTOMER_PASSWORD = "yantrago";
 
     private final CustomerRepository customerRepository;
     private final MachineRepository machineRepository;

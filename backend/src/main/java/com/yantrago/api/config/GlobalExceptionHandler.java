@@ -1,15 +1,19 @@
 package com.yantrago.api.config;
 
+import com.yantrago.api.controller.PasswordResetController;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.yantrago.api.exception.CommandInProgressException;
 import com.yantrago.api.exception.GeocodingProviderException;
 import com.yantrago.api.exception.MachineRegistrationConflictException;
 import com.yantrago.api.exception.MachineRegistrationNotFoundException;
+import com.yantrago.api.exception.PasswordResetException;
 import com.yantrago.api.exception.WeatherProviderException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -31,6 +35,22 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(PasswordResetException.class)
+    public ResponseEntity<Map<String, Object>> handlePasswordReset(PasswordResetException ex) {
+        var response = ResponseEntity.status(ex.status()).header("Cache-Control", "no-store");
+        if (ex.retryAfter() > 0) response.header("Retry-After", Long.toString(ex.retryAfter()));
+        return response.body(ex.body());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex,
+                                                              HttpServletRequest request) {
+        if (request.getRequestURI().startsWith("/api/v1/auth/forgot-password/")) {
+            return handlePasswordReset(new PasswordResetException(PasswordResetException.Code.VALIDATION_FAILED));
+        }
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid request body");
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
@@ -104,6 +124,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
+        if (ex.getParameter().getContainingClass() == PasswordResetController.class) {
+            return handlePasswordReset(new PasswordResetException(PasswordResetException.Code.VALIDATION_FAILED));
+        }
         String errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .collect(Collectors.joining(", "));

@@ -90,7 +90,7 @@ class UserErasureServiceTest {
         String[] tables = {
                 "notification_attempts", "notification_delivery", "notification_inbox",
                 "notifications", "notification_preferences", "push_delivery_jobs",
-                "user_device_tokens", "login_sessions", "refresh_tokens", "user_roles"
+                "user_device_tokens", "login_sessions", "refresh_tokens", "password_reset_challenges", "user_roles"
         };
         for (String table : tables) {
             verify(jdbcTemplate).update(contains("FROM " + table + " "), eq(userId));
